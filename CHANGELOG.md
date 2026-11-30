@@ -2,6 +2,12 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 1.9.0 - 2026-11-30
+
+- New Refresh this server button next to the favourite star in the server panel to recheck ping, players, queue and mods. The panel also checks which mods the server runs when you select it, so joining uses the current list when the server answers.
+- Column headings, labels and badges now use sentence case, and icons shown when a list is empty no longer have boxes around them.
+- With Update automatically turned on in Settings > About, updates now download in the background and install when you close the launcher. On Linux, the .deb and .rpm versions still wait for you to choose Restart because installation needs your password.
+
 ## 1.8.0 - 2026-11-07
 
 - Improved the look of the server list, server panel and Mods page: colour now only marks what needs your attention, so player counts are no longer amber when a server is full, the search box has more room, flags in the server list show their country code, the server panel shows players, ping and in-game time as large figures at the top, and the Mods page spreads its columns across the window.
