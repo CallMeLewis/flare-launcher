@@ -264,10 +264,7 @@ export function ServerTable({
               !loading && rows.length === 0 && "hidden",
             )}
           >
-            <div
-              role="row"
-              className={cn(COLUMNS, "h-8 text-[11px] font-medium tracking-wider text-muted-foreground uppercase")}
-            >
+            <div role="row" className={cn(COLUMNS, "h-8 text-xs font-medium text-muted-foreground")}>
               <div role="columnheader" aria-label={t`Favourite`} />
               {HEADERS.map((header) => {
                 const active = sort.key === header.key;
@@ -493,7 +490,7 @@ const Row = memo(function Row({
           {row.verified && (
             <span
               title={t`Verified owner: they've proved they run this server.`}
-              className="flex shrink-0 items-center gap-1 rounded border border-verified/40 bg-verified/10 pr-1.5 pl-1 text-[11px] leading-4 font-semibold text-verified uppercase"
+              className="flex shrink-0 items-center gap-1 rounded border border-verified/40 bg-verified/10 pr-1.5 pl-1 text-[11px] leading-4 font-medium text-verified"
             >
               <BadgeCheck className="size-3" aria-hidden />
               <Trans>Verified</Trans>
@@ -600,7 +597,7 @@ function Tag({ title, children }: { title: string; children: ReactNode }) {
   return (
     <span
       title={title}
-      className="shrink-0 rounded border border-border bg-muted/60 px-1 text-[11px] leading-4 font-medium text-muted-foreground uppercase"
+      className="shrink-0 rounded border border-border bg-muted/60 px-1 text-[11px] leading-4 font-medium text-muted-foreground"
     >
       {children}
     </span>

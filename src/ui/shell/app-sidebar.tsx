@@ -97,10 +97,7 @@ export function AppSidebar<Id extends string>({
           )}
         >
           {/* Named on screen once there's room for the labels; the folded sidebar keeps its divider instead. */}
-          <h2
-            aria-hidden
-            className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase max-xl:hidden"
-          >
+          <h2 aria-hidden className="px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted-foreground max-xl:hidden">
             {section.label}
           </h2>
           {section.items.map(link)}

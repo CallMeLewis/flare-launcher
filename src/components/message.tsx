@@ -17,11 +17,12 @@ export function Message({
   quiet?: boolean;
 }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+      {/* The icon stands on its own, without a tile, and a thinner stroke keeps it as light as the text beside it. */}
       <span
         className={cn(
-          "flex items-center justify-center rounded-xl border text-muted-foreground",
-          quiet ? "size-10 bg-transparent" : "size-12 bg-muted/60",
+          "flex text-muted-foreground [&_svg]:stroke-[1.5]",
+          quiet ? "opacity-70 [&_svg]:size-7" : "[&_svg]:size-8",
         )}
       >
         {icon}

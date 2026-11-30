@@ -33,7 +33,7 @@ Green means "good to go" and is reserved for that. Colour never carries meaning 
 
 ## Typography
 
-- IBM Plex Sans 400/500/600 for interface text. Base size 13px in the table, 14px elsewhere, 11–12px for labels.
+- IBM Plex Sans 400/500/600 for interface text. Base size 13px in the table, 14px elsewhere, 11–12px for labels. Labels, column headers and badges are in sentence case, never uppercase or with wide letter spacing.
 - JetBrains Mono for data: player counts, ping, time, addresses, versions. Apply the `data` utility, which also sets tabular figures and turns ligatures off.
 - Fonts are bundled through `@fontsource`. The app makes no font requests.
 

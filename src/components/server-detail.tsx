@@ -505,7 +505,7 @@ export function ServerDetail({
 
       <section aria-labelledby="mods-heading" className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-baseline justify-between px-4 pt-4 pb-2">
-          <h3 id="mods-heading" className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <h3 id="mods-heading" className="text-xs font-medium text-muted-foreground">
             <Trans>Mods</Trans>
             {mods && mods.length > 0 && <span className="data ml-1.5">{mods.length}</span>}
           </h3>
@@ -946,7 +946,7 @@ function DownloadStatus({
 function Tile({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 px-4 py-3">
-      <dt className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       {/* A figure too wide for its column, such as a full server's queue in a narrow panel, wraps rather than
           running past the edge. */}
       <dd className="mt-1 flex flex-wrap items-baseline gap-x-2 text-lg leading-6 font-medium">{children}</dd>

@@ -530,10 +530,7 @@ function ModTable({
       className="flex min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
     >
       <div role="rowgroup" className="overflow-y-hidden border-b bg-card/60 [scrollbar-gutter:stable]">
-        <div
-          role="row"
-          className={cn(COLUMNS, "h-8 text-[11px] font-medium tracking-wider text-muted-foreground uppercase")}
-        >
+        <div role="row" className={cn(COLUMNS, "h-8 text-xs font-medium text-muted-foreground")}>
           <div role="columnheader" className="flex justify-center">
             <Checkbox
               tabIndex={-1}

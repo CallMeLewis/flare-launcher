@@ -447,7 +447,7 @@ function SmartSearch({
                   index === active && "bg-accent",
                 )}
               >
-                <span className="w-14 shrink-0 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <span className="w-14 shrink-0 text-xs font-medium text-muted-foreground">
                   {i18n._(KIND_LABELS[suggestion.kind])}
                 </span>
                 <span className={cn("truncate", suggestion.kind === "version" && "data text-xs")}>

@@ -268,7 +268,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 border-b border-input/30 px-4 py-3.5 last:border-b-0">
-      <h3 id={id} className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <h3 id={id} className="text-xs font-medium text-muted-foreground">
         {title}
       </h3>
       {children}
@@ -478,7 +478,7 @@ function ModPicker({
   );
 }
 
-const HEADING = "text-[11px] font-medium tracking-wide text-muted-foreground uppercase";
+const HEADING = "text-xs font-medium text-muted-foreground";
 
 /**
  * Picks the countries a server has to be in. Each continent with servers in the list sits at the top, to choose or
