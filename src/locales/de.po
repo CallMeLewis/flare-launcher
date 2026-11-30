@@ -1327,6 +1327,10 @@ msgstr "Zuletzt gespielt"
 msgid "Refresh server list"
 msgstr "Serverliste aktualisieren"
 
+#: src/components/server-detail.tsx
+msgid "Refresh this server"
+msgstr "Diesen Server aktualisieren"
+
 #: src/components/crash-screen.tsx
 msgid "Reload"
 msgstr "Neu laden"

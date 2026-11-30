@@ -191,3 +191,10 @@ export type DifferingMod = {
   /** When the Workshop's copy was published, in seconds since 1970, or `null` when the Workshop couldn't be reached. */
   updatedAt: number | null;
 };
+
+/** What asking a server about its mods found. */
+export type ServerModCheck = {
+  /** The mods it runs now, in its load order, or `null` when it didn't answer. */
+  mods: Mod[] | null;
+  differing: DifferingMod[];
+};

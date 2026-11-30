@@ -788,6 +788,7 @@ export function App() {
                 onLoad={(server) => void play(server, "", false)}
                 onCancelDownload={() => void backend.cancelModDownload()}
                 onOpenSettings={() => setSettingsOpen(true)}
+                onRefreshPlayers={pings.refresh}
               />
             ) : (
               <aside

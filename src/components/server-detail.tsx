@@ -21,6 +21,7 @@ import {
   MapPin,
   Moon,
   Play,
+  RefreshCw,
   Star,
   Sun,
   TriangleAlert,
@@ -49,7 +50,7 @@ import { countryName } from "@/lib/countries";
 import { downloadBytes, downloadFraction, formatAgo, formatBytes, formatMinutes, joinAddress } from "@/lib/format";
 import { copyJoinLink } from "@/lib/share";
 import { mapName } from "@/lib/maps";
-import type { Install, Mod, ModProgress, PlayJob, ServerRow } from "@/lib/types";
+import type { Install, Mod, ModProgress, PlayJob, ServerModCheck, ServerRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -76,10 +77,17 @@ type Props = {
   onLoad: (server: ServerRow) => void;
   onCancelDownload: () => void;
   onOpenSettings: () => void;
+  /** Asks the server for its players and queue again. */
+  onRefreshPlayers: (id: string) => void;
 };
 
 /** How often to ask a server again while it runs a different version of a mod. */
 const DIFFERING_RECHECK_MS = 60_000;
+
+/** Whether two lists hold the same mods in the same order. Sources can name a mod differently without it changing. */
+function sameMods(a: Mod[] | null, b: Mod[]) {
+  return a !== null && a.length === b.length && a.every((mod, i) => mod.steamWorkshopId === b[i].steamWorkshopId);
+}
 
 export function ServerDetail({
   server,
@@ -96,6 +104,7 @@ export function ServerDetail({
   onLoad,
   onCancelDownload,
   onOpenSettings,
+  onRefreshPlayers,
 }: Props) {
   const { t, i18n } = useLingui();
   const [mods, setMods] = useState<Mod[] | null>(null);
@@ -129,6 +138,8 @@ export function ServerDetail({
   const [mapCountOpen, setMapCountOpen] = useState(false);
   // Shows on the address for a moment after copying it.
   const [copied, setCopied] = useState(false);
+  // While the refresh button is asking the server again.
+  const [refreshing, setRefreshing] = useState(false);
 
   const unlisted = offline === "unlisted";
   const canCheckMods = install !== null && !unlisted;
@@ -137,10 +148,28 @@ export function ServerDetail({
   // overwrite this one's.
   const latestCheck = useRef(0);
 
-  // Runs again when a refresh replaces the row, not just when another server is selected, so updated mods show.
+  // The mods on show, and what they were loaded from the server list for: which server, which attempt and whether
+  // it was listed. A refresh of the same server doesn't load them again: checkMods asks the server itself, so the
+  // panel keeps what's on show until it answers instead of blanking.
+  const shown = useRef<{ id: string; loaded: string; mods: Mod[] | null }>({ id: "", loaded: "", mods: null });
+
+  /** Shows a list of the server's mods. A different list clears what was found about the old one. */
+  const showMods = useCallback((list: Mod[]) => {
+    if (sameMods(shown.current.mods, list)) return;
+    shown.current.mods = list;
+    setMods(list);
+    setInstalled(null);
+    setSizes({});
+    setOutdated(new Set());
+    setDiffering(new Map());
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
+    const loaded = `${modsAttempt}:${unlisted}`;
+    const current = () => shown.current.id === server.id && shown.current.loaded === loaded;
+    if (current()) return;
     latestCheck.current += 1;
+    shown.current = { id: server.id, loaded, mods: null };
     setMods(null);
     setInstalled(null);
     setSizes({});
@@ -150,18 +179,17 @@ export function ServerDetail({
     setCheckFailed(false);
     // Only the server list knows a server's mods.
     if (unlisted) return;
+    // Not cancelled when the effect cleans up, which development runs do straight away: an answer counts as long as
+    // it's still for the server and attempt on show.
     backend
       .serverMods(server.id)
-      .then((list) => !cancelled && setMods(list))
+      .then((list) => current() && showMods(list))
       .catch(() => {
-        if (cancelled) return;
-        setMods([]);
+        if (!current()) return;
+        showMods([]);
         setModsFailed(true);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [server, modsAttempt, unlisted]);
+  }, [server.id, modsAttempt, unlisted, showMods]);
 
   useEffect(() => {
     setReceivedAt(Date.now());
@@ -223,25 +251,53 @@ export function ServerDetail({
       .catch((e) => toast.error(t`Couldn't forget the password`, { description: errorMessage(e) }));
   };
 
+  /** Takes in what the server said about its own mods: which it runs now, and which differ from the copies here. */
+  const takeAnswer = useCallback(
+    (check: number, serverId: string, found: ServerModCheck) => {
+      if (check !== latestCheck.current) return;
+      if (found.mods) {
+        // Different from the list on show when the server changed its mods since the list was made. Showing them
+        // checks them again.
+        showMods(found.mods);
+      } else {
+        // The server didn't answer, so the list is all there is to go on. It may have changed with a refresh.
+        backend
+          .serverMods(serverId)
+          .then((list) => check === latestCheck.current && showMods(list))
+          .catch(() => {});
+      }
+      setDiffering(new Map(found.differing.map((m) => [m.id, m.updatedAt])));
+    },
+    [showMods],
+  );
+
   const checkMods = useCallback(async () => {
-    if (!mods || !canCheckMods) return;
+    if (!mods || unlisted) return;
     const check = ++latestCheck.current;
-    const modIds = mods.map((mod) => mod.steamWorkshopId);
     // Asks the server, so it can be slow: Play doesn't wait for it.
-    backend
-      .modsDifferingFromServer(dayzDir, server.id, modIds)
-      .then((found) => check === latestCheck.current && setDiffering(new Map(found.map((m) => [m.id, m.updatedAt]))))
+    const asked = backend
+      .checkServerMods(dayzDir, server.id)
+      .then((found) => takeAnswer(check, server.id, found))
       .catch(() => {});
-    const found = await backend.installedMods(dayzDir, modIds).catch(() => null);
-    if (check !== latestCheck.current) return;
-    setCheckFailed(!found);
-    if (!found) return;
-    setInstalled(new Set(found.installed));
-    setOutdated(new Set(found.outdated));
-    setSizes(found.sizes);
-    // installVersion is a dependency so a finished download triggers a re-check.
+    if (!canCheckMods) return asked;
+    const found = await backend
+      .installedMods(
+        dayzDir,
+        mods.map((mod) => mod.steamWorkshopId),
+      )
+      .catch(() => null);
+    if (check === latestCheck.current) {
+      setCheckFailed(!found);
+      if (found) {
+        setInstalled(new Set(found.installed));
+        setOutdated(new Set(found.outdated));
+        setSizes(found.sizes);
+      }
+    }
+    await asked;
+    // installVersion is a dependency so a finished download triggers a re-check, and server so a refresh does.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [mods, canCheckMods, dayzDir, installVersion]);
+  }, [server, mods, unlisted, canCheckMods, dayzDir, installVersion, takeAnswer]);
 
   // Also re-check when the window regains focus, in case mods changed in Steam.
   useEffect(() => {
@@ -250,23 +306,30 @@ export function ServerDetail({
     return () => window.removeEventListener("focus", checkMods);
   }, [checkMods]);
 
+  /** Asks the server again for its players, queue and mods, and checks the mods here against them. */
+  async function refresh() {
+    onRefreshPlayers(server.id);
+    setRefreshing(true);
+    try {
+      await checkMods();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   // While the server runs a different version, ask again every minute, so the warning goes once it updates and restarts.
   const anyDiffering = differing.size > 0;
   useEffect(() => {
-    if (!anyDiffering || !mods || !canCheckMods) return;
+    if (!anyDiffering || unlisted) return;
     const timer = setInterval(() => {
       const check = latestCheck.current;
       backend
-        .modsDifferingFromServer(
-          dayzDir,
-          server.id,
-          mods.map((mod) => mod.steamWorkshopId),
-        )
-        .then((found) => check === latestCheck.current && setDiffering(new Map(found.map((m) => [m.id, m.updatedAt]))))
+        .checkServerMods(dayzDir, server.id)
+        .then((found) => takeAnswer(check, server.id, found))
         .catch(() => {});
     }, DIFFERING_RECHECK_MS);
     return () => clearInterval(timer);
-  }, [anyDiffering, mods, canCheckMods, dayzDir, server.id]);
+  }, [anyDiffering, unlisted, dayzDir, server.id, takeAnswer]);
 
   const downloading = job?.phase === "downloading" ? job.progress : null;
   const progressById = useMemo(() => new Map(downloading?.map((p) => [p.id, p])), [downloading]);
@@ -377,16 +440,34 @@ export function ServerDetail({
               )}
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={favourite ? t`Remove from favourites` : t`Add to favourites`}
-            aria-pressed={favourite}
-            onClick={() => onToggleFavourite(server.id)}
-            className={cn("-mt-1 -mr-1 shrink-0", favourite && "text-warning hover:text-warning")}
-          >
-            <Star className="size-4" fill={favourite ? "currentColor" : "none"} aria-hidden />
-          </Button>
+          <div className="-mt-1 -mr-1 flex shrink-0">
+            {!unlisted && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title={t`Refresh this server`}
+                aria-label={t`Refresh this server`}
+                aria-busy={refreshing}
+                // Not disabled while it asks, which would dim the turning icon: a second press just waits for the first.
+                onClick={() => !refreshing && void refresh()}
+              >
+                <RefreshCw
+                  className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")}
+                  aria-hidden
+                />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={favourite ? t`Remove from favourites` : t`Add to favourites`}
+              aria-pressed={favourite}
+              onClick={() => onToggleFavourite(server.id)}
+              className={cn(favourite && "text-warning hover:text-warning")}
+            >
+              <Star className="size-4" fill={favourite ? "currentColor" : "none"} aria-hidden />
+            </Button>
+          </div>
         </div>
         <div className="flex gap-2">
           <button

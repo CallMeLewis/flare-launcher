@@ -8,7 +8,7 @@ import { backendText } from "./backend-messages";
 import type {
   AppMenu,
   BackendText,
-  DifferingMod,
+  ServerModCheck,
   Install,
   LaunchRequest,
   Mod,
@@ -68,9 +68,14 @@ export const backend = {
       ? preview().then((p) => p.installedMods(ids))
       : invoke("installed_mods", { dayzDir: dayzDir || null, ids }),
 
-  /** Of the given installed mods, those the server runs a different version of. Empty when it can't be checked. */
-  modsDifferingFromServer: (dayzDir: string, serverId: string, ids: number[]): Promise<DifferingMod[]> =>
-    isPreview ? Promise.resolve([]) : invoke("mods_differing_from_server", { dayzDir: dayzDir || null, serverId, ids }),
+  /**
+   * Asks the server which mods it runs now, and which of those installed here it runs a different version of. Finds
+   * nothing when it doesn't answer.
+   */
+  checkServerMods: (dayzDir: string, serverId: string): Promise<ServerModCheck> =>
+    isPreview
+      ? Promise.resolve({ mods: null, differing: [] })
+      : invoke("check_server_mods", { dayzDir: dayzDir || null, serverId }),
 
   /** The mods the player is subscribed to. Resolves to `null` when DayZ isn't found. */
   subscribedMods: (dayzDir: string): Promise<SubscribedMod[] | null> =>

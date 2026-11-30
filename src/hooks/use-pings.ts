@@ -29,6 +29,8 @@ export type Pings = {
   get: (id: string) => PingResult | undefined;
   /** Queues servers to be pinged. `urgent` jumps the queue, for rows on screen. */
   request: (ids: string[], urgent?: boolean) => void;
+  /** Asks a server again straight away, however recently it answered. */
+  refresh: (id: string) => void;
   /** Changes shortly after new results arrive, for use as a memo dependency. */
   version: number;
 };
@@ -128,7 +130,9 @@ export function usePings(): Pings {
     );
   }, []);
 
+  const refresh = useCallback((id: string) => enqueue.current([id], true), []);
+
   const get = useCallback((id: string) => results.current.get(id), []);
 
-  return { get, request, version };
+  return { get, request, refresh, version };
 }

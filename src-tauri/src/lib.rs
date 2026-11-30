@@ -107,7 +107,7 @@ pub fn run() {
       lan::find_server,
       steam::detect_install,
       steam::installed_mods,
-      mod_hash::mods_differing_from_server,
+      mod_hash::check_server_mods,
       steam::downloaded_mod_count,
       steam::subscribed_mods,
       steam::open_folder,

@@ -1,5 +1,6 @@
 //! Measures latency to servers and reads their live player counts, and asks a
-//! server about itself and its mods when it isn't in the server list.
+//! server about itself and its mods: when it isn't in the server list, and for
+//! the server panel, since the list can be a few minutes behind.
 //!
 //! Latency comes from an ICMP echo, which reflects the network path a player
 //! will actually get. Player counts come from a Steam A2S_INFO query. A server
@@ -289,14 +290,13 @@ pub async fn a2s_info(addr: SocketAddr) -> Option<(Timing, Info)> {
 
 /// Asks a DayZ server which mods it runs.
 pub async fn a2s_mods(addr: SocketAddr) -> Option<Vec<Mod>> {
-  let (_, payload) = request(addr, RULES_REQUEST, Some(NO_CHALLENGE), RULES).await?;
-  Some(parse_mods(&payload)?.into_iter().map(|(m, _)| m).collect())
+  Some(a2s_mods_with_hashes(addr).await?.into_iter().map(|(m, _)| m).collect())
 }
 
-/// Asks a DayZ server for the hash of its copy of each mod, by Workshop id.
-pub async fn a2s_mod_hashes(addr: SocketAddr) -> Option<HashMap<u64, u32>> {
+/// Asks a DayZ server which mods it runs, in its load order, each with the hash of the server's copy.
+pub async fn a2s_mods_with_hashes(addr: SocketAddr) -> Option<Vec<(Mod, u32)>> {
   let (_, payload) = request(addr, RULES_REQUEST, Some(NO_CHALLENGE), RULES).await?;
-  Some(parse_mods(&payload)?.into_iter().map(|(m, hash)| (m.steam_workshop_id, hash)).collect())
+  parse_mods(&payload)
 }
 
 /// Sends one ICMP echo. Needs no elevated rights on Windows.

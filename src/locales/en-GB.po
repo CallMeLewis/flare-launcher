@@ -1327,6 +1327,10 @@ msgstr "Recent"
 msgid "Refresh server list"
 msgstr "Refresh server list"
 
+#: src/components/server-detail.tsx
+msgid "Refresh this server"
+msgstr "Refresh this server"
+
 #: src/components/crash-screen.tsx
 msgid "Reload"
 msgstr "Reload"

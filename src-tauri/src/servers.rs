@@ -141,6 +141,15 @@ impl ServerCache {
       })
       .collect()
   }
+
+  /// Puts in the mods a server says it runs now, which the server list can be a few minutes behind, so joining loads
+  /// those. The server keeps its place in the list.
+  pub fn set_mods(&self, id: &str, mods: &[Mod]) {
+    if let Some(server) = self.0.write().unwrap().get_mut(id) {
+      server.row.mod_count = mods.len();
+      server.mods = mods.to_vec();
+    }
+  }
 }
 
 /// Builds a server from what it said when asked directly. `None` when it didn't say which port to join on.
@@ -528,6 +537,25 @@ pub fn server_mods(cache: State<'_, ServerCache>, id: String) -> Result<Vec<Mod>
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn takes_the_mods_a_server_runs_now() {
+    let body = br#"{"status":0,"result":[
+      {"endpoint":{"ip":"1.2.3.4","port":2303},"gamePort":2302,"name":"Alpha",
+       "mods":[{"name":"CF","steamWorkshopId":1},{"name":"Expansion","steamWorkshopId":2}]}
+    ]}"#;
+    let cache = ServerCache::default();
+    cache.0.write().unwrap().extend(parse_list(body).unwrap());
+    let m = |name: &str, steam_workshop_id: u64| Mod { name: name.into(), steam_workshop_id };
+    let now = vec![m("Expansion", 2), m("CF", 1), m("Trader", 3)];
+    cache.set_mods("1.2.3.4:2303", &now);
+    // A server the launcher doesn't know is left out.
+    cache.set_mods("5.6.7.8:2303", &now);
+    let servers = cache.0.read().unwrap();
+    assert_eq!(servers["1.2.3.4:2303"].mods, now);
+    assert_eq!(servers["1.2.3.4:2303"].row.mod_count, 3);
+    assert_eq!(servers.len(), 1);
+  }
 
   #[test]
   fn parses_rows_and_skips_malformed_entries() {

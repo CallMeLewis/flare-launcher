@@ -18,6 +18,8 @@ use std::path::Path;
 
 use sha1::{Digest, Sha1};
 
+use crate::servers::{Mod, ServerCache};
+
 /// The folders of a mod that hold its PBOs. Only their top level counts.
 const DATA_DIRS: [&str; 3] = ["dta", "addons", "bin"];
 
@@ -103,36 +105,56 @@ pub struct DifferingMod {
   pub updated_at: Option<u64>,
 }
 
-/// Of the given mods installed on this computer, those the server runs a different version of. Empty when DayZ isn't
-/// found or the server doesn't answer, so nothing is flagged that can't be checked.
-#[tauri::command]
-pub async fn mods_differing_from_server(
-  http: tauri::State<'_, reqwest::Client>,
-  dayz_dir: Option<String>,
-  server_id: String,
-  ids: Vec<u64>,
-) -> Result<Vec<DifferingMod>, ()> {
-  let differing = differing_ids(dayz_dir, server_id, ids).await;
-  if differing.is_empty() {
-    return Ok(Vec::new());
-  }
-  let updated = crate::workshop::latest_update_times(&http, &differing).await.unwrap_or_default();
-  Ok(differing.into_iter().map(|id| DifferingMod { id, updated_at: updated.get(&id).copied() }).collect())
+/// What asking a server about its mods found.
+#[derive(serde::Serialize, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerModCheck {
+  /// The mods the server runs now, in its load order. `None` when it didn't answer.
+  pub mods: Option<Vec<Mod>>,
+  /// Of its mods installed on this computer, those the server runs a different version of.
+  pub differing: Vec<DifferingMod>,
 }
 
-async fn differing_ids(dayz_dir: Option<String>, server_id: String, ids: Vec<u64>) -> Vec<u64> {
-  let Some(install) = crate::steam::locate(dayz_dir.as_deref()) else { return Vec::new() };
+/// Asks a server which mods it runs, and which of those installed here it runs a different version of, in one query.
+/// What it says replaces the mods the server list gave, which can be a few minutes behind a server that has just
+/// changed them, so joining loads the ones it runs now. No differing mods when DayZ isn't found or the server doesn't
+/// answer, so nothing is flagged that can't be checked.
+#[tauri::command]
+pub async fn check_server_mods(
+  http: tauri::State<'_, reqwest::Client>,
+  cache: tauri::State<'_, ServerCache>,
+  dayz_dir: Option<String>,
+  server_id: String,
+) -> Result<ServerModCheck, ()> {
   // A server's id is its query address.
-  let Ok(addr) = server_id.parse::<SocketAddr>() else { return Vec::new() };
+  let Ok(addr) = server_id.parse::<SocketAddr>() else { return Ok(ServerModCheck::default()) };
+  let Some(answer) = crate::query::a2s_mods_with_hashes(addr).await else { return Ok(ServerModCheck::default()) };
+  let hashes: HashMap<u64, u32> = answer.iter().map(|(m, hash)| (m.steam_workshop_id, *hash)).collect();
+  let mods: Vec<Mod> = answer.into_iter().map(|(m, _)| m).collect();
+  cache.set_mods(&server_id, &mods);
+  let differing = differing_ids(dayz_dir, hashes).await;
+  let updated = if differing.is_empty() {
+    HashMap::new()
+  } else {
+    crate::workshop::latest_update_times(&http, &differing).await.unwrap_or_default()
+  };
+  let differing = differing.into_iter().map(|id| DifferingMod { id, updated_at: updated.get(&id).copied() }).collect();
+  Ok(ServerModCheck { mods: Some(mods), differing })
+}
+
+/// The mods installed here whose hash isn't the one the server gave for its copy.
+async fn differing_ids(dayz_dir: Option<String>, server: HashMap<u64, u32>) -> Vec<u64> {
+  let Some(install) = crate::steam::locate(dayz_dir.as_deref()) else { return Vec::new() };
+  let ids: Vec<u64> = server.keys().copied().collect();
   let local = tokio::task::spawn_blocking(move || {
     ids
       .into_iter()
       .filter(|&id| install.is_mod_installed(id))
       .filter_map(|id| Some((id, pbo_hashes(&install.mod_dir(id))?)))
       .collect::<HashMap<u64, Vec<[u8; 20]>>>()
-  });
-  let (local, server) = tokio::join!(local, crate::query::a2s_mod_hashes(addr));
-  let (Ok(local), Some(server)) = (local, server) else { return Vec::new() };
+  })
+  .await;
+  let Ok(local) = local else { return Vec::new() };
   let mut differing: Vec<u64> = local
     .into_iter()
     .filter(|(id, pbos)| server.get(id).is_some_and(|&theirs| !same_version(pbos, theirs)))
@@ -206,11 +228,11 @@ mod tests {
     let mut tally: HashMap<u64, (u32, u32)> = HashMap::new();
     let queries = futures::future::join_all(busy.iter().take(80).map(|s| {
       let addr: SocketAddr = format!("{}:{}", s.row.ip, s.row.query_port).parse().unwrap();
-      crate::query::a2s_mod_hashes(addr)
+      crate::query::a2s_mods_with_hashes(addr)
     }))
     .await;
-    for hashes in queries.into_iter().flatten() {
-      for (id, theirs) in hashes {
+    for mods in queries.into_iter().flatten() {
+      for (id, theirs) in mods.into_iter().map(|(m, hash)| (m.steam_workshop_id, hash)) {
         if let Some(ours) = local.get(&id) {
           let entry = tally.entry(id).or_default();
           if *ours == theirs { entry.0 += 1 } else { entry.1 += 1 }
