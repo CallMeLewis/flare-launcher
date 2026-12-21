@@ -1,0 +1,83 @@
+/* Same left edge as the server list. */
+.signal-mod-columns {
+  padding-left: var(--gutter);
+  grid-template-columns: 2.421875vw 36.40625vw 10.9375vw 14.0625vw 16.015625vw 14.84375vw minmax(0, 1fr);
+}
+.signal-mod-columns [data-slot="checkbox"] {
+  width: calc(22 * var(--unit));
+  height: calc(22 * var(--unit));
+}
+.signal-mod-columns [data-slot="checkbox"][data-state="unchecked"] {
+  background: var(--card);
+}
+.signal-mod-columns.signal-row[aria-selected] {
+  box-shadow: inset 0 -1px var(--border);
+}
+[role="grid"]:focus-visible .signal-mod-active {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.signal-mod-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(18 * var(--unit));
+  padding-inline: var(--gutter);
+  --footer-height: 92px;
+  height: var(--footer-height);
+  height: round(down, var(--footer-height), 1px);
+  background-color: var(--card);
+  font-size: var(--label-size);
+}
+.signal-mod-footer h2 {
+  font-size: calc(26 * var(--unit));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.signal-mod-footer p {
+  margin-top: calc(14 * var(--unit));
+}
+.signal-mod-footer .signal-control {
+  min-width: calc(204 * var(--unit));
+}
+.signal-mod-footer .signal-control + .signal-control {
+  min-width: calc(234 * var(--unit));
+}
+.signal-unsubscribe.signal-dialog {
+  --dialog-width: 856;
+  --dialog-height: 474;
+  --panel-bottom: calc(50 * var(--unit));
+  font-size: calc(19 * var(--unit));
+}
+.signal-unsubscribe [data-slot="alert-dialog-header"] {
+  gap: calc(42 * var(--unit));
+}
+.signal-unsubscribe [data-slot="alert-dialog-description"] {
+  font-size: inherit;
+}
+.signal-mod-warning {
+  margin-top: calc(22 * var(--unit));
+}
+.signal-unsubscribe-list {
+  margin-top: calc(54 * var(--unit));
+}
+.signal-unsubscribe [data-slot="alert-dialog-action"] {
+  min-width: calc(226 * var(--unit));
+}
+.signal-unsubscribe [data-slot="alert-dialog-cancel"] {
+  min-width: calc(176 * var(--unit));
+}
+@media (max-width: 1535px) {
+  .signal-mod-columns {
+    grid-template-columns: 36px minmax(0, 1fr) 9vw 11vw 14vw 16vw 48px;
+  }
+}
+@media (max-width: 1023px) {
+  .signal-mod-columns {
+    grid-template-columns: 32px minmax(0, 1fr) 72px 80px 104px 138px 38px;
+  }
+  .signal-mod-footer .signal-control,
+  .signal-mod-footer .signal-control + .signal-control {
+    min-width: 0;
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/ui/components/button";
@@ -29,47 +29,49 @@ export function JoinAddressDialog({
   const [address, setAddress] = useState("");
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState("");
+  const lookup = useRef(0);
+
+  // The server can answer after the player leaves this dialog or retries.
+  const close = () => {
+    lookup.current += 1;
+    setError("");
+    setFinding(false);
+    onOpenChange(false);
+  };
 
   const find = async (event: React.FormEvent) => {
     event.preventDefault();
     if (finding || !address.trim()) return;
+    const request = ++lookup.current;
     setFinding(true);
     setError("");
     try {
       const server = await backend.findServer(address);
+      if (request !== lookup.current) return;
       setAddress("");
       onFound(server);
-      onOpenChange(false);
+      close();
     } catch (e) {
+      if (request !== lookup.current) return;
       setError(errorMessage(e));
-    } finally {
       setFinding(false);
     }
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setError("");
-        onOpenChange(next);
-      }}
-    >
-      <DialogContent className="sm:max-w-md">
-        <form onSubmit={(event) => void find(event)} className="flex flex-col gap-4">
+    <Dialog open={open} onOpenChange={(next) => !next && close()}>
+      <DialogContent className="signal-dialog signal-join">
+        <form onSubmit={(event) => void find(event)} className="flex flex-1 flex-col">
           <DialogHeader>
             <DialogTitle className="text-base">
               <Trans>Add server</Trans>
             </DialogTitle>
-            <DialogDescription className="text-[13px]">
-              <Trans>
-                For a server that isn't in the list. Enter its address and the launcher finds it and shows it on the
-                right, ready to join.
-              </Trans>
+            <DialogDescription>
+              <Trans>Enter the server address and port to find it in Flare.</Trans>
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="server-address" className="text-xs text-muted-foreground">
+            <Label htmlFor="server-address" className="text-muted-foreground">
               <Trans>Server address</Trans>
             </Label>
             <Input
@@ -81,22 +83,22 @@ export function JoinAddressDialog({
               onChange={(event) => setAddress(event.target.value)}
               aria-invalid={error !== "" || undefined}
               aria-describedby="server-address-hint"
-              className="data h-8"
-              autoFocus
+              className="signal-field"
+              readOnly={finding}
             />
             <p
               id="server-address-hint"
               role={error ? "alert" : undefined}
-              className={error ? "text-xs text-danger" : "text-xs text-muted-foreground"}
+              className={error ? "text-sm text-danger" : "sr-only"}
             >
               {error || t`The address and the port you join on. Leave the port out to try the usual ones.`}
             </p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button className="signal-control" type="button" variant="outline" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button type="submit" disabled={finding || !address.trim()}>
+            <Button className="signal-control" type="submit" disabled={finding || !address.trim()}>
               {finding ? (
                 <>
                   <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />

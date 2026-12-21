@@ -12,30 +12,16 @@ import {
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ROW_HEIGHT } from "@/lib/row-height";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import {
-  ArrowDown,
-  ArrowUp,
-  BadgeCheck,
-  Copy,
-  Download,
-  Link2,
-  Lock,
-  Moon,
-  Play,
-  Puzzle,
-  Star,
-  StarOff,
-  Sun,
-  TriangleAlert,
-} from "lucide-react";
+import { BadgeCheck, Copy, Download, Link2, Lock, Play, Puzzle, Star, StarOff, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/ui/components/button";
 import { Skeleton } from "@/ui/components/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/components/tooltip";
 import type { PingResult, Pings } from "@/hooks/use-pings";
 import { compareGameVersions, isNight, livePlayers, matchedMod, type Sort, type SortKey } from "@/lib/filter";
-import { CountryFlag } from "@/components/country-flag";
+import { countryName } from "@/lib/countries";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -49,40 +35,32 @@ import { mapName } from "@/lib/maps";
 import type { ServerRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const ROW_HEIGHT = 36;
-// Narrow layouts drop the Time column so server names keep their room. Players fits "124/127 +123", Time
-// "06:19 ×12" and Ping "aprox. 247"; anything wider only pushes the numbers apart.
-const COLUMNS =
-  "grid grid-cols-[36px_minmax(0,1fr)_104px_64px_104px_72px] lg:grid-cols-[36px_minmax(0,1fr)_112px_68px_104px_88px_76px] 2xl:grid-cols-[36px_minmax(0,1fr)_168px_84px_120px_104px_84px] items-center";
+const COLUMNS = "signal-columns grid items-center";
 const TIME_COLUMN = "max-lg:hidden";
 
 const HEADERS: {
   key: SortKey;
   label: MessageDescriptor;
-  numeric?: boolean;
   descendingFirst?: boolean;
   hint?: MessageDescriptor;
 }[] = [
   { key: "name", label: msg`Server` },
   { key: "map", label: msg`Map` },
-  { key: "country", label: msg`Country` },
+  { key: "country", label: msg`Region` },
   { key: "players", label: msg`Players`, descendingFirst: true },
-  { key: "time", label: msg`Time` },
+  { key: "time", label: msg`In-game time` },
+  { key: "mods", label: msg`Mods` },
   {
     key: "ping",
     label: msg`Ping`,
-    numeric: true,
     hint: msg`How long it takes to reach the server and back, in milliseconds. Servers that don't answer pings show an estimate, marked est.`,
   },
 ];
 
-function pingTone(pingMs: number): string {
-  if (pingMs < 60) return "text-success/85";
-  if (pingMs < 120) return "text-warning";
-  return "text-danger";
-}
-
 type Props = {
+  compact: boolean;
+  installedIds: ReadonlySet<number> | null;
+  modIds: readonly number[];
   rows: ServerRow[];
   loading: boolean;
   sort: Sort;
@@ -110,6 +88,9 @@ type Props = {
 const DIVIDER_HEIGHT = 28;
 
 export function ServerTable({
+  compact,
+  installedIds,
+  modIds,
   rows,
   loading,
   sort,
@@ -129,6 +110,7 @@ export function ServerTable({
   empty,
 }: Props) {
   const { t, i18n } = useLingui();
+  const rowHeight = compact ? 36 : ROW_HEIGHT;
   const scroller = useRef<HTMLDivElement>(null);
   // The server the right-click menu is for.
   const [menuRow, setMenuRow] = useState<ServerRow | null>(null);
@@ -143,10 +125,14 @@ export function ServerTable({
   const virtualizer = useVirtualizer({
     count: places.length,
     getScrollElement: () => scroller.current,
-    estimateSize: (index) => (places[index] === null ? DIVIDER_HEIGHT : ROW_HEIGHT),
+    useAnimationFrameWithResizeObserver: true,
+    estimateSize: (index) => (places[index] === null ? DIVIDER_HEIGHT : rowHeight),
     getItemKey,
     overscan: 12,
   });
+  useEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rowHeight]);
   const items = virtualizer.getVirtualItems();
   const first = items[0]?.index ?? 0;
   const last = items[items.length - 1]?.index ?? -1;
@@ -256,25 +242,20 @@ export function ServerTable({
           onKeyDown={onKeyDown}
           className="flex min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
         >
-          {/* An empty list has nothing to sort, so its message stands alone. */}
           <div
             role="rowgroup"
-            className={cn(
-              "overflow-y-hidden border-b bg-card/60 [scrollbar-gutter:stable]",
-              !loading && rows.length === 0 && "hidden",
-            )}
+            className="shrink-0 overflow-y-hidden bg-[var(--table-heading)] [scrollbar-gutter:stable]"
           >
-            <div role="row" className={cn(COLUMNS, "h-8 text-xs font-medium text-muted-foreground")}>
+            <div role="row" className={cn(COLUMNS, "signal-head font-medium text-muted-foreground")}>
               <div role="columnheader" aria-label={t`Favourite`} />
               {HEADERS.map((header) => {
                 const active = sort.key === header.key;
-                const Arrow = sort.descending ? ArrowDown : ArrowUp;
                 return (
                   <div
                     key={header.key}
                     role="columnheader"
                     aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"}
-                    className={cn("flex", header.numeric && "justify-end pr-3", header.key === "time" && TIME_COLUMN)}
+                    className={cn("flex min-w-0", header.key === "time" && TIME_COLUMN)}
                   >
                     <button
                       type="button"
@@ -285,13 +266,10 @@ export function ServerTable({
                           descending: active ? !sort.descending : Boolean(header.descendingFirst),
                         })
                       }
-                      className={cn(
-                        "flex h-8 items-center gap-1 rounded-sm px-1 -mx-1 transition-colors duration-150 hover:text-foreground focus-visible:outline-2",
-                        active && "text-foreground",
-                      )}
+                      className="flex h-8 min-w-0 items-center gap-1 rounded-sm pr-1 transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
                     >
-                      {i18n._(header.label)}
-                      {active && <Arrow className="size-3" aria-hidden />}
+                      <span className="truncate">{i18n._(header.label)}</span>
+                      {active && <span aria-hidden>{sort.descending ? "↓" : "↑"}</span>}
                     </button>
                   </div>
                 );
@@ -301,16 +279,17 @@ export function ServerTable({
 
           <div ref={scroller} role="rowgroup" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
             {loading ? (
-              <div aria-busy="true" aria-label={t`Loading servers`}>
-                {Array.from({ length: 18 }, (_, i) => (
-                  <div key={i} className={cn(COLUMNS, "h-9 border-b border-border/50")}>
+              <div aria-busy="true" aria-label={t`Loading servers`} className="h-full overflow-hidden">
+                {Array.from({ length: compact ? 36 : 28 }, (_, i) => (
+                  <div key={i} style={{ height: rowHeight }} className={cn(COLUMNS, "signal-row")}>
                     <span />
                     <Skeleton className="h-3.5" style={{ width: `${35 + ((i * 37) % 45)}%` }} />
                     <Skeleton className="h-3.5 w-16" />
                     <Skeleton className="h-3.5 w-6" />
                     <Skeleton className="h-3.5 w-12" />
                     <Skeleton className={cn("h-3.5 w-12", TIME_COLUMN)} />
-                    <span />
+                    <Skeleton className="h-3.5 w-5" />
+                    <Skeleton className="h-3.5 w-12" />
                   </div>
                 ))}
               </div>
@@ -339,6 +318,15 @@ export function ServerTable({
                     <Row
                       key={row.id}
                       row={row}
+                      rowHeight={rowHeight}
+                      missing={
+                        installedIds && row.mods.length === row.modCount && !unlisted.has(row.id)
+                          ? row.mods.reduce(
+                              (count, index) => count + (modIds[index] && !installedIds.has(modIds[index]) ? 1 : 0),
+                              0,
+                            )
+                          : 0
+                      }
                       index={item.index}
                       top={item.start}
                       selected={row.id === selectedId}
@@ -388,6 +376,8 @@ export function ServerTable({
 }
 
 type RowProps = {
+  rowHeight: number;
+  missing: number;
   row: ServerRow;
   index: number;
   top: number;
@@ -403,6 +393,8 @@ type RowProps = {
 };
 
 const Row = memo(function Row({
+  rowHeight,
+  missing,
   row,
   index,
   top,
@@ -428,7 +420,7 @@ const Row = memo(function Row({
   // The server's own count once it has answered, as the list's can be well out of date, and the queue beside it is
   // the server's own too.
   const { players, maxPlayers } = livePlayers(row, ping);
-  const TimeIcon = isNight(row.time) ? Moon : Sun;
+  const timeInfo = [isNight(row.time) ? t`Night` : t`Day`, speed && t`${speed}× speed`].filter(Boolean).join(" · ");
   const version = row.version;
   const versionDiffers = compareGameVersions(version, gameVersion);
   const versionNote =
@@ -447,18 +439,16 @@ const Row = memo(function Row({
       aria-selected={selected}
       onClick={() => onSelect(row.id)}
       onDoubleClick={() => onPlay(row)}
-      style={{ transform: `translateY(${top}px)`, height: ROW_HEIGHT }}
+      style={{ transform: `translateY(${top}px)`, height: rowHeight }}
       className={cn(
         COLUMNS,
-        "group absolute inset-x-0 top-0 border-b border-border/50 text-[13px] transition-colors duration-100",
-        selected
-          ? "bg-row-selected shadow-[inset_2px_0_0_var(--primary)]"
-          : cn("hover:bg-row-hover", index % 2 === 1 && "bg-row-stripe"),
+        "signal-row group absolute inset-x-0 top-0 transition-colors duration-100",
+        selected ? "bg-row-selected" : cn("hover:bg-row-hover", index % 2 === 1 && "bg-row-stripe"),
         // Dimmed past the star, which stays as clear as on any other row.
         offline && "[&>*:not(:first-child)]:opacity-60",
       )}
     >
-      <div role="gridcell" className="flex justify-center">
+      <div role="gridcell" className="flex">
         {/* Out of the Tab order so the list is one stop; the detail panel has the same star for keyboard users. */}
         <button
           type="button"
@@ -470,23 +460,18 @@ const Row = memo(function Row({
             onToggleFavourite(row.id);
           }}
           onDoubleClick={(event) => event.stopPropagation()}
-          className={cn(
-            "flex size-7 items-center justify-center rounded-md transition-colors duration-150 focus-visible:outline-2",
-            favourite
-              ? "text-warning"
-              : "text-muted-foreground/70 hover:text-foreground group-hover:text-muted-foreground",
-          )}
+          className="signal-favourite flex items-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 dark:text-[#9da098] dark:hover:text-foreground"
         >
-          <Star className="size-3.5" fill={favourite ? "currentColor" : "none"} aria-hidden />
+          <span className={cn("signal-icon", favourite ? "signal-star-filled" : "signal-star")} aria-hidden />
         </button>
       </div>
 
-      <div role="gridcell" className="flex min-w-0 items-center gap-2 pr-3">
-        <span className={cn("truncate", selected && "font-medium")} title={row.name}>
+      <div role="gridcell" className="signal-name flex min-w-0 items-center pr-3">
+        <span className="truncate font-medium" title={row.name}>
           {row.name}
         </span>
         {/* The marks follow the name they belong to, however wide the column is. */}
-        <span className="flex min-w-0 shrink-0 items-center gap-2">
+        <span className="flex min-w-0 max-w-[50%] shrink-0 items-center gap-2 overflow-hidden empty:hidden">
           {row.verified && (
             <span
               title={t`Verified owner: they've proved they run this server.`}
@@ -538,7 +523,7 @@ const Row = memo(function Row({
             onPlay(row);
           }}
           onDoubleClick={(event) => event.stopPropagation()}
-          className="invisible ml-auto group-hover:visible"
+          className="invisible ml-auto group-hover:visible max-xl:hidden"
         >
           <Play fill="currentColor" aria-hidden />
           <Trans>Play</Trans>
@@ -549,45 +534,36 @@ const Row = memo(function Row({
         {mapName(row.map)}
       </div>
 
-      <div role="gridcell" className="flex items-center gap-1.5 pr-3">
-        {row.country && (
-          <>
-            <CountryFlag code={row.country} />
-            <span className="data text-[11px] text-muted-foreground" aria-hidden>
-              {row.country}
-            </span>
-          </>
-        )}
+      <div role="gridcell" className="text-muted-foreground">
+        {row.country && <span title={countryName(row.country, i18n.locale)}>{row.country}</span>}
       </div>
-
-      <div role="gridcell" className="flex items-center gap-2 pr-3">
-        {unlisted ? (
-          <span className="data w-[52px] text-right text-xs text-muted-foreground">–</span>
-        ) : (
-          <span className="data w-[52px] text-right text-xs">
-            {players}
-            <span className="text-muted-foreground">/{maxPlayers}</span>
-          </span>
-        )}
+      <div role="gridcell" className="flex min-w-0 items-center gap-1 data">
+        <span>{unlisted ? "–" : `${players}/${maxPlayers}`}</span>
         {queue > 0 && <QueueValue queue={queue} short />}
       </div>
-
-      <div role="gridcell" className={cn("flex items-center gap-1.5 text-muted-foreground", TIME_COLUMN)}>
+      <div role="gridcell" className={cn("data", TIME_COLUMN)}>
         {row.time && !unlisted && (
-          <>
-            <TimeIcon className="size-3" role="img" aria-label={isNight(row.time) ? t`Night` : t`Day`} />
-            <span className="data text-xs">{row.time}</span>
-            {speed && (
-              <span className="data text-[11px] text-muted-foreground/80" title={t`${speed}× speed`}>
-                ×{speed}
-              </span>
-            )}
-          </>
+          <span title={timeInfo}>
+            {row.time}
+            <span className="sr-only"> {timeInfo}</span>
+          </span>
         )}
       </div>
-
-      <div role="gridcell" className="data pr-3 text-right text-xs">
-        <PingValue ping={ping} offline={offline} unit={false} />
+      <div role="gridcell" className="signal-mod-count flex items-center data">
+        <span>{unlisted ? "–" : row.modCount}</span>
+        {missing > 0 && (
+          <span
+            className="signal-missing inline-flex items-center justify-center bg-warning/10 font-sans font-medium text-warning dark:bg-[#493027]"
+            title={t`To download`}
+          >
+            <span aria-hidden>↓</span>
+            <span className="sr-only">{t`To download`}</span>
+            {missing}
+          </span>
+        )}
+      </div>
+      <div role="gridcell" className="data whitespace-nowrap">
+        <PingValue ping={ping} offline={offline} />
       </div>
     </div>
   );
@@ -597,7 +573,7 @@ function Tag({ title, children }: { title: string; children: ReactNode }) {
   return (
     <span
       title={title}
-      className="shrink-0 rounded border border-border bg-muted/60 px-1 text-[11px] leading-4 font-medium text-muted-foreground"
+      className="signal-tag shrink-0 rounded bg-muted font-medium text-muted-foreground dark:bg-[#31342f]"
     >
       {children}
     </span>
@@ -628,7 +604,7 @@ export function QueueValue({ queue, short = false }: { queue: number; short?: bo
   );
 }
 
-/** A server's ping, coloured by how good it is. `unit` adds "ms", left off in the list, whose header says it. */
+/** Keep estimated latency distinct from a direct response. */
 export function PingValue({
   ping,
   offline = false,
@@ -658,13 +634,13 @@ export function PingValue({
     );
   }
   const value = (
-    <span className={pingTone(ping.pingMs)}>
+    <span>
       {ping.pingMs}
-      {unit && <span className="ml-0.5 text-muted-foreground">ms</span>}
+      {unit && " ms"}
     </span>
   );
   if (!ping.estimated) return value;
-  // Coloured like a real ping. Worked out from the fastest of several status replies, it usually lands within 10 ms of
+  // Worked out from the fastest of several status replies, it usually lands within 10 ms of
   // one. A server whose DDoS protection answered for it (it skipped the challenge DayZ servers send) gets its own
   // tooltip, as the protection can answer from much closer than the server: a US server can read 6 ms from the UK.
   return (

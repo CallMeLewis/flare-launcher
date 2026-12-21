@@ -1,5 +1,8 @@
 @import "tailwindcss";
+@import "@fontsource/barlow-condensed/700.css";
 @import "./ui/theme.css";
+@import "./ui/dialogs.css";
+@import "./ui/settings/settings.css";
 
 /* The colours, fonts and base styles are in ui/theme.css, light by default and dark under .dark, including the server
    table's row colours. See docs/design.md. */
@@ -15,5 +18,339 @@
 }
 
 @theme inline {
+  --font-display: "Barlow Condensed", "IBM Plex Sans", sans-serif;
   --color-verified: var(--verified);
+}
+
+/* Keep the desktop density consistent across resolutions and respect webview zoom. */
+:root {
+  --gutter: clamp(16px, 2.1875vw, 56px);
+  --tool-gap: 8px;
+  --tool-height: 36px;
+  --deck-height: 102px;
+  --label-size: 14px;
+  --number-size: 13px;
+  --title-size: 30px;
+  --control-fill: var(--card);
+  --control-edge: var(--input);
+  --field-fill: var(--background);
+  --field-edge: var(--input);
+  --table-heading: var(--secondary);
+  --row-edge: var(--border);
+  --favourite: #975400;
+}
+.dark {
+  --control-fill: #252825;
+  --control-edge: #616560;
+  --field-fill: #191b19;
+  --field-edge: #616660;
+  --table-heading: #1b1e1b;
+  --row-edge: #2c302c;
+  --favourite: #f4d39b;
+}
+/* Keep messages above the active launch and selection controls. */
+body:has(.signal-deck, .signal-mod-footer) {
+  --toast-offset: calc(var(--deck-height) + 12px);
+}
+body:has(.signal-background-download) {
+  --toast-offset: calc(var(--deck-height) + var(--tool-height) + 2 * var(--tool-gap) + 12px);
+}
+.font-display {
+  font-weight: 700;
+  line-height: normal;
+}
+.signal-art {
+  background: url("./assets/dayz-hills.jpg") center 28% / cover no-repeat;
+}
+.signal-icon {
+  display: inline-block;
+  width: 1.067em;
+  height: 1.2em;
+  background-color: currentColor;
+  mask: var(--glyph) center / contain no-repeat;
+}
+.signal-flare {
+  --glyph: url("./assets/flare.svg");
+  width: 1.107em;
+  height: 1.107em;
+}
+.signal-sliders {
+  --glyph: url("./assets/settings.svg");
+}
+.signal-minimise {
+  --glyph: url("./assets/minimise.svg");
+}
+.signal-maximise {
+  --glyph: url("./assets/maximise.svg");
+}
+.signal-close {
+  --glyph: url("./assets/close.svg");
+}
+.signal-star {
+  --glyph: url("./assets/star.svg");
+}
+.signal-star-filled {
+  --glyph: url("./assets/star-filled.svg");
+  color: var(--favourite);
+}
+
+/* Title bar */
+.signal-bar {
+  --tab-pad: 14px;
+  height: 48px;
+  padding-inline: var(--gutter) clamp(8px, 1.56vw, 40px);
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.dark .signal-bar {
+  color: #c4c6be;
+}
+.signal-brand {
+  width: clamp(206px, 14.688vw, 376px);
+  font-size: 24px;
+  gap: 0.357em;
+  color: var(--foreground);
+}
+.dark .signal-brand .signal-flare {
+  color: #ff643e;
+}
+.signal-tab {
+  font-size: 14px;
+  padding-inline: var(--tab-pad);
+  letter-spacing: 0.004em;
+}
+.signal-tab::before {
+  inset-inline: var(--tab-pad);
+  height: clamp(3px, 0.16vw, 4px);
+}
+.signal-settings > button:not(.signal-update) {
+  font-size: inherit;
+  height: 2.07em;
+  color: inherit;
+  padding: 0.4em;
+  gap: 0.667em;
+}
+.signal-captions::before {
+  content: "";
+  width: 1px;
+  height: 1.467em;
+  margin: 0 0.4em 0 1.2em;
+  background-color: var(--border);
+}
+.signal-captions button {
+  width: max(40px, 2.667em);
+}
+@media (max-width: 1023px) {
+  .signal-brand {
+    width: 48px;
+  }
+}
+
+/* Common desktop controls */
+.signal-control,
+.signal-field {
+  height: var(--tool-height);
+  font-size: var(--label-size);
+  border-radius: 6px;
+  line-height: 1.25;
+}
+.signal-control {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  white-space: nowrap;
+  padding-inline: clamp(12px, 1.1vw, 28px);
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+.signal-control:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.signal-control:not([data-variant="default"]):not([data-variant="destructive"]) {
+  border: 1px solid var(--control-edge);
+  background: var(--control-fill);
+  color: var(--foreground);
+}
+.signal-control:not([data-variant="default"]):not([data-variant="destructive"]):hover {
+  background: var(--accent);
+  border-color: var(--input);
+}
+.signal-control[data-variant="default"] {
+  font-weight: 600;
+}
+.signal-field {
+  padding-inline: clamp(10px, 0.625vw, 16px);
+  border: 1px solid var(--field-edge);
+  background-color: var(--field-fill);
+  color: var(--foreground);
+}
+.signal-field::placeholder {
+  color: var(--muted-foreground);
+}
+
+/* List tools. Allow the text to determine the width in longer translations. */
+.signal-tools {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 60px;
+  padding-inline: var(--gutter);
+  gap: var(--tool-gap);
+}
+.signal-tools h1 {
+  font-size: var(--title-size);
+  padding-bottom: 0.14em;
+  flex-shrink: 0;
+  margin-right: calc(var(--tool-gap) / 2);
+}
+.signal-total {
+  padding-top: 2px;
+  font-size: var(--number-size);
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+.signal-search {
+  margin-left: auto;
+  flex: 0 1 min(23vw, 500px);
+  min-width: 116px;
+  position: relative;
+}
+.signal-search input {
+  padding-right: 32px;
+  padding-block: 0 2px;
+}
+.signal-tools > .signal-control {
+  padding-inline: var(--tool-gap);
+  min-width: clamp(88px, 5.625vw, 144px);
+}
+.signal-tools > .signal-control:nth-last-child(2) {
+  min-width: clamp(110px, 6.64vw, 170px);
+}
+.signal-tools > .signal-control:last-child {
+  min-width: clamp(132px, 7.5vw, 192px);
+}
+.signal-chips {
+  margin-left: min(2vw, 52px);
+  min-width: 0;
+  flex: 1 4 0;
+}
+.signal-chips ul {
+  gap: var(--tool-gap);
+}
+.signal-chips .signal-control {
+  max-width: min(24vw, 360px);
+  gap: 0.3em;
+}
+@media (min-width: 1536px) {
+  .signal-total:has(+ .signal-chips) {
+    margin-left: min(0.9375vw, 24px);
+  }
+  .signal-chips {
+    margin-left: min(2.19vw, 56px);
+  }
+}
+@media (max-width: 1279px) {
+  .signal-chips {
+    display: none;
+  }
+  .signal-tools > .signal-control {
+    padding-inline: 10px;
+  }
+  .signal-search {
+    flex: 1;
+  }
+}
+@media (max-width: 1023px) {
+  .signal-tools > .signal-control:nth-last-child(-n + 3) {
+    min-width: 36px;
+    padding-inline: 8px;
+  }
+  .signal-tools h1 {
+    font-size: 24px;
+  }
+}
+/* Use viewport units for the shared column starts. The scrollbar takes space
+   from the final column, leaving headings and values aligned. */
+.signal-columns {
+  padding-left: var(--gutter);
+  grid-template-columns: 2.421875vw 37.578125vw 12.5vw 8.4375vw 9.140625vw 9.609375vw 9.921875vw minmax(0, 1fr);
+}
+.signal-head {
+  padding-bottom: 2px;
+  height: 36px;
+  font-size: var(--number-size);
+}
+.signal-row {
+  font-size: var(--label-size);
+  box-shadow: inset 0 -1px var(--row-edge);
+}
+.signal-columns[aria-selected="true"] {
+  box-shadow:
+    inset 4px 0 var(--primary),
+    inset 0 -1px var(--row-edge);
+}
+.signal-row .data {
+  font-size: var(--number-size);
+}
+.signal-favourite {
+  width: clamp(30px, 1.6vw, 40px);
+  height: 32px;
+}
+.signal-name {
+  font-size: 14px;
+  gap: clamp(6px, 0.704vw, 18px);
+}
+.signal-tag {
+  font-size: 11px;
+  line-height: 19px;
+  padding-inline: 5px;
+  min-width: 34px;
+}
+.signal-mod-count > :first-child {
+  min-width: clamp(24px, 1.719vw, 44px);
+}
+.signal-missing {
+  min-width: 34px;
+  height: 20px;
+  border-radius: 5px;
+  padding-inline: 0.4em;
+  font-size: 12px;
+  gap: 0.325em;
+  padding-right: 0.8em;
+}
+.signal-lan {
+  margin-block: auto;
+  padding: 24px 24px min(21.1vh, 304px);
+}
+.signal-lan .signal-art {
+  width: min(50vw, 560px);
+  height: min(18vh, 186px);
+}
+.signal-lan h2 {
+  margin-top: min(2.22vh, 32px);
+  font-size: var(--title-size);
+}
+.signal-lan p {
+  margin-top: min(1.39vh, 20px);
+  font-size: var(--label-size);
+}
+.signal-lan button {
+  margin-top: min(3.05vh, 44px);
+  min-width: min(220px, 25vw);
+}
+@media (max-width: 1535px) {
+  .signal-columns {
+    grid-template-columns: 38px minmax(0, 1fr) 12vw 8vw 112px 110px 8vw 104px;
+  }
+}
+@media (max-width: 1023px) {
+  .signal-columns {
+    grid-template-columns: 34px minmax(0, 1fr) 12vw 8vw 96px 72px 92px;
+  }
+  .signal-row .data {
+    font-size: 12px;
+  }
 }

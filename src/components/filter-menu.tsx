@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { ChevronDown, Info, Search, X } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { ChevronDown, Search, X } from "lucide-react";
 import { CountryFlag } from "@/components/country-flag";
 import { Button } from "@/ui/components/button";
 import { Checkbox } from "@/ui/components/checkbox";
@@ -8,11 +8,12 @@ import { Input } from "@/ui/components/input";
 import { Label } from "@/ui/components/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/components/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/components/select";
-import { ToggleGroup, ToggleGroupItem } from "@/ui/components/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/components/tooltip";
+import { Switch } from "@/ui/components/switch";
+import { DialogTitle, DialogFooter } from "@/ui/components/dialog";
 import { useActiveOption } from "@/hooks/use-active-option";
 import {
   MY_VERSION,
+  NO_FILTERS,
   compareGameVersions,
   type Filters,
   type ModsFilter,
@@ -30,7 +31,7 @@ const PINGS = [50, 100, 150];
 
 type Props = {
   filters: Filters;
-  onChange: (patch: Partial<Filters>) => void;
+  onApply: (filters: Filters) => void;
   maps: Option[];
   versions: Option[];
   /** The DayZ version on this computer, for Same as mine. */
@@ -38,276 +39,234 @@ type Props = {
   /** Countries by code. */
   countries: Option[];
   mods: Option[];
-  shown: number;
-  /** Whether anything is narrowed, so Reset has something to do. */
-  canReset: boolean;
-  onReset: () => void;
 };
 
-/** Every filter, in groups, inside the Filters popover. */
-export function FilterMenu({
-  filters,
-  onChange,
-  maps,
-  versions,
-  gameVersion,
-  countries,
-  mods,
-  shown,
-  canReset,
-  onReset,
-}: Props) {
+/** Keep edits local until Apply so closing the dialog cancels them. */
+export function FilterMenu({ filters: initial, onApply, maps, versions, gameVersion, countries, mods }: Props) {
   const { t, i18n } = useLingui();
   const sameAsMine = versions.reduce(
     (servers, { value, count }) => servers + (compareGameVersions(value, gameVersion) === 0 ? count : 0),
     0,
   );
+
+  const [filters, setFilters] = useState(initial);
+  const onChange = (patch: Partial<Filters>) => setFilters((prev) => ({ ...prev, ...patch }));
   return (
-    <div className="flex max-h-[min(640px,var(--radix-popover-content-available-height))] flex-col">
-      <div className="grid min-h-0 grid-cols-2 overflow-y-auto">
-        <div className="border-r border-input/30">
-          <Group title={t`Server`}>
-            <Field label={t`Map`}>
-              <Select value={filters.map || ANY} onValueChange={(map) => onChange({ map: map === ANY ? "" : map })}>
-                <SelectTrigger size="sm" aria-label={t`Map`} className="w-full text-[13px]">
-                  <SelectValue>{filters.map || t`All maps`}</SelectValue>
-                </SelectTrigger>
-                <SelectContent className="max-h-80 border-input">
-                  <SelectItem value={ANY}>
-                    <Trans>All maps</Trans>
-                  </SelectItem>
-                  {maps.map(({ value, count: servers }) => (
-                    <SelectItem key={value} value={value}>
-                      {value}
-                      <span className="data ml-1 text-xs text-muted-foreground">{i18n.number(servers)}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label={t`Game version`}>
-              <Select
-                value={filters.version || ANY}
-                onValueChange={(version) => onChange({ version: version === ANY ? "" : version })}
-              >
-                <SelectTrigger size="sm" aria-label={t`Game version`} className="w-full text-[13px]">
-                  <SelectValue>
-                    {filters.version === MY_VERSION ? (
-                      t`Same as mine`
-                    ) : filters.version ? (
-                      <span className="data text-xs">{filters.version}</span>
-                    ) : (
-                      t`All versions`
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="max-h-80 border-input">
-                  <SelectItem value={ANY}>
-                    <Trans>All versions</Trans>
-                  </SelectItem>
-                  {gameVersion && (
-                    <SelectItem value={MY_VERSION}>
-                      <Trans>
-                        Same as mine <span className="data text-xs">({gameVersion})</span>
-                      </Trans>
-                      <span className="data ml-1 text-xs text-muted-foreground">{i18n.number(sameAsMine)}</span>
-                    </SelectItem>
-                  )}
-                  {versions.map(({ value, count: servers }) => (
-                    <SelectItem key={value} value={value}>
-                      <span className="data text-xs">{value}</span>
-                      <span className="data ml-1 text-xs text-muted-foreground">{i18n.number(servers)}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label={t`Country`}>
-              <CountryPicker
-                countries={countries}
-                chosen={filters.countries}
-                onChange={(chosen) => onChange({ countries: chosen })}
-              />
-            </Field>
-            <Field label={t`Server type`}>
-              <Segmented<ServerType>
-                label={t`Server type`}
-                value={filters.serverType}
-                onChange={(serverType) => onChange({ serverType })}
-                options={[
-                  ["any", t`Any`],
-                  ["official", t`Official`],
-                  ["community", t`Community`],
-                ]}
-              />
-            </Field>
-          </Group>
-
-          <Group title={t`Connection`}>
-            {/* The unit is in the label, so each choice fits on one line. */}
-            <Field
-              label={t`Ping (ms)`}
-              hint={t`Servers that don't answer pings are judged by their estimate, marked est. in the list.`}
-            >
-              <Segmented<string>
-                label={t`Ping (ms)`}
-                value={filters.maxPing === null ? ANY : String(filters.maxPing)}
-                onChange={(value) => onChange({ maxPing: value === ANY ? null : Number(value) })}
-                options={[[ANY, t`Any`], ...PINGS.map((ms): [string, string] => [String(ms), `< ${i18n.number(ms)}`])]}
-              />
-            </Field>
-            <Check
-              label={t`Hide offline servers`}
-              hint={t`Servers that stop answering`}
-              checked={filters.hideOffline}
-              onChange={(hideOffline) => onChange({ hideOffline })}
-            />
-          </Group>
-        </div>
-
-        <div>
-          <Group title={t`Gameplay`}>
-            <Field label={t`Perspective`}>
-              <Segmented<Perspective>
-                label={t`Perspective`}
-                value={filters.perspective}
-                onChange={(perspective) => onChange({ perspective })}
-                options={[
-                  ["any", t`Any`],
-                  ["first", t`1PP only`],
-                  ["third", t`3PP allowed`],
-                ]}
-              />
-            </Field>
-            <Field label={t`Time of day`}>
-              <Segmented<TimeOfDay>
-                label={t`Time of day`}
-                value={filters.timeOfDay}
-                onChange={(timeOfDay) => onChange({ timeOfDay })}
-                options={[
-                  ["any", t`Any`],
-                  ["day", t`Day`],
-                  ["night", t`Night`],
-                ]}
-              />
-            </Field>
-          </Group>
-
-          <Group title={t`Mods`}>
-            <Segmented<ModsFilter>
-              label={t`Mods`}
-              value={filters.mods}
-              onChange={(value) => onChange({ mods: value, ...(value === "vanilla" && { requiredMods: [] }) })}
-              options={[
-                ["any", t`Any`],
-                ["modded", t`Modded`],
-                ["vanilla", t`Vanilla`],
-              ]}
-            />
-            <ModPicker
-              mods={mods}
-              chosen={filters.requiredMods}
-              disabled={filters.mods === "vanilla"}
-              onChange={(requiredMods) => onChange({ requiredMods, ...(requiredMods.length > 0 && { mods: "any" }) })}
-            />
-          </Group>
-
-          <Group title={t`Access`}>
-            <Check
-              label={t`No password`}
-              checked={filters.noPassword}
-              onChange={(noPassword) => onChange({ noPassword })}
-            />
-            <Check
-              label={t`BattlEye on`}
-              hint={t`The anti-cheat DayZ uses`}
-              checked={filters.battlEye}
-              onChange={(battlEye) => onChange({ battlEye })}
-            />
-          </Group>
-          <Group title={t`Players`}>
-            <Check
-              label={t`Hide empty servers`}
-              checked={filters.hasPlayers}
-              onChange={(hasPlayers) => onChange({ hasPlayers })}
-            />
-            <Check
-              label={t`Hide full servers`}
-              checked={filters.notFull}
-              onChange={(notFull) => onChange({ notFull })}
-            />
-          </Group>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between border-t px-4 py-2.5">
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          <Plural
-            value={shown}
-            one={
-              <Trans>
-                <span className="data text-foreground">#</span> server match
-              </Trans>
-            }
-            other={
-              <Trans>
-                <span className="data text-foreground">#</span> servers match
-              </Trans>
-            }
+    <>
+      <DialogTitle>
+        <Trans>Filters</Trans>
+      </DialogTitle>
+      <div className="signal-filter-fields grid grid-cols-2">
+        <Field label={t`Map`}>
+          <Select value={filters.map || ANY} onValueChange={(map) => onChange({ map: map === ANY ? "" : map })}>
+            <SelectTrigger size="sm" aria-label={t`Map`} className="signal-field w-full">
+              <SelectValue>{filters.map || t`All maps`}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="max-h-80 border-input">
+              <SelectItem value={ANY}>
+                <Trans>All maps</Trans>
+              </SelectItem>
+              {maps.map(({ value, count: servers }) => (
+                <SelectItem key={value} value={value}>
+                  {value}
+                  <span className="data ml-1 text-xs text-muted-foreground">{i18n.number(servers)}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label={t`Game version`}>
+          <Select
+            value={filters.version || ANY}
+            onValueChange={(version) => onChange({ version: version === ANY ? "" : version })}
+          >
+            <SelectTrigger size="sm" aria-label={t`Game version`} className="signal-field w-full">
+              <SelectValue>
+                {filters.version === MY_VERSION ? (
+                  t`Same as mine`
+                ) : filters.version ? (
+                  <span className="data text-xs">{filters.version}</span>
+                ) : (
+                  t`Any version`
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent className="max-h-80 border-input">
+              <SelectItem value={ANY}>
+                <Trans>Any version</Trans>
+              </SelectItem>
+              {gameVersion && (
+                <SelectItem value={MY_VERSION}>
+                  <Trans>
+                    Same as mine <span className="data text-xs">({gameVersion})</span>
+                  </Trans>
+                  <span className="data ml-1 text-xs text-muted-foreground">{i18n.number(sameAsMine)}</span>
+                </SelectItem>
+              )}
+              {versions.map(({ value, count: servers }) => (
+                <SelectItem key={value} value={value}>
+                  <span className="data text-xs">{value}</span>
+                  <span className="data ml-1 text-xs text-muted-foreground">{i18n.number(servers)}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label={t`Country`}>
+          <CountryPicker
+            countries={countries}
+            chosen={filters.countries}
+            onChange={(chosen) => onChange({ countries: chosen })}
           />
-        </p>
-        <Button variant="ghost" size="sm" disabled={!canReset} onClick={onReset} className="h-7 text-xs">
-          <Trans>Reset filters</Trans>
-        </Button>
+        </Field>
+        <Field label={t`Server type`}>
+          <FilterSelect<ServerType>
+            label={t`Server type`}
+            value={filters.serverType}
+            onChange={(serverType) => onChange({ serverType })}
+            options={[
+              ["any", t`Any type`],
+              ["official", t`Official`],
+              ["community", t`Community`],
+            ]}
+          />
+        </Field>
+
+        <Field label={t`Perspective`}>
+          <FilterSelect<Perspective>
+            label={t`Perspective`}
+            value={filters.perspective}
+            onChange={(perspective) => onChange({ perspective })}
+            options={[
+              ["any", t`Any perspective`],
+              ["first", t`1PP only`],
+              ["third", t`3PP allowed`],
+            ]}
+          />
+        </Field>
+        <Field label={t`Time of day`}>
+          <FilterSelect<TimeOfDay>
+            label={t`Time of day`}
+            value={filters.timeOfDay}
+            onChange={(timeOfDay) => onChange({ timeOfDay })}
+            options={[
+              ["any", t`Any time`],
+              ["day", t`Day`],
+              ["night", t`Night`],
+            ]}
+          />
+        </Field>
+
+        <Field
+          label={t`Ping (ms)`}
+          hint={t`Servers that don't answer pings are judged by their estimate, marked est. in the list.`}
+        >
+          <FilterSelect<string>
+            label={t`Ping (ms)`}
+            value={filters.maxPing === null ? ANY : String(filters.maxPing)}
+            onChange={(value) => onChange({ maxPing: value === ANY ? null : Number(value) })}
+            options={[[ANY, t`Any ping`], ...PINGS.map((ms): [string, string] => [String(ms), `< ${i18n.number(ms)}`])]}
+          />
+        </Field>
+
+        <Field label={t`Mods`}>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                className="signal-field w-full justify-between font-normal"
+                variant="outline"
+                aria-label={t`Mods`}
+              >
+                <span className="truncate">
+                  {filters.requiredMods.length
+                    ? filters.requiredMods.join(", ")
+                    : filters.mods === "vanilla"
+                      ? t`Vanilla`
+                      : filters.mods === "modded"
+                        ? t`Modded`
+                        : t`Any mods`}
+                </span>
+                <ChevronDown className="size-4 shrink-0" aria-hidden />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              collisionPadding={12}
+              className="w-[var(--radix-popover-trigger-width)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto space-y-4"
+            >
+              <FilterSelect<ModsFilter>
+                label={t`Mods`}
+                value={filters.mods}
+                onChange={(value) => onChange({ mods: value, ...(value === "vanilla" && { requiredMods: [] }) })}
+                options={[
+                  ["any", t`Any mods`],
+                  ["modded", t`Modded`],
+                  ["vanilla", t`Vanilla`],
+                ]}
+              />
+              <ModPicker
+                mods={mods}
+                chosen={filters.requiredMods}
+                disabled={filters.mods === "vanilla"}
+                onChange={(requiredMods) => onChange({ requiredMods, ...(requiredMods.length > 0 && { mods: "any" }) })}
+              />
+            </PopoverContent>
+          </Popover>
+        </Field>
       </div>
-    </div>
+      <div className="signal-checks grid grid-cols-2">
+        <Check
+          label={t`Hide empty servers`}
+          checked={filters.hasPlayers}
+          onChange={(hasPlayers) => onChange({ hasPlayers })}
+        />
+        <Check label={t`Hide full servers`} checked={filters.notFull} onChange={(notFull) => onChange({ notFull })} />
+        <Check
+          label={t`Hide offline servers`}
+          hint={t`Servers that stop answering`}
+          checked={filters.hideOffline}
+          onChange={(hideOffline) => onChange({ hideOffline })}
+        />
+        <Check
+          label={t`No password`}
+          checked={filters.noPassword}
+          onChange={(noPassword) => onChange({ noPassword })}
+        />
+        <Check
+          label={t`BattlEye on`}
+          hint={t`The anti-cheat DayZ uses`}
+          checked={filters.battlEye}
+          onChange={(battlEye) => onChange({ battlEye })}
+        />
+      </div>
+      <DialogFooter>
+        <Button
+          className="signal-control mr-auto"
+          variant="outline"
+          onClick={() => setFilters({ ...NO_FILTERS, search: filters.search })}
+        >
+          <Trans>Clear filters</Trans>
+        </Button>
+        <Button className="signal-control" onClick={() => onApply(filters)}>
+          <Trans>Apply filters</Trans>
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 border-b border-input/30 px-4 py-3.5 last:border-b-0">
-      <h3 id={id} className="text-xs font-medium text-muted-foreground">
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-/**
- * A labelled control. `hint` adds an info icon beside the label that shows it on hover or focus; the icon is in the
- * Tab order and named by the hint, so keyboard and screen reader users get it too.
- */
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground" aria-hidden>
-          {label}
-        </span>
-        {hint && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={hint}
-                className="flex size-4 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
-              >
-                <Info className="size-3" aria-hidden />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-64">{hint}</TooltipContent>
-          </Tooltip>
-        )}
-      </div>
+    <div className="flex min-w-0 flex-col" title={hint}>
+      <span className="text-muted-foreground" aria-hidden>
+        {label}
+      </span>
       {children}
     </div>
   );
 }
 
-function Segmented<T extends string>({
+function FilterSelect<T extends string>({
   label,
   value,
   onChange,
@@ -319,20 +278,18 @@ function Segmented<T extends string>({
   options: [T, string][];
 }) {
   return (
-    <ToggleGroup
-      type="single"
-      aria-label={label}
-      value={value}
-      // Choosing the current option again would clear it; one is always chosen.
-      onValueChange={(next) => next && onChange(next as T)}
-      className="flex w-full"
-    >
-      {options.map(([option, text]) => (
-        <ToggleGroupItem key={option} value={option} className="min-w-0 flex-1 px-1.5">
-          {text}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <Select value={value} onValueChange={(next) => onChange(next as T)}>
+      <SelectTrigger className="signal-field w-full" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([id, text]) => (
+          <SelectItem key={id} value={id}>
+            {text}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -349,25 +306,10 @@ function Check({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start gap-2.5">
-      <Checkbox
-        id={id}
-        checked={checked}
-        onCheckedChange={(state) => onChange(state === true)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-px"
-      />
-      <div className="flex flex-col gap-0.5">
-        <Label htmlFor={id} className="text-[13px] leading-4 font-normal">
-          {label}
-        </Label>
-        {hint && (
-          <span id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {hint}
-          </span>
-        )}
-      </div>
-    </div>
+    <label htmlFor={id} className="flex cursor-pointer items-center gap-4" title={hint}>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      {label}
+    </label>
   );
 }
 
@@ -540,7 +482,7 @@ function CountryPicker({
           variant="outline"
           size="sm"
           aria-label={t`Country`}
-          className="w-full justify-between gap-2 px-3 text-[13px] font-normal"
+          className="signal-field w-full justify-between gap-2 font-normal"
         >
           <span className="flex min-w-0 items-center gap-2">
             {single && <CountryFlag code={single} decorative />}

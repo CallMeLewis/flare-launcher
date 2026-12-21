@@ -1,0 +1,84 @@
+.signal-update {
+  --tint: var(--primary);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 11.75em;
+  max-width: 18em;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--tint) 64%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+  color: var(--tint);
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+.dark .signal-update {
+  color: var(--ring);
+}
+.signal-update[aria-disabled] {
+  cursor: default;
+}
+.signal-update:not([aria-disabled]):hover {
+  border-color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 20%, transparent);
+}
+.signal-update[data-phase="error"] {
+  --tint: var(--danger);
+  color: var(--danger);
+}
+.signal-update[data-phase="checking"] {
+  --tint: var(--muted-foreground);
+  color: var(--muted-foreground);
+}
+.signal-update-progress {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signal-update[data-phase="available"] {
+    animation:
+      update-arrive 350ms cubic-bezier(0.2, 0.8, 0.3, 1),
+      update-glow 1050ms ease-out;
+  }
+  .signal-update[data-phase="available"] svg {
+    animation: update-land 540ms 160ms ease-out;
+  }
+  .signal-update-progress {
+    transition: transform 1s linear;
+  }
+  .signal-update[data-phase="ready"] svg {
+    animation: update-turn 480ms ease-out;
+  }
+  .signal-update[data-phase="checking"] svg {
+    animation: update-turn 1.2s linear infinite;
+  }
+}
+@keyframes update-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.96);
+  }
+}
+@keyframes update-glow {
+  35% {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--tint) 36%, transparent);
+  }
+}
+@keyframes update-land {
+  35% {
+    transform: translateY(3px);
+  }
+  65% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes update-turn {
+  from {
+    transform: rotate(-360deg);
+  }
+}

@@ -90,8 +90,8 @@ export function pickSaved(stored: Record<string, unknown>): SavedFilters {
 }
 
 // The in-game hours night falls and day breaks.
-const DUSK = 20;
-const DAWN = 5;
+export const DUSK = 20;
+export const DAWN = 5;
 
 export function isNight(time: string): boolean {
   const hour = Number.parseInt(time, 10);
@@ -127,7 +127,7 @@ export function pinFavourites(rows: ServerRow[], favourites: ReadonlySet<string>
   return pinned.length === 0 ? rows : [...pinned, ...rest];
 }
 
-export const SORT_KEYS = ["name", "map", "country", "players", "time", "ping"] as const;
+export const SORT_KEYS = ["name", "map", "country", "players", "time", "mods", "ping"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type Sort = { key: SortKey; descending: boolean };
 
@@ -306,6 +306,8 @@ export function sortServers(
         return direction * nameOf(a.country).localeCompare(nameOf(b.country), undefined, { sensitivity: "base" });
       case "players":
         return direction * (playersIn(a) - playersIn(b));
+      case "mods":
+        return direction * (a.modCount - b.modCount);
       case "time":
         return direction * a.time.localeCompare(b.time);
       case "ping": {

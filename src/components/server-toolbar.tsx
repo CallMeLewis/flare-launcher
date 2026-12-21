@@ -1,12 +1,12 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { ListFilter, Plus, RefreshCw, Search, Server, Users, X } from "lucide-react";
+import { ListFilter, Plus, RefreshCw, Rows3, X } from "lucide-react";
 import { FilterMenu } from "@/components/filter-menu";
 import { Button } from "@/ui/components/button";
 import { Input } from "@/ui/components/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/ui/components/popover";
+import { Dialog, DialogContent, DialogTrigger } from "@/ui/components/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/components/tooltip";
 import { useActiveOption } from "@/hooks/use-active-option";
 import { NO_FILTERS, filterChips, type FilterChip, type Filters, type Option } from "@/lib/filter";
@@ -14,10 +14,13 @@ import { countryName } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
 type Props = {
+  title: string;
+  total: number;
+  players: number;
+  compact: boolean;
+  onCompact: () => void;
   filters: Filters;
   onChange: (filters: Filters) => void;
-  /** Saved lists only offer the search box. */
-  filtersEnabled: boolean;
   maps: Option[];
   versions: Option[];
   /** The DayZ version on this computer, when known. */
@@ -37,9 +40,13 @@ type Props = {
 };
 
 export function ServerToolbar({
+  title,
+  total,
+  players,
+  compact,
+  onCompact,
   filters,
   onChange,
-  filtersEnabled,
   maps,
   versions,
   gameVersion,
@@ -53,141 +60,92 @@ export function ServerToolbar({
 }: Props) {
   const { t, i18n } = useLingui();
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
-  const filtersElsewhere = t`Filters only apply to All servers.`;
-  const chips = filterChips(filters, (code) => countryName(code, i18n.locale));
-  const filtersOn = chips.length;
+  const locale = i18n.locale;
+  const chips = useMemo(() => filterChips(filters, (code) => countryName(code, locale)), [filters, locale]);
   const reset = () => onChange({ ...NO_FILTERS, search: filters.search });
   const [menuOpen, setMenuOpen] = useState(false);
 
+  useEffect(() => {
+    const handleRefresh = (event: KeyboardEvent) => {
+      if (event.key !== "F5" || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!refreshing && !document.querySelector('[role="dialog"],[role="alertdialog"]')) onRefresh();
+    };
+    window.addEventListener("keydown", handleRefresh);
+    return () => window.removeEventListener("keydown", handleRefresh);
+  }, [refreshing, onRefresh]);
+
   return (
-    <div className="@container border-b">
-      <div className="flex items-center gap-2 px-4 py-3">
-        <SmartSearch
-          filters={filters}
-          onChange={set}
-          suggest={filtersEnabled}
-          maps={maps}
-          versions={versions}
-          mods={mods}
+    <div className="signal-tools">
+      <h1 className="font-display max-sm:sr-only">{title}</h1>
+      <ServerListStatus
+        shown={shown}
+        total={total}
+        players={players}
+        refreshing={refreshing}
+        refreshLabel={refreshLabel}
+        onRefresh={onRefresh}
+      />
+      {chips.length > 0 && (
+        <ChipStrip
+          chips={chips}
+          onRemove={(chip) => set(chip.clear)}
+          onClear={reset}
+          onMore={() => setMenuOpen(true)}
         />
-
-        {filtersEnabled && (
-          <>
-            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={cn(
-                    "shrink-0 gap-1.5 px-2.5 text-[13px] font-normal",
-                    chips.length > 0 && "border-primary/50 bg-primary/10 dark:border-primary/50 dark:bg-primary/10",
-                  )}
-                >
-                  <ListFilter aria-hidden />
-                  {filtersOn > 0 ? (
-                    // A plural, so languages where "on" agrees with the number can say so.
-                    <Plural
-                      value={filtersOn}
-                      one={
-                        <Trans>
-                          Filters{" "}
-                          <span className="data min-w-4 rounded-full bg-primary px-1.5 text-[11px] leading-4 text-primary-foreground">
-                            #<span className="sr-only"> on</span>
-                          </span>
-                        </Trans>
-                      }
-                      other={
-                        <Trans>
-                          Filters{" "}
-                          <span className="data min-w-4 rounded-full bg-primary px-1.5 text-[11px] leading-4 text-primary-foreground">
-                            #<span className="sr-only"> on</span>
-                          </span>
-                        </Trans>
-                      }
-                    />
-                  ) : (
-                    <Trans>Filters</Trans>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" collisionPadding={12} className="w-[600px] p-0">
-                <FilterMenu
-                  filters={filters}
-                  onChange={set}
-                  maps={maps}
-                  versions={versions}
-                  gameVersion={gameVersion}
-                  countries={countries}
-                  mods={mods}
-                  shown={shown}
-                  canReset={chips.length > 0}
-                  onReset={reset}
-                />
-              </PopoverContent>
-            </Popover>
-          </>
-        )}
-
-        {filtersEnabled && chips.length > 0 && (
-          <ChipStrip
-            chips={chips}
-            onRemove={(chip) => set(chip.clear)}
-            onClear={reset}
-            onMore={() => setMenuOpen(true)}
+      )}
+      <SmartSearch filters={filters} onChange={set} maps={maps} versions={versions} mods={mods} />
+      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" className="signal-control" title={t`Filters`} aria-label={t`Filters`}>
+            <ListFilter className="lg:hidden" aria-hidden />
+            <span className="max-lg:sr-only">
+              <Trans>Filters</Trans>
+            </span>
+            {chips.length > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground xl:sr-only">
+                {chips.length}
+              </span>
+            )}
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="signal-dialog signal-filters" aria-describedby={undefined}>
+          <FilterMenu
+            filters={filters}
+            onApply={(next) => {
+              onChange(next);
+              setMenuOpen(false);
+            }}
+            maps={maps}
+            versions={versions}
+            gameVersion={gameVersion}
+            countries={countries}
+            mods={mods}
           />
-        )}
-
-        {/* Saved lists show every server in them, so filters set on All servers would otherwise seem to have gone. */}
-        {!filtersEnabled && chips.length > 0 && (
-          <p className="min-w-0 truncate pl-1 text-xs text-muted-foreground" title={filtersElsewhere}>
-            {filtersElsewhere}
-          </p>
-        )}
-
-        <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
-          {/* Folds to its icon when the toolbar is narrow, which depends on the window and on how long its words are. */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 px-2.5 text-[13px] font-normal @max-[60rem]:w-8 @max-[60rem]:px-0"
-                onClick={onAddServer}
-              >
-                <Plus aria-hidden />
-                <span className="@max-[60rem]:sr-only">
-                  <Trans>Add server</Trans>
-                </span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="xl:hidden">
-              <Trans>Add server</Trans>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label={refreshLabel}
-                disabled={refreshing}
-                onClick={onRefresh}
-              >
-                <RefreshCw
-                  className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")}
-                  aria-hidden
-                />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{refreshLabel}</TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
+      <Button variant="outline" className="signal-control" onClick={onAddServer} title={t`Join by IP`}>
+        <Plus aria-hidden className="lg:hidden" />
+        <span aria-hidden className="max-lg:hidden">
+          ＋
+        </span>
+        <span className="max-lg:sr-only">
+          <Trans>Join by IP</Trans>
+        </span>
+      </Button>
+      <Button
+        variant="outline"
+        className="signal-control"
+        aria-pressed={compact}
+        onClick={onCompact}
+        title={compact ? t`Standard view` : t`Compact view`}
+      >
+        <Rows3 className="lg:hidden" aria-hidden />
+        <span className="max-lg:sr-only">{compact ? t`Standard view` : t`Compact view`}</span>
+      </Button>
     </div>
   );
 }
-
-const CHIP_GAP = 6;
 
 /**
  * The filters that are on, on one line. Chips that don't fit fold into a "+N more" chip that opens the Filters
@@ -214,9 +172,11 @@ function ChipStrip({
     const copies = measure.current;
     if (!container || !copies) return;
     const update = () => {
-      const widths = [...copies.children].map((child) => (child as HTMLElement).offsetWidth + CHIP_GAP);
+      if (!container.clientWidth) return;
+      const gap = parseFloat(getComputedStyle(copies).columnGap);
+      const widths = [...copies.children].map((child) => (child as HTMLElement).offsetWidth + gap);
       const [clearWidth, moreWidth] = widths.splice(-2);
-      const room = container.clientWidth + CHIP_GAP;
+      const room = container.clientWidth + gap;
       const total = (count: number) => widths.slice(0, count).reduce((sum, width) => sum + width, 0);
       const fitting = (reserve: number) => {
         let shown = chips.length;
@@ -233,14 +193,21 @@ function ChipStrip({
       setFit((last) => (last.shown === shown && last.clear === clear ? last : { shown, clear }));
     };
     update();
-    const observer = new ResizeObserver(update);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    });
     observer.observe(container);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [chips]);
 
   const hidden = chips.length - fit.shown;
   return (
-    <div ref={strip} className="relative flex min-w-28 flex-1 basis-52 items-center overflow-hidden pl-1">
+    <div ref={strip} className="signal-chips relative flex items-center overflow-hidden py-1">
       <ul aria-label={t`Filters on`} className="flex items-center gap-1.5 whitespace-nowrap">
         {chips.slice(0, fit.shown).map((chip) => (
           <Chip key={chip.key} chip={chip} onRemove={() => onRemove(chip)} />
@@ -251,7 +218,7 @@ function ChipStrip({
               type="button"
               onClick={onMore}
               aria-label={t`${plural(hidden, { one: "# more filter on, open Filters", other: "# more filters on, open Filters" })}`}
-              className="flex h-6 items-center rounded-full border bg-muted px-2.5 text-xs transition-colors duration-150 hover:bg-accent focus-visible:outline-2"
+              className="signal-control"
             >
               <MoreLabel hidden={hidden} />
             </button>
@@ -271,7 +238,7 @@ function ChipStrip({
         <li>
           <ClearAll onClick={() => {}} />
         </li>
-        <li className="flex h-6 items-center rounded-full border px-2.5 text-xs">
+        <li className="signal-control">
           <MoreLabel hidden={chips.length} />
         </li>
       </ul>
@@ -288,8 +255,8 @@ function Chip({ chip, onRemove }: { chip: FilterChip; onRemove: () => void }) {
   const prefix = chip.prefix && i18n._(chip.prefix);
   const label = typeof chip.label === "string" ? chip.label : i18n._(chip.label);
   return (
-    <li className="flex h-6 max-w-72 shrink-0 items-center gap-1 rounded-full border bg-muted pr-0.5 pl-2.5 text-xs">
-      {prefix && <span className="shrink-0 text-muted-foreground">{prefix}</span>}
+    <li className="signal-control">
+      {prefix && chip.key !== "map" && <span className="shrink-0 text-muted-foreground">{prefix}</span>}
       <span className="truncate" title={label}>
         {label}
       </span>
@@ -307,12 +274,8 @@ function Chip({ chip, onRemove }: { chip: FilterChip; onRemove: () => void }) {
 
 function ClearAll({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="ml-1 rounded text-xs text-muted-foreground underline-offset-2 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:outline-2"
-    >
-      <Trans>Clear all</Trans>
+    <button type="button" onClick={onClick} className="signal-control">
+      <Trans>Clear filters</Trans>
     </button>
   );
 }
@@ -368,14 +331,12 @@ function suggestionsFor(
 function SmartSearch({
   filters,
   onChange,
-  suggest,
   maps,
   versions,
   mods,
 }: {
   filters: Filters;
   onChange: (patch: Partial<Filters>) => void;
-  suggest: boolean;
   maps: Option[];
   versions: Option[];
   mods: Option[];
@@ -385,7 +346,7 @@ function SmartSearch({
   const [open, setOpen] = useState(false);
   const search = filters.search.trim();
   const term = search.toLowerCase();
-  const suggestions = open && suggest && term.length >= 2 ? suggestionsFor(term, filters, maps, versions, mods) : [];
+  const suggestions = open && term.length >= 2 ? suggestionsFor(term, filters, maps, versions, mods) : [];
   const choose = (index: number) => {
     onChange({ ...suggestions[index].patch, search: "" });
     setOpen(false);
@@ -393,11 +354,7 @@ function SmartSearch({
   const { active, setActive, onKeyDown } = useActiveOption(suggestions.length, choose, () => setOpen(false));
 
   return (
-    <div className="relative max-w-[26rem] min-w-56 flex-[2_1_18rem]">
-      <Search
-        className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
-      />
+    <div className="signal-search">
       <Input
         type="search"
         role="combobox"
@@ -408,7 +365,7 @@ function SmartSearch({
         aria-autocomplete="list"
         autoComplete="off"
         spellCheck={false}
-        placeholder={t`Search name, map, IP or mod`}
+        placeholder={t`Search servers, maps or mods`}
         value={filters.search}
         onChange={(event) => {
           onChange({ search: event.target.value });
@@ -418,7 +375,7 @@ function SmartSearch({
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="h-8 pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:hidden"
+        className="signal-field [&::-webkit-search-cancel-button]:hidden"
       />
       {filters.search && (
         <button
@@ -474,68 +431,51 @@ function ServerCount({ servers }: { servers: number }) {
   return <Plural value={servers} one="# server" other="# servers" />;
 }
 
-/** Under the list: how many servers are shown, out of how many, and how many players are on them. */
-export function ServerListStatus({ shown, total, players }: { shown: number; total: number; players: number }) {
-  const { i18n } = useLingui();
+/** Keep the full summary available to screen readers even in the narrow toolbar. */
+function ServerListStatus({
+  shown,
+  total,
+  players,
+  refreshing,
+  onRefresh,
+  refreshLabel,
+}: Pick<Props, "shown" | "total" | "players" | "refreshing" | "onRefresh" | "refreshLabel">) {
+  const { i18n, t } = useLingui();
   const shownCount = i18n.number(shown);
   const totalCount = i18n.number(total);
-  const playerCount = i18n.number(players);
+  const count = shown === total ? totalCount : t`${shownCount} of ${totalCount}`;
+  const summary = t`${plural(players, { one: "# player", other: "# players" })}`;
   return (
-    // One status, so a change is read out as the whole summary rather than a bare number.
-    <div
-      role="status"
-      aria-atomic="true"
-      className="flex h-9 shrink-0 items-center gap-2.5 border-t bg-card px-4 text-xs whitespace-nowrap text-muted-foreground"
-    >
-      <span className="flex items-center gap-1.5">
-        <Server className="size-3.5 shrink-0" aria-hidden />
-        {shown === total ? (
-          <Plural
-            value={total}
-            one={
-              <Trans>
-                <span className="data text-foreground">{shownCount}</span> server
-              </Trans>
-            }
-            other={
-              <Trans>
-                <span className="data text-foreground">{shownCount}</span> servers
-              </Trans>
-            }
-          />
-        ) : (
-          <Plural
-            value={total}
-            one={
-              <Trans>
-                <span className="data text-foreground">{shownCount}</span> of {totalCount} server
-              </Trans>
-            }
-            other={
-              <Trans>
-                <span className="data text-foreground">{shownCount}</span> of {totalCount} servers
-              </Trans>
-            }
-          />
-        )}
+    <div role="status" aria-atomic="true" className="signal-total shrink-0">
+      <span className="sr-only">
+        {count} · {summary}
       </span>
-      <span className="h-4 w-px bg-border" aria-hidden />
-      <span className="flex items-center gap-1.5">
-        <Users className="size-3.5 shrink-0" aria-hidden />
-        <Plural
-          value={players}
-          one={
-            <Trans>
-              <span className="data text-foreground">{playerCount}</span> player
-            </Trans>
-          }
-          other={
-            <Trans>
-              <span className="data text-foreground">{playerCount}</span> players
-            </Trans>
-          }
-        />
-      </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="group relative flex h-9 items-center rounded-sm hover:text-foreground focus-visible:outline-2"
+            aria-label={refreshLabel}
+            aria-keyshortcuts="F5"
+            aria-disabled={refreshing}
+            onClick={() => !refreshing && onRefresh()}
+          >
+            <span className="data max-lg:sr-only">{count}</span>
+            <RefreshCw
+              className={cn(
+                "size-4 lg:absolute lg:left-full lg:ml-1",
+                refreshing
+                  ? "animate-spin motion-reduce:animate-none"
+                  : "lg:opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+              )}
+              aria-hidden
+            />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {refreshLabel} (F5) · {summary}
+        </TooltipContent>
+      </Tooltip>
     </div>
   );
 }

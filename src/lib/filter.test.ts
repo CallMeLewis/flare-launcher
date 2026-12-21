@@ -232,6 +232,12 @@ describe("livePlayers", () => {
 });
 
 describe("sortServers", () => {
+  it("sorts mod counts numerically and keeps vanilla servers at zero", () => {
+    const counts = (descending: boolean) =>
+      sortServers(rows, { key: "mods", descending }, () => null).map((row) => row.modCount);
+    expect(counts(false)).toEqual([0, 0, 3, 20]);
+    expect(counts(true)).toEqual([20, 3, 0, 0]);
+  });
   const names = (
     key: Parameters<typeof sortServers>[1]["key"],
     descending: boolean,

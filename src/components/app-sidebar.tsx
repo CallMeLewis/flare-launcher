@@ -17,14 +17,14 @@ type Props = {
 type Item = { view: View; label: MessageDescriptor; icon: LucideIcon };
 
 const SERVER_LISTS: Item[] = [
-  { view: "all", label: msg`All servers`, icon: List },
+  { view: "all", label: msg`Servers`, icon: List },
   { view: "favourites", label: msg`Favourites`, icon: Star },
   { view: "recent", label: msg`Recent`, icon: Clock },
   { view: "lan", label: msg`LAN`, icon: Network },
 ];
 const LIBRARY: Item[] = [{ view: "mods", label: msg`Mods`, icon: Package }];
 
-/** The Flare apps' shared sidebar, with the launcher's server lists and library, each with its count. */
+/** Navigation for the launcher's server lists and mod library. */
 export function AppSidebar({ view, onViewChange, counts, onOpenSettings }: Props) {
   const { i18n, t } = useLingui();
   const items = (list: Item[]): SidebarItem<View>[] =>

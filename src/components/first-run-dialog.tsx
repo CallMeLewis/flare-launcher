@@ -1,18 +1,15 @@
 import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { SettingRow, SettingsGroup } from "@/ui";
-import { CircleCheck } from "lucide-react";
+import { desktopPlatform, SettingRow, SettingsGroup } from "@/ui";
 import { DayzFolderField, THEMES } from "@/components/settings-dialog";
 import { Button } from "@/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/ui/components/dialog";
 import { Input } from "@/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/components/select";
 import { Switch } from "@/ui/components/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/ui/components/toggle-group";
 import { addToAppMenu, markAppMenuOffered } from "@/hooks/use-app-menu-offer";
 import { backend } from "@/lib/backend";
 import type { Install, Settings, Theme } from "@/lib/types";
-import appIcon from "../../src-tauri/icons/128x128@2x.png";
 
 type Props = {
   open: boolean;
@@ -51,29 +48,25 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
     onDone();
   };
 
+  const platform = desktopPlatform();
   const skipIntro = settings.skipIntro && settings.noSplash;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && finish()}>
       {/* Scrolls rather than running off a short window: on Linux it can hold an extra row for the app menu. */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto sm:max-w-xl" showCloseButton={false}>
-        <div className="flex items-center gap-4">
-          <img src={appIcon} alt="" className="size-12 shrink-0" />
-          <div className="flex flex-col gap-1">
-            <DialogTitle className="text-lg">
-              <Trans>Welcome to Flare Launcher</Trans>
-            </DialogTitle>
-            <DialogDescription className="text-[13px]">
-              <Trans>A few choices before your first game. You can change any of them later in Settings.</Trans>
-            </DialogDescription>
-          </div>
-        </div>
-
+      <DialogContent className="signal-dialog signal-setup">
+        <DialogTitle>
+          <Trans>Before your first game</Trans>
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          <Trans>A few choices before your first game. You can change any of them later in Settings.</Trans>
+        </DialogDescription>
+        <div className="signal-art" aria-hidden />
         {/* Where DayZ is, so a player it wasn't found for learns here rather than from a greyed-out Play. */}
         {install && !settings.dayzDir ? (
-          <p className="-mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-            <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-            <span className="selectable break-all">{t`DayZ found through Steam at ${{ folder: install.dayzDir }}`}</span>
+          <p title={install.dayzDir} className="signal-detected text-success">
+            <span aria-hidden>✓ &nbsp;</span>
+            <Trans>DayZ found through Steam</Trans>
           </p>
         ) : (
           install !== undefined && (
@@ -85,7 +78,7 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
           <SettingRow
             id="setup-profile-name"
             label={t`Character name`}
-            description={t`The name other players see. Leave it empty to keep the one set in DayZ.`}
+            description={t`Leave blank to use the name set in DayZ.`}
           >
             <Input
               id="setup-profile-name"
@@ -101,7 +94,7 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
           <SettingRow
             id="setup-skip-intro"
             label={t`Skip the intro and splash screens`}
-            description={t`DayZ goes straight to loading when it starts.`}
+            description={t`Go straight to loading.`}
           >
             <Switch
               id="setup-skip-intro"
@@ -113,37 +106,24 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
         </SettingsGroup>
 
         <SettingsGroup title={t`Launcher`}>
-          <SettingRow
-            id="setup-theme"
-            label={t`Theme`}
-            description={t`Light or dark, or System to match this computer.`}
-          >
-            <ToggleGroup
-              type="single"
-              aria-labelledby="setup-theme-label"
-              aria-describedby="setup-theme-description"
-              value={settings.theme}
-              // Selecting the current theme again would clear it; a theme is always chosen.
-              onValueChange={(value) => value && set({ theme: value as Theme })}
-              className="shrink-0"
-            >
-              {THEMES.map(({ value, label, icon: Icon }) => (
-                <ToggleGroupItem
-                  key={value}
-                  id={value === settings.theme ? "setup-theme" : undefined}
-                  value={value}
-                  className="gap-1.5"
-                >
-                  <Icon className="size-3.5" aria-hidden />
-                  {i18n._(label)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+          <SettingRow id="setup-theme" label={t`Theme`} description={t`Follow ${platform} or choose a theme.`}>
+            <Select value={settings.theme} onValueChange={(value) => set({ theme: value as Theme })}>
+              <SelectTrigger id="setup-theme" aria-describedby="setup-theme-description">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {THEMES.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {i18n._(label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </SettingRow>
           <SettingRow
             id="setup-after-launch"
             label={t`When DayZ starts`}
-            description={t`What the launcher does once the game is running.`}
+            description={t`Choose what happens to Flare.`}
           >
             <Select
               value={settings.afterLaunch}
@@ -176,7 +156,7 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
             description={
               settings.afterLaunch === "close"
                 ? t`Lets your Discord friends see you're using Flare Launcher. It closes when DayZ starts, so they won't see when you're in game.`
-                : t`Lets your Discord friends see you're using Flare Launcher and when you're in game. Never which server you're on.`
+                : t`Show when you’re using Flare Launcher.`
             }
           >
             <Switch
@@ -202,11 +182,11 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
           )}
         </SettingsGroup>
 
-        <div className="flex justify-end">
-          <Button onClick={finish}>
+        <DialogFooter>
+          <Button className="signal-control" onClick={finish}>
             <Trans>Start browsing</Trans>
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -18,6 +18,9 @@ export interface FlareApp {
   version: string;
   /** The running version's release notes, from its section of CHANGELOG.md. */
   releaseNotes: string[];
+  releaseDate?: string | null;
+  /** Optional localised highlights for the installed release. */
+  highlights?: { title: string; detail: string }[];
 }
 
 /** What the install prompt adds while the app is busy, such as a warning that installing ends a running job. */

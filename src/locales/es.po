@@ -7,6 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: es\n"
 
+#. placeholder {0}: selectedMods.length
+#: src/components/mods-page.tsx
+msgid "{0, plural, one {# mod selected} other {# mods selected}}"
+msgstr "{0, plural, one {# mod seleccionado} other {# mods seleccionados}}"
+
+#. placeholder {0}: updates.ids.length
+#: src/components/mods-page.tsx
+msgid "{0, plural, one {Update # mod} other {Update # mods}}"
+msgstr "{0, plural, one {Actualizar # mod} other {Actualizar # mods}}"
+
 #: src/lib/shared-messages.ts
 msgid "{app} is up to date (checked at {time}). Select to check again."
 msgstr "{app} está actualizado (comprobado a las {time}). Selecciona para volver a comprobarlo."
@@ -26,6 +36,10 @@ msgstr "{count, plural, one {# mod descargado} other {# mods descargados}} para 
 #: src/App.tsx
 msgid "{count, plural, one {# mod} other {# mods}} downloaded."
 msgstr "{count, plural, one {# mod descargado} other {# mods descargados}}."
+
+#: src/components/server-detail.tsx
+msgid "{count, plural, one {Downloading # mod} other {Downloading # mods}}"
+msgstr "{count, plural, one {Descargando # mod} other {Descargando # mods}}"
 
 #: src/components/server-detail.tsx
 msgid "{differingCount, plural, one {# differs from the server} other {# differ from the server}}"
@@ -57,10 +71,6 @@ msgstr "{error}"
 msgid "{error} Select to try again."
 msgstr "{error} Selecciona para volver a intentarlo."
 
-#: src/components/server-toolbar.tsx
-msgid "{filtersOn, plural, one {Filters <0>#<1> on</1></0>} other {Filters <2>#<3> on</3></2>}}"
-msgstr "{filtersOn, plural, one {Filtros <0>#<1> activo</1></0>} other {Filtros <2>#<3> activos</3></2>}}"
-
 #: src/lib/backend-messages.ts
 msgid "{folder} in the DayZ folder isn't a link the launcher made, so it can't be replaced. Move or delete it, then try again."
 msgstr "{folder} en la carpeta de DayZ no es un enlace creado por el lanzador, así que no se puede reemplazar. Muévelo o elimínalo, y vuelve a intentarlo."
@@ -77,6 +87,14 @@ msgstr "{hours} h"
 msgid "{hours} h {rest} min"
 msgstr "{hours} h {rest} min"
 
+#: src/components/server-detail.tsx
+msgid "{installedCount, plural, one {# installed} other {# installed}}"
+msgstr "{installedCount, plural, one {# instalado} other {# instalados}}"
+
+#: src/components/server-detail.tsx
+msgid "{missing, plural, one {# missing} other {# missing}}"
+msgstr "{missing, plural, one {Falta #} other {Faltan #}}"
+
 #: src/lib/backend-messages.ts
 msgid "{missing, plural, one {# required mod is} other {# required mods are}} not installed yet."
 msgstr "{missing, plural, one {# mod necesario aún no está instalado} other {# mods necesarios aún no están instalados}}."
@@ -89,33 +107,27 @@ msgstr "{missing, plural, one {# por descargar} other {# por descargar}}"
 msgid "{missing, plural, one {Download # mod and play} other {Download # mods and play}}"
 msgstr "{missing, plural, one {Descargar # mod y jugar} other {Descargar # mods y jugar}}"
 
-#: src/components/server-detail.tsx
-msgid "{missing, plural, one {Gets the # missing or out-of-date mod ready, without starting DayZ.} other {Gets the # missing or out-of-date mods ready, without starting DayZ.}}"
-msgstr "{missing, plural, one {Prepara el # mod que falta o está desactualizado, sin iniciar DayZ.} other {Prepara los # mods que faltan o están desactualizados, sin iniciar DayZ.}}"
+#: src/components/mods-page.tsx
+msgid "{modCount, plural, one {{shown} of # mod} other {{shown} of # mods}}"
+msgstr "{modCount, plural, one {{shown} de # mod} other {{shown} de # mods}}"
 
 #: src/components/game-start-dialog.tsx
+msgid "{modCount, plural, one {# mod ready} other {All # mods ready}}"
+msgstr "{modCount, plural, one {# mod listo} other {Los # mods están listos}}"
+
+#: src/components/mods-page.tsx
+#: src/components/server-detail.tsx
+#: src/components/settings-dialog.tsx
 msgid "{modCount, plural, one {# mod} other {# mods}}"
 msgstr "{modCount, plural, one {# mod} other {# mods}}"
 
-#: src/components/mods-page.tsx
-msgid "{modCount, plural, one {<0>{shown}</0> of # mod} other {<1>{shown}</1> of # mods}}"
-msgstr "{modCount, plural, one {<0>{shown}</0> de # mod} other {<1>{shown}</1> de # mods}}"
-
-#: src/components/mods-page.tsx
-msgid "{modCount, plural, one {<0>#</0> mod} other {<1>#</1> mods}}"
-msgstr "{modCount, plural, one {<0>#</0> mod} other {<1>#</1> mods}}"
-
-#: src/components/settings-dialog.tsx
-msgid "{modCount, plural, one {<0><1>#</1> mod</0>} other {<2><3>#</3> mods</2>}} downloaded. Steam keeps the ones you're subscribed to up to date."
-msgstr "{modCount, plural, one {<0><1>#</1> mod</0> descargado} other {<2><3>#</3> mods</2> descargados}}. Steam mantiene al día aquellos a los que estás suscrito."
-
 #: src/App.tsx
-msgid "{name}. Select Play in the panel on the right to join."
-msgstr "{name}. Selecciona Jugar en el panel de la derecha para unirte."
+msgid "{name}. Select Play to join."
+msgstr "{name}. Selecciona Jugar para entrar."
 
 #: src/components/server-toolbar.tsx
-msgid "{players, plural, one {<0>{playerCount}</0> player} other {<1>{playerCount}</1> players}}"
-msgstr "{players, plural, one {<0>{playerCount}</0> jugador} other {<1>{playerCount}</1> jugadores}}"
+msgid "{players, plural, one {# player} other {# players}}"
+msgstr "{players, plural, one {# jugador} other {# jugadores}}"
 
 #: src/components/server-table.tsx
 msgid "{queue, plural, one {# player} other {# players}} waiting to join"
@@ -129,25 +141,26 @@ msgstr "{rest} min"
 msgid "{servers, plural, one {# server} other {# servers}}"
 msgstr "{servers, plural, one {# servidor} other {# servidores}}"
 
-#: src/components/filter-menu.tsx
-msgid "{shown, plural, one {<0>#</0> server match} other {<1>#</1> servers match}}"
-msgstr "{shown, plural, one {<0>#</0> servidor coincide} other {<1>#</1> servidores coinciden}}"
+#: src/components/server-toolbar.tsx
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} de {totalCount}"
 
+#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 msgid "{speed}× speed"
 msgstr "Velocidad ×{speed}"
 
-#: src/components/server-toolbar.tsx
-msgid "{total, plural, one {<0>{shownCount}</0> of {totalCount} server} other {<1>{shownCount}</1> of {totalCount} servers}}"
-msgstr "{total, plural, one {<0>{shownCount}</0> de {totalCount} servidor} other {<1>{shownCount}</1> de {totalCount} servidores}}"
-
-#: src/components/server-toolbar.tsx
-msgid "{total, plural, one {<0>{shownCount}</0> server} other {<1>{shownCount}</1> servers}}"
-msgstr "{total, plural, one {<0>{shownCount}</0> servidor} other {<1>{shownCount}</1> servidores}}"
+#: src/components/mods-page.tsx
+msgid "{usedCount, plural, one {# selected mod is used by servers in your favourites.} other {# selected mods are used by servers in your favourites.}}"
+msgstr "{usedCount, plural, one {Los servidores de tus favoritos usan # mod seleccionado.} other {Los servidores de tus favoritos usan # mods seleccionados.}}"
 
 #: src/components/mods-page.tsx
-msgid "{updateCount, plural, one {Update # mod} other {Update # mods}}"
-msgstr "{updateCount, plural, one {Actualizar # mod} other {Actualizar # mods}}"
+msgid "{usedNames} are used by servers in your favourites."
+msgstr "Los servidores de tus favoritos usan {usedNames}."
+
+#: src/components/mods-page.tsx
+msgid "{usedNames} is used by servers in your favourites."
+msgstr "Los servidores de tus favoritos usan {usedNames}."
 
 #: src/components/server-toolbar.tsx
 msgid "+{hidden} more"
@@ -158,14 +171,7 @@ msgstr "+{hidden} más"
 msgid "<0>{queue}</0> queued"
 msgstr "<0>{queue}</0> en cola"
 
-#: src/components/mods-page.tsx
-msgid "<0>{selectedCount}</0> selected"
-msgstr "Seleccionados: <0>{selectedCount}</0>"
-
-#: src/components/game-start-dialog.tsx
-msgid "<0>Joining </0><1>{name}</1>"
-msgstr "<0>Uniéndote a </0><1>{name}</1>"
-
+#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 msgid "1PP"
 msgstr "1PP"
@@ -184,17 +190,17 @@ msgstr "Con 3PP"
 msgid "A few choices before your first game. You can change any of them later in Settings."
 msgstr "Unas cuantas opciones antes de tu primera partida. Puedes cambiar cualquiera de ellas más adelante en Ajustes."
 
-#: src/App.tsx
-msgid "A server shows here when it's on the same network and answers on a query port from 27015 to 27020. For any other server, use Add server."
-msgstr "Un servidor aparece aquí si está en la misma red y responde en un puerto de consulta entre el 27015 y el 27020. Para cualquier otro servidor, usa Añadir servidor."
-
 #: src/components/settings-dialog.tsx
 msgid "About"
 msgstr "Acerca de"
 
-#: src/components/filter-menu.tsx
-msgid "Access"
-msgstr "Acceso"
+#: src/lib/format.ts
+msgid "About {duration} left"
+msgstr "Quedan unos {duration}"
+
+#: src/lib/format.ts
+msgid "About {seconds} sec left"
+msgstr "Quedan unos {seconds} s"
 
 #: src/hooks/use-app-menu-offer.ts
 msgid "Add"
@@ -212,9 +218,7 @@ msgstr "Añadir un filtro"
 msgid "Add Flare Launcher to your app menu?"
 msgstr "¿Añadir Flare Launcher al menú de aplicaciones?"
 
-#: src/App.tsx
 #: src/components/join-address-dialog.tsx
-#: src/components/server-toolbar.tsx
 msgid "Add server"
 msgstr "Añadir servidor"
 
@@ -235,6 +239,10 @@ msgstr "Añadir al menú de aplicaciones"
 msgid "Added to the command line"
 msgstr "Se añade a la línea de comandos"
 
+#: src/components/settings-dialog.tsx
+msgid "Additional DayZ launch arguments"
+msgstr "Argumentos de inicio adicionales para DayZ"
+
 #: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 msgid "Address copied"
@@ -252,7 +260,7 @@ msgstr "Todos los países"
 msgid "All maps"
 msgstr "Todos los mapas"
 
-#: src/components/app-sidebar.tsx
+#: src/App.tsx
 msgid "All servers"
 msgstr "Servidores"
 
@@ -260,21 +268,37 @@ msgstr "Servidores"
 msgid "All up to date"
 msgstr "Todo al día"
 
-#: src/components/filter-menu.tsx
-msgid "All versions"
-msgstr "Todas las versiones"
-
 #: src/lib/continents.ts
 msgid "Antarctica"
 msgstr "Antártida"
 
-#: src/components/filter-menu.tsx
-msgid "Any"
-msgstr "Cualquiera"
+#: src/components/server-detail.tsx
+msgid "Anti-cheat"
+msgstr "Antitrampas"
 
-#: src/components/settings-dialog.tsx
-msgid "Any other DayZ startup parameters, separated by spaces."
-msgstr "Otros parámetros de inicio de DayZ, separados por espacios."
+#: src/components/filter-menu.tsx
+msgid "Any mods"
+msgstr "Todos los mods"
+
+#: src/components/filter-menu.tsx
+msgid "Any perspective"
+msgstr "Cualquier perspectiva"
+
+#: src/components/filter-menu.tsx
+msgid "Any ping"
+msgstr "Cualquier ping"
+
+#: src/components/filter-menu.tsx
+msgid "Any time"
+msgstr "Cualquier hora"
+
+#: src/components/filter-menu.tsx
+msgid "Any type"
+msgstr "Todos los tipos"
+
+#: src/components/filter-menu.tsx
+msgid "Any version"
+msgstr "Todas las versiones"
 
 #: src/components/settings-dialog.tsx
 msgid "App menu"
@@ -284,14 +308,26 @@ msgstr "Menú de aplicaciones"
 msgid "Appearance"
 msgstr "Apariencia"
 
+#: src/components/filter-menu.tsx
+msgid "Apply filters"
+msgstr "Aplicar filtros"
+
 #: src/lib/continents.ts
 msgid "Asia"
 msgstr "Asia"
+
+#: src/components/shared-interface.tsx
+msgid "Automatic updates"
+msgstr "Actualizaciones automáticas"
 
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "BattlEye on"
 msgstr "BattlEye activado"
+
+#: src/components/first-run-dialog.tsx
+msgid "Before your first game"
+msgstr "Antes de tu primera partida"
 
 #: src/components/settings-dialog.tsx
 msgid "Behaviour"
@@ -316,26 +352,46 @@ msgstr "Ver servidores"
 #: src/components/join-address-dialog.tsx
 #: src/components/mods-page.tsx
 #: src/components/report-dialog.tsx
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: src/components/server-detail.tsx
+msgid "Cancel download"
+msgstr "Cancelar descarga"
 
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "Character name"
 msgstr "Nombre del personaje"
 
+#: src/components/mods-page.tsx
+msgid "Check again"
+msgstr "Volver a comprobar"
+
+#: src/lib/shared-messages.ts
+msgid "Check for and download updates in the background."
+msgstr "Buscar y descargar actualizaciones en segundo plano."
+
 #: src/lib/shared-messages.ts
 msgid "Check for updates"
 msgstr "Buscar actualizaciones"
 
+#: src/components/shared-interface.tsx
+msgid "Check players, queue, ping and mods again from the server panel."
+msgstr "Vuelve a comprobar jugadores, cola, ping y mods desde el panel del servidor."
+
+#: src/App.tsx
+msgid "Check that the server is running on your local network."
+msgstr "Comprueba que el servidor esté funcionando en tu red local."
+
+#: src/components/game-start-dialog.tsx
+msgid "Check the DayZ folder in Settings, then try launching again."
+msgstr "Comprueba la carpeta de DayZ en Ajustes y vuelve a intentarlo."
+
 #: src/components/mods-page.tsx
 msgid "Check your mods again"
 msgstr "Volver a comprobar tus mods"
-
-#: src/components/mods-page.tsx
-msgid "Checking files"
-msgstr "Comprobando archivos"
 
 #: src/lib/shared-messages.ts
 msgid "Checking for updates…"
@@ -349,9 +405,9 @@ msgstr "Comprobando mods"
 msgid "Checking…"
 msgstr "Buscando…"
 
-#: src/lib/shared-messages.ts
-msgid "Checks when {app} starts and every few hours, and downloads new versions in the background."
-msgstr "Busca actualizaciones al iniciar {app} y cada pocas horas, y descarga las nuevas versiones en segundo plano."
+#: src/components/settings-dialog.tsx
+msgid "Choose how Flare behaves when you start the game."
+msgstr "Elige cómo se comporta Flare al iniciar el juego."
 
 #: src/components/server-toolbar.tsx
 msgid "Choose one to add it as a filter, or press Enter to search names for “{search}”."
@@ -361,11 +417,17 @@ msgstr "Elige uno para añadirlo como filtro, o pulsa Intro para buscar «{searc
 msgid "Choose the DayZ folder"
 msgstr "Elegir la carpeta de DayZ"
 
-#: src/components/server-toolbar.tsx
-msgid "Clear all"
-msgstr "Borrar todo"
+#: src/components/first-run-dialog.tsx
+msgid "Choose what happens to Flare."
+msgstr "Elige qué hacer con Flare."
+
+#: src/lib/shared-messages.ts
+msgid "Choose which builds to receive."
+msgstr "Elige qué versiones quieres recibir."
 
 #: src/App.tsx
+#: src/components/filter-menu.tsx
+#: src/components/server-toolbar.tsx
 msgid "Clear filters"
 msgstr "Borrar filtros"
 
@@ -379,8 +441,14 @@ msgstr "Borrar búsqueda"
 msgid "Clear selection"
 msgstr "Borrar selección"
 
+#: src/components/shared-interface.tsx
+msgid "Clearer labels"
+msgstr "Etiquetas más claras"
+
 #: src/components/game-start-dialog.tsx
 #: src/components/map-count-dialog.tsx
+#: src/components/mods-page.tsx
+#: src/components/server-detail.tsx
 #: src/lib/shared-messages.ts
 msgid "Close"
 msgstr "Cerrar"
@@ -395,13 +463,21 @@ msgstr "Cerrar el launcher"
 msgid "Community"
 msgstr "Comunidad"
 
-#: src/components/filter-menu.tsx
-msgid "Connection"
-msgstr "Conexión"
+#: src/components/server-toolbar.tsx
+msgid "Compact view"
+msgstr "Vista compacta"
 
 #: src/components/filter-menu.tsx
 msgid "Continents"
 msgstr "Continentes"
+
+#: src/components/server-password-dialog.tsx
+msgid "Continue"
+msgstr "Continuar"
+
+#: src/components/game-start-dialog.tsx
+msgid "Continue joining the server in DayZ."
+msgstr "Continúa la conexión al servidor en DayZ."
 
 #: src/components/map-count-dialog.tsx
 #: src/components/server-detail.tsx
@@ -409,7 +485,6 @@ msgid "Copied"
 msgstr "Copiado"
 
 #: src/components/map-count-dialog.tsx
-#: src/components/server-detail.tsx
 msgid "Copy"
 msgstr "Copiar"
 
@@ -432,6 +507,7 @@ msgid "Couldn't add Flare Launcher to the app menu"
 msgstr "No se pudo añadir Flare Launcher al menú de aplicaciones"
 
 #: src/App.tsx
+#: src/components/server-detail.tsx
 msgid "Couldn't check your mods"
 msgstr "No se pudieron comprobar tus mods"
 
@@ -456,7 +532,7 @@ msgstr "No se pudieron descargar los mods"
 msgid "Couldn't find {host}. Check the address and try again."
 msgstr "No se encontró {host}. Revisa la dirección y vuelve a intentarlo."
 
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Couldn't forget the password"
 msgstr "No se pudo olvidar la contraseña"
 
@@ -497,7 +573,7 @@ msgstr "No se pudo acceder al servidor de actualizaciones."
 msgid "Couldn't refresh the server list"
 msgstr "No se pudo actualizar la lista de servidores"
 
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Couldn't remember the password"
 msgstr "No se pudo recordar la contraseña"
 
@@ -510,6 +586,7 @@ msgid "Couldn't search the network"
 msgstr "No se pudo buscar en la red"
 
 #: src/App.tsx
+#: src/components/game-start-dialog.tsx
 msgid "Couldn't start DayZ"
 msgstr "No se pudo iniciar DayZ"
 
@@ -530,7 +607,7 @@ msgid "Countries"
 msgstr "Países"
 
 #: src/components/filter-menu.tsx
-#: src/components/server-table.tsx
+#: src/components/server-detail.tsx
 #: src/lib/filter.ts
 msgid "Country"
 msgstr "País"
@@ -540,44 +617,43 @@ msgstr "País"
 msgid "Dark"
 msgstr "Oscuro"
 
-#: src/components/server-detail.tsx
-msgid "Dark in"
-msgstr "Anochece en"
-
 #: src/components/filter-menu.tsx
-#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 #: src/lib/filter.ts
 msgid "Day"
 msgstr "Día"
 
-#: src/components/server-detail.tsx
-msgid "Daylight in"
-msgstr "Amanece en"
-
 #: src/lib/backend-messages.ts
 msgid "DayZ couldn't be started: {error}"
 msgstr "No se pudo iniciar DayZ: {error}"
+
+#: src/components/game-start-dialog.tsx
+msgid "DayZ couldn’t start"
+msgstr "No se pudo iniciar DayZ"
+
+#: src/components/settings-dialog.tsx
+msgid "DayZ detected through Steam."
+msgstr "DayZ detectado a través de Steam."
 
 #: src/components/settings-dialog.tsx
 msgid "DayZ folder"
 msgstr "Carpeta de DayZ"
 
 #: src/components/first-run-dialog.tsx
-msgid "DayZ found through Steam at {folder}"
-msgstr "DayZ encontrado a través de Steam en {folder}"
+msgid "DayZ found through Steam"
+msgstr "DayZ encontrado a través de Steam"
 
-#: src/components/first-run-dialog.tsx
-msgid "DayZ goes straight to loading when it starts."
-msgstr "DayZ pasa directamente a la pantalla de carga al iniciarse."
+#: src/components/game-start-dialog.tsx
+msgid "DayZ hasn’t opened yet. Check Steam for a message if it takes longer than usual."
+msgstr "DayZ aún no se ha abierto. Si tarda más de lo normal, comprueba los mensajes de Steam."
 
 #: src/App.tsx
 msgid "DayZ hasn't started yet"
 msgstr "DayZ aún no se ha iniciado"
 
 #: src/components/game-start-dialog.tsx
-msgid "DayZ is open"
-msgstr "DayZ está abierto"
+msgid "DayZ is running"
+msgstr "DayZ está en ejecución"
 
 #: src/components/server-detail.tsx
 msgid "DayZ may freeze on this computer because a system memory setting is too low. <0>How to fix it</0>"
@@ -608,13 +684,13 @@ msgstr "DayZ_x64.exe no está en esa carpeta. Elige la carpeta donde está insta
 msgid "Deselect every mod shown"
 msgstr "Deseleccionar todos los mods mostrados"
 
+#: src/components/server-detail.tsx
+msgid "Details"
+msgstr "Detalles"
+
 #: src/components/report-dialog.tsx
 msgid "Details to send"
 msgstr "Detalles que se enviarán"
-
-#: src/components/server-detail.tsx
-msgid "Different from the server"
-msgstr "Diferentes a los del servidor"
 
 #: src/components/server-detail.tsx
 msgid "Different version from the server"
@@ -633,7 +709,7 @@ msgstr "No incluyas contraseñas ni datos personales."
 msgid "Don't show again"
 msgstr "No volver a mostrar"
 
-#: src/components/game-start-dialog.tsx
+#: src/lib/shared-messages.ts
 msgid "Done"
 msgstr "Completado"
 
@@ -651,25 +727,30 @@ msgstr "Error en la descarga"
 msgid "Download mods only"
 msgstr "Descargar solo los mods"
 
+#: src/components/shared-interface.tsx
+msgid "Download updates in the background and install when Flare closes."
+msgstr "Descarga las actualizaciones en segundo plano e instálalas al cerrar Flare."
+
 #: src/lib/shared-messages.ts
 msgid "Download version {version}"
 msgstr "Descargar la versión {version}"
+
+#: src/components/settings-dialog.tsx
+msgid "downloaded. Steam keeps the ones you're subscribed to up to date."
+msgstr "en el equipo. Steam mantiene actualizados los mods a los que te has suscrito."
 
 #: src/components/server-detail.tsx
 msgid "Downloading"
 msgstr "Descargando"
 
 #: src/components/mods-page.tsx
+#: src/lib/shared-messages.ts
 msgid "Downloading {percent}%"
 msgstr "Descargando {percent} %"
 
-#: src/components/server-detail.tsx
+#: src/components/report-dialog.tsx
 msgid "Downloading mods"
 msgstr "Descargando mods"
-
-#: src/components/server-detail.tsx
-msgid "Downloading mods, then starting DayZ"
-msgstr "Descargando mods y después iniciando DayZ"
 
 #: src/lib/shared-messages.ts
 msgid "Downloading update"
@@ -687,9 +768,13 @@ msgstr "Descargando la versión {version}… {percent} %"
 msgid "Downloading…"
 msgstr "Descargando…"
 
-#: src/App.tsx
-msgid "Enter it in the panel on the right, then select Play."
-msgstr "Introdúcela en el panel de la derecha y después selecciona Jugar."
+#: src/components/server-password-dialog.tsx
+msgid "Enter server password"
+msgstr "Introduce la contraseña del servidor"
+
+#: src/components/join-address-dialog.tsx
+msgid "Enter the server address and port to find it in Flare."
+msgstr "Introduce la dirección y el puerto del servidor para encontrarlo en Flare."
 
 #: src/lib/backend-messages.ts
 msgid "Enter the server's address, such as {example}."
@@ -704,10 +789,6 @@ msgstr "aprox."
 msgid "Europe"
 msgstr "Europa"
 
-#: src/components/server-detail.tsx
-msgid "Every mod for this server is installed and up to date."
-msgstr "Todos los mods de este servidor están instalados y al día."
-
 #: src/App.tsx
 msgid "Every mod is already up to date"
 msgstr "Todos los mods ya están al día"
@@ -716,18 +797,16 @@ msgstr "Todos los mods ya están al día"
 msgid "Extra parameters"
 msgstr "Parámetros adicionales"
 
-#: src/components/game-start-dialog.tsx
-msgid "Failed"
-msgstr "Error"
-
 #: src/components/server-table.tsx
 msgid "Favourite"
 msgstr "Favorito"
 
+#: src/App.tsx
 #: src/components/app-sidebar.tsx
 msgid "Favourites"
 msgstr "Favoritos"
 
+#: src/components/filter-menu.tsx
 #: src/components/server-toolbar.tsx
 msgid "Filters"
 msgstr "Filtros"
@@ -735,10 +814,6 @@ msgstr "Filtros"
 #: src/components/server-toolbar.tsx
 msgid "Filters on"
 msgstr "Filtros activos"
-
-#: src/components/server-toolbar.tsx
-msgid "Filters only apply to All servers."
-msgstr "Los filtros solo se aplican a la lista Servidores."
 
 #: src/components/settings-dialog.tsx
 msgid "Find a DayZ server, get its mods and play."
@@ -773,6 +848,10 @@ msgstr "Solo 1.ª persona"
 msgid "First-time setup"
 msgstr "Configuración inicial"
 
+#: src/components/settings-dialog.tsx
+msgid "Flare adds your character name, the server address and its mods automatically."
+msgstr "Flare añade automáticamente el nombre de tu personaje, la dirección del servidor y sus mods."
+
 #: src/hooks/use-app-menu-offer.ts
 msgid "Flare Launcher is in your app menu"
 msgstr "Flare Launcher está en tu menú de aplicaciones"
@@ -793,37 +872,39 @@ msgstr "Flare Launcher está en tu menú de aplicaciones."
 msgid "Folders"
 msgstr "Carpetas"
 
-#: src/components/join-address-dialog.tsx
-msgid "For a server that isn't in the list. Enter its address and the launcher finds it and shows it on the right, ready to join."
-msgstr "Para un servidor que no está en la lista. Introduce su dirección y el launcher lo buscará y lo mostrará a la derecha, listo para unirte."
+#: src/components/first-run-dialog.tsx
+msgid "Follow {platform} or choose a theme."
+msgstr "Usa el tema de {platform} o elige otro."
+
+#: src/lib/shared-messages.ts
+msgid "Follow {platform} or select a colour scheme."
+msgstr "Usa el tema de {platform} o elige una combinación de colores."
 
 #: src/components/settings-dialog.tsx
 msgid "Found automatically from Steam"
 msgstr "Encontrada automáticamente a través de Steam"
 
 #: src/components/settings-dialog.tsx
-msgid "Found through Steam at {folder}"
-msgstr "Encontrada a través de Steam en {folder}"
-
-#: src/components/settings-dialog.tsx
 msgid "Game"
 msgstr "Juego"
 
+#: src/components/settings-dialog.tsx
+msgid "Game files"
+msgstr "Archivos del juego"
+
+#: src/components/report-dialog.tsx
+msgid "Game start failed"
+msgstr "No se pudo iniciar el juego"
+
 #: src/components/filter-menu.tsx
+#: src/components/server-detail.tsx
 msgid "Game version"
 msgstr "Versión del juego"
 
-#: src/components/filter-menu.tsx
-msgid "Gameplay"
-msgstr "Jugabilidad"
-
-#: src/components/settings-dialog.tsx
-msgid "Go through the choices offered when the launcher was first opened."
-msgstr "Vuelve a ver las opciones que se ofrecieron al abrir el launcher por primera vez."
-
+#: src/components/first-run-dialog.tsx
 #: src/lib/launch-options.ts
-msgid "Goes straight to loading instead of playing the intro."
-msgstr "Pasa directamente a la pantalla de carga en lugar de reproducir la intro."
+msgid "Go straight to loading."
+msgstr "Pasar directamente a la carga."
 
 #: src/components/mods-page.tsx
 msgid "Have Steam check your mods' files and download again any that are missing"
@@ -857,13 +938,13 @@ msgstr "Ocultar desconectados"
 msgid "Hide offline servers"
 msgstr "Ocultar servidores desconectados"
 
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Hide password"
 msgstr "Ocultar contraseña"
 
 #: src/lib/launch-options.ts
-msgid "Hides the logo screens shown while the game starts."
-msgstr "Oculta las pantallas de logotipos que aparecen al iniciar el juego."
+msgid "Hide the starting logos."
+msgstr "Ocultar los logotipos de inicio."
 
 #: src/components/settings-dialog.tsx
 msgid "How DayZ starts when you join a server."
@@ -885,20 +966,12 @@ msgstr "El aspecto y el comportamiento del launcher en este equipo."
 msgid "If DayZ is running, it will keep running."
 msgstr "Si DayZ está en ejecución, seguirá abierto."
 
-#: src/components/server-detail.tsx
-msgid "If it’s wrong, the server turns you away once DayZ has loaded."
-msgstr "Si es incorrecta, el servidor te rechazará cuando DayZ haya cargado."
-
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "In game"
 msgstr "En el juego"
 
-#: src/components/game-start-dialog.tsx
-msgid "In progress"
-msgstr "En curso"
-
-#: src/components/server-detail.tsx
+#: src/components/server-table.tsx
 msgid "In-game time"
 msgstr "Hora en el juego"
 
@@ -907,9 +980,14 @@ msgid "Install and restart"
 msgstr "Instalar y reiniciar"
 
 #: src/lib/shared-messages.ts
+msgid "Install downloaded updates when Flare closes."
+msgstr "Instala las actualizaciones descargadas al cerrar Flare."
+
+#: src/lib/shared-messages.ts
 msgid "Install version {version}?"
 msgstr "¿Instalar la versión {version}?"
 
+#: src/components/mods-page.tsx
 #: src/components/server-detail.tsx
 msgid "Installed"
 msgstr "Instalado"
@@ -922,17 +1000,9 @@ msgstr "Instalando…"
 msgid "Interface size"
 msgstr "Tamaño de la interfaz"
 
-#: src/components/game-start-dialog.tsx
-msgid "It hasn't opened yet. It may still be loading; if it doesn't open, check Steam for a message."
-msgstr "Aún no se ha abierto. Puede que siga cargando; si no se abre, mira si Steam muestra algún mensaje."
-
 #: src/App.tsx
 msgid "It isn't in the server list right now. It comes back once the server is up again."
 msgstr "Ahora mismo no está en la lista de servidores. Volverá cuando el servidor esté de nuevo en línea."
-
-#: src/components/game-start-dialog.tsx
-msgid "It joins the server as soon as it has loaded."
-msgstr "Se unirá al servidor en cuanto haya cargado."
 
 #: src/App.tsx
 msgid "It may still be loading. If it doesn't open, check Steam for a message."
@@ -947,16 +1017,28 @@ msgid "It was removed from the Workshop or made private. Your copy still works, 
 msgstr "Se retiró del Workshop o se hizo privado. Tu copia sigue funcionando, pero no recibirá actualizaciones."
 
 #: src/App.tsx
-msgid "It's likely to turn you away. The panel on the right says why, and has Play anyway."
-msgstr "Es probable que rechace tu conexión. El panel de la derecha explica por qué, y tiene el botón Jugar de todos modos."
+msgid "It's likely to turn you away. Check the warning below before selecting Play anyway."
+msgstr "Es probable que el servidor rechace la conexión. Lee el aviso antes de seleccionar Jugar de todos modos."
+
+#: src/components/server-toolbar.tsx
+msgid "Join by IP"
+msgstr "Unirse por IP"
 
 #: src/lib/share.ts
 msgid "Join link copied"
 msgstr "Enlace para unirse copiado"
 
-#: src/components/mods-page.tsx
-msgid "Keep it"
-msgstr "Conservarlo"
+#: src/components/report-dialog.tsx
+msgid "Joining a server"
+msgstr "Conexión a un servidor"
+
+#: src/components/game-start-dialog.tsx
+msgid "Joining continues inside DayZ."
+msgstr "La conexión continúa en DayZ."
+
+#: src/lib/launch-options.ts
+msgid "Keep DayZ active when you switch windows."
+msgstr "Mantener DayZ activo al cambiar de ventana."
 
 #: src/lib/launch-options.ts
 msgid "Keep running in the background"
@@ -967,10 +1049,7 @@ msgstr "Seguir en segundo plano"
 msgid "Keep the launcher open"
 msgstr "Mantener el launcher abierto"
 
-#: src/components/mods-page.tsx
-msgid "Keep them"
-msgstr "Conservarlos"
-
+#: src/App.tsx
 #: src/components/app-sidebar.tsx
 msgid "LAN"
 msgstr "LAN"
@@ -984,10 +1063,13 @@ msgstr "Idioma"
 msgid "Launcher"
 msgstr "Launcher"
 
+#: src/components/report-dialog.tsx
+msgid "Launcher update"
+msgstr "Actualización del lanzador"
+
 #: src/components/first-run-dialog.tsx
-#: src/components/settings-dialog.tsx
-msgid "Lets your Discord friends see you're using Flare Launcher and when you're in game. Never which server you're on."
-msgstr "Permite que tus amigos de Discord vean que usas Flare Launcher y cuándo estás jugando. Nunca en qué servidor estás."
+msgid "Leave blank to use the name set in DayZ."
+msgstr "Déjalo en blanco para usar el nombre de DayZ."
 
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
@@ -998,11 +1080,6 @@ msgstr "Permite que tus amigos de Discord vean que usas Flare Launcher. Se cierr
 #: src/lib/shared-messages.ts
 msgid "Light"
 msgstr "Claro"
-
-#: src/components/first-run-dialog.tsx
-#: src/lib/shared-messages.ts
-msgid "Light or dark, or System to match this computer."
-msgstr "Claro u oscuro, o Sistema para usar el de este equipo."
 
 #: src/components/server-table.tsx
 msgid "Loading servers"
@@ -1016,11 +1093,8 @@ msgstr "Cargando tus mods"
 msgid "Made by {author}"
 msgstr "Creado por {author}"
 
-#: src/lib/shared-messages.ts
-msgid "Makes text and controls larger or smaller."
-msgstr "Agranda o reduce el texto y los controles."
-
 #: src/components/filter-menu.tsx
+#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 #: src/components/server-toolbar.tsx
 #: src/lib/filter.ts
@@ -1077,7 +1151,7 @@ msgstr "Con mods"
 
 #: src/components/app-sidebar.tsx
 #: src/components/filter-menu.tsx
-#: src/components/server-detail.tsx
+#: src/components/server-table.tsx
 msgid "Mods"
 msgstr "Mods"
 
@@ -1090,7 +1164,6 @@ msgid "Mods are being downloaded. Try again once they've finished."
 msgstr "Se están descargando mods. Vuelve a intentarlo cuando terminen."
 
 #: src/App.tsx
-#: src/components/game-start-dialog.tsx
 msgid "Mods ready"
 msgstr "Mods listos"
 
@@ -1102,10 +1175,6 @@ msgstr "Mods al día"
 msgid "Mods verified"
 msgstr "Mods verificados"
 
-#: src/components/server-detail.tsx
-msgid "More options"
-msgstr "Más opciones"
-
 #: src/components/filter-menu.tsx
 msgid "Must run"
 msgstr "Mods necesarios"
@@ -1115,7 +1184,7 @@ msgstr "Mods necesarios"
 msgid "Name set in DayZ"
 msgstr "Nombre definido en DayZ"
 
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Needs a password store on this computer, such as GNOME Keyring or KWallet."
 msgstr "Necesita un gestor de contraseñas en este equipo, como GNOME Keyring o KWallet."
 
@@ -1124,7 +1193,6 @@ msgid "Needs attention"
 msgstr "Requiere atención"
 
 #: src/components/filter-menu.tsx
-#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 #: src/lib/filter.ts
 msgid "Night"
@@ -1141,6 +1209,10 @@ msgstr "Ningún servidor de DayZ respondió en esa dirección. Comprueba que est
 #: src/App.tsx
 msgid "No favourites yet"
 msgstr "Aún no hay favoritos"
+
+#: src/App.tsx
+msgid "No LAN servers found"
+msgstr "No se encontraron servidores LAN"
 
 #: src/components/mods-page.tsx
 msgid "No mods match"
@@ -1172,10 +1244,6 @@ msgid "No response"
 msgstr "Sin respuesta"
 
 #: src/App.tsx
-msgid "No servers found on your network"
-msgstr "No se encontraron servidores en tu red"
-
-#: src/App.tsx
 msgid "No servers match"
 msgstr "Ningún servidor coincide"
 
@@ -1199,10 +1267,6 @@ msgstr "Ahora no"
 #: src/components/mods-page.tsx
 msgid "Not on the Workshop"
 msgstr "No está en el Workshop"
-
-#: src/components/game-start-dialog.tsx
-msgid "Not started"
-msgstr "Sin empezar"
 
 #: src/components/settings-dialog.tsx
 msgid "Nothing extra"
@@ -1247,6 +1311,10 @@ msgstr "Abre Flare Launcher desde tu menú de aplicaciones como cualquier otra a
 msgid "Open Flare Launcher like any other app. The file moves to your Applications folder."
 msgstr "Abre Flare Launcher como cualquier otra aplicación. El archivo se mueve a tu carpeta Applications."
 
+#: src/components/game-start-dialog.tsx
+msgid "Open folder settings"
+msgstr "Abrir ajustes de carpetas"
+
 #: src/components/mods-page.tsx
 #: src/components/server-detail.tsx
 msgid "Open in the Steam Workshop"
@@ -1282,11 +1350,6 @@ msgstr "Protegido con contraseña"
 msgid "Perspective"
 msgstr "Perspectiva"
 
-#: src/App.tsx
-msgid "Pick a server"
-msgstr "Elige un servidor"
-
-#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 #: src/lib/filter.ts
 msgid "Ping"
@@ -1305,11 +1368,22 @@ msgstr "Jugar"
 msgid "Play anyway"
 msgstr "Jugar de todos modos"
 
-#: src/components/filter-menu.tsx
 #: src/components/server-detail.tsx
+msgid "players"
+msgstr "jugadores"
+
 #: src/components/server-table.tsx
 msgid "Players"
 msgstr "Jugadores"
+
+#: src/components/report-dialog.tsx
+#: src/components/settings-dialog.tsx
+msgid "Problem report"
+msgstr "Informe de problemas"
+
+#: src/lib/shared-messages.ts
+msgid "Read what changed in this version."
+msgstr "Consulta los cambios de esta versión."
 
 #: src/components/server-detail.tsx
 msgid "Real time until day breaks on this server. Some servers speed up the night, so it may come sooner."
@@ -1319,9 +1393,18 @@ msgstr "Tiempo real hasta que amanezca en este servidor. Algunos servidores acel
 msgid "Real time until night falls on this server."
 msgstr "Tiempo real hasta que anochezca en este servidor."
 
+#: src/App.tsx
 #: src/components/app-sidebar.tsx
 msgid "Recent"
 msgstr "Recientes"
+
+#: src/components/shared-interface.tsx
+msgid "Refresh a single server"
+msgstr "Actualizar un solo servidor"
+
+#: src/App.tsx
+msgid "Refresh LAN"
+msgstr "Actualizar LAN"
 
 #: src/App.tsx
 msgid "Refresh server list"
@@ -1331,13 +1414,21 @@ msgstr "Actualizar lista de servidores"
 msgid "Refresh this server"
 msgstr "Actualizar este servidor"
 
+#: src/components/server-table.tsx
+msgid "Region"
+msgstr "Región"
+
+#: src/lib/shared-messages.ts
+msgid "Release notes"
+msgstr "Notas de la versión"
+
 #: src/components/crash-screen.tsx
 msgid "Reload"
 msgstr "Recargar"
 
-#: src/components/server-detail.tsx
-msgid "Remember password"
-msgstr "Recordar contraseña"
+#: src/components/server-password-dialog.tsx
+msgid "Remember password on this computer"
+msgstr "Recordar contraseña en este equipo"
 
 #: src/components/settings-dialog.tsx
 msgid "Remove"
@@ -1372,9 +1463,9 @@ msgstr "Quitado del menú de aplicaciones"
 msgid "Report sent"
 msgstr "Informe enviado"
 
-#: src/components/filter-menu.tsx
-msgid "Reset filters"
-msgstr "Restablecer filtros"
+#: src/components/server-detail.tsx
+msgid "Required mods"
+msgstr "Mods necesarios"
 
 #: src/lib/shared-messages.ts
 msgid "Restart to update"
@@ -1387,6 +1478,14 @@ msgstr "Reiniciar para actualizar a la versión {version}"
 #: src/lib/shared-messages.ts
 msgid "Restore down"
 msgstr "Restaurar"
+
+#: src/components/settings-dialog.tsx
+msgid "Review diagnostic information before sending."
+msgstr "Revisa la información de diagnóstico antes de enviarla."
+
+#: src/components/settings-dialog.tsx
+msgid "Review the choices from your first launch."
+msgstr "Revisa las opciones del primer inicio."
 
 #: src/components/settings-dialog.tsx
 msgid "Run setup again"
@@ -1417,17 +1516,9 @@ msgstr "Igual que la mía"
 msgid "Same as mine <0>({gameVersion})</0>"
 msgstr "Igual que la mía <0>({gameVersion})</0>"
 
-#: src/components/server-detail.tsx
-msgid "Saved on this computer."
-msgstr "Guardada en este ordenador."
-
-#: src/components/server-detail.tsx
-msgid "Saved when you select Play."
-msgstr "Se guarda cuando seleccionas Jugar."
-
-#: src/App.tsx
-msgid "Search again"
-msgstr "Volver a buscar"
+#: src/lib/shared-messages.ts
+msgid "Scale text, controls and server rows."
+msgstr "Ajusta el tamaño del texto, los controles y las filas de servidores."
 
 #: src/components/filter-menu.tsx
 #: src/components/mods-page.tsx
@@ -1439,12 +1530,12 @@ msgid "Search mods by name or Workshop ID"
 msgstr "Buscar mods por nombre o ID del Workshop"
 
 #: src/components/server-toolbar.tsx
-msgid "Search name, map, IP or mod"
-msgstr "Buscar por nombre, mapa, IP o mod"
-
-#: src/components/server-toolbar.tsx
 msgid "Search servers"
 msgstr "Buscar servidores"
+
+#: src/components/server-toolbar.tsx
+msgid "Search servers, maps or mods"
+msgstr "Buscar servidores, mapas o mods"
 
 #: src/App.tsx
 msgid "Search the network again"
@@ -1466,16 +1557,13 @@ msgstr "Seleccionar {name}"
 msgid "Select every mod shown"
 msgstr "Seleccionar todos los mods mostrados"
 
-#: src/App.tsx
-msgid "Select one to see its mods, or select Play on its row to join straight away."
-msgstr "Selecciona uno para ver sus mods, o selecciona Jugar en su fila para entrar directamente."
-
 #: src/components/report-dialog.tsx
 msgid "Send a report"
 msgstr "Enviar un informe"
 
 #: src/components/game-start-dialog.tsx
 #: src/components/report-dialog.tsx
+#: src/components/settings-dialog.tsx
 #: src/lib/report.ts
 #: src/lib/shared-messages.ts
 msgid "Send report"
@@ -1489,7 +1577,6 @@ msgstr "Enviando…"
 msgid "Sends the details below to the launcher's developer to help fix the problem. Server names and addresses are left out."
 msgstr "Envía la información que aparece a continuación al desarrollador del launcher para ayudar a solucionar el problema. No se incluyen los nombres ni las direcciones de los servidores."
 
-#: src/components/filter-menu.tsx
 #: src/components/server-table.tsx
 msgid "Server"
 msgstr "Servidor"
@@ -1514,7 +1601,7 @@ msgstr "Servidor encontrado"
 msgid "Server lists"
 msgstr "Listas de servidores"
 
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Server password"
 msgstr "Contraseña del servidor"
 
@@ -1522,6 +1609,7 @@ msgstr "Contraseña del servidor"
 msgid "Server type"
 msgstr "Tipo de servidor"
 
+#: src/components/app-sidebar.tsx
 #: src/components/mods-page.tsx
 #: src/components/server-table.tsx
 msgid "Servers"
@@ -1555,9 +1643,18 @@ msgstr "Ajustes"
 msgid "Setup"
 msgstr "Configuración"
 
-#: src/components/server-detail.tsx
+#: src/components/server-password-dialog.tsx
 msgid "Show password"
 msgstr "Mostrar contraseña"
+
+#: src/components/report-dialog.tsx
+msgid "Show summary"
+msgstr "Mostrar resumen"
+
+#: src/components/first-run-dialog.tsx
+#: src/components/settings-dialog.tsx
+msgid "Show when you’re using Flare Launcher."
+msgstr "Mostrar cuándo usas Flare Launcher."
 
 #: src/components/mods-page.tsx
 msgid "Size"
@@ -1591,9 +1688,9 @@ msgstr "América del Sur"
 msgid "Stable"
 msgstr "Estable"
 
-#: src/lib/shared-messages.ts
-msgid "Stable releases, or beta builds with newer changes."
-msgstr "Versiones estables o versiones beta con los cambios más recientes."
+#: src/components/server-toolbar.tsx
+msgid "Standard view"
+msgstr "Vista estándar"
 
 #: src/App.tsx
 msgid "Star a server to keep it here."
@@ -1602,6 +1699,14 @@ msgstr "Marca un servidor con la estrella para tenerlo aquí."
 #: src/components/first-run-dialog.tsx
 msgid "Start browsing"
 msgstr "Empezar"
+
+#: src/lib/launch-options.ts
+msgid "Start DayZ in a window."
+msgstr "Iniciar DayZ en una ventana."
+
+#: src/components/server-detail.tsx
+msgid "Start DayZ when ready"
+msgstr "Iniciar DayZ cuando esté listo"
 
 #: src/components/mods-page.tsx
 #: src/components/server-detail.tsx
@@ -1616,10 +1721,6 @@ msgstr "Iniciando DayZ"
 msgid "Starting DayZ…"
 msgstr "Iniciando DayZ…"
 
-#: src/lib/launch-options.ts
-msgid "Starts the game in a window instead of full screen."
-msgstr "Inicia el juego en una ventana en lugar de a pantalla completa."
-
 #: src/components/settings-dialog.tsx
 msgid "Startup"
 msgstr "Inicio"
@@ -1627,10 +1728,6 @@ msgstr "Inicio"
 #: src/components/mods-page.tsx
 msgid "Status"
 msgstr "Estado"
-
-#: src/components/game-start-dialog.tsx
-msgid "Steam and BattlEye check the game before it opens. This can take a minute."
-msgstr "Steam y BattlEye comprueban el juego antes de que se abra. Puede tardar un minuto."
 
 #: src/App.tsx
 msgid "Steam checked {count, plural, one {# mod} other {# mods}} and downloaded again any files that were missing or incomplete."
@@ -1676,6 +1773,10 @@ msgstr "Steam aún no ha descargado este mod en este equipo."
 msgid "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
 msgstr "Steam lleva {minutes} minutos sin avanzar con los mods. Consulta la página de Descargas de Steam, luego inténtalo de nuevo."
 
+#: src/components/mods-page.tsx
+msgid "Steam is checking your Workshop files. {done} of {count} mods checked."
+msgstr "Steam está verificando tus archivos de Workshop. Se han verificado {done} de {count} mods."
+
 #: src/lib/backend-messages.ts
 msgid "Steam is out of date. Restart Steam so it can update, then try again."
 msgstr "Steam no está actualizado. Reinicia Steam para que se actualice y vuelve a intentarlo."
@@ -1712,22 +1813,34 @@ msgstr "Steam terminará las reparaciones que haya empezado."
 msgid "Steam will finish downloading these mods in the background."
 msgstr "Steam terminará de descargar estos mods en segundo plano."
 
+#: src/components/mods-page.tsx
+msgid "Steam will need to download it again before you can join."
+msgstr "Steam tendrá que volver a descargarlo antes de que puedas unirte."
+
+#: src/components/mods-page.tsx
+msgid "Steam will need to download them again before you can join."
+msgstr "Steam tendrá que volver a descargarlos antes de que puedas unirte."
+
 #: src/components/map-count-dialog.tsx
 msgid "Stop DayZ freezing"
 msgstr "Evitar que DayZ se bloquee"
 
-#: src/lib/launch-options.ts
-msgid "Stops the game from pausing when you switch to another window."
-msgstr "Evita que el juego se pause cuando cambias a otra ventana."
+#: src/components/server-detail.tsx
+msgid "Sunrise in"
+msgstr "Amanecer en"
+
+#: src/components/server-detail.tsx
+msgid "Sunset in"
+msgstr "Anochecer en"
 
 #: src/components/settings-dialog.tsx
 #: src/lib/shared-messages.ts
 msgid "System"
 msgstr "Sistema"
 
-#: src/components/game-start-dialog.tsx
-msgid "Taking longer than usual"
-msgstr "Está tardando más de lo habitual"
+#: src/components/shared-interface.tsx
+msgid "Table headings and badges now use sentence case."
+msgstr "Los encabezados y las etiquetas ahora usan mayúscula solo al inicio."
 
 #: src/components/map-count-dialog.tsx
 msgid "Terminal"
@@ -1761,10 +1874,6 @@ msgstr "No se pudo abrir el navegador: {error}"
 msgid "The changes in the update waiting for you."
 msgstr "Las novedades de la actualización que te espera."
 
-#: src/lib/shared-messages.ts
-msgid "The changes in the version you are running."
-msgstr "Las novedades de la versión que estás usando."
-
 #: src/lib/backend-messages.ts
 msgid "The download couldn't be started: {error}"
 msgstr "No se pudo iniciar la descarga: {error}"
@@ -1785,10 +1894,6 @@ msgstr "No se pudo abrir la carpeta: {error}"
 msgid "The installer already added Flare Launcher to the Start menu."
 msgstr "El instalador ya añadió Flare Launcher al menú Inicio."
 
-#: src/components/settings-dialog.tsx
-msgid "The language the launcher is shown in."
-msgstr "El idioma en el que se muestra el launcher."
-
 #: src/lib/backend-messages.ts
 msgid "The launcher couldn't make the {folder} folder in the DayZ folder: {error}"
 msgstr "El lanzador no ha podido crear la carpeta {folder} en la carpeta de DayZ: {error}"
@@ -1805,11 +1910,6 @@ msgstr "El launcher se queda en tu carpeta Applications."
 msgid "The mods show again once the server is back in the list."
 msgstr "Los mods volverán a aparecer cuando el servidor vuelva a la lista."
 
-#: src/components/first-run-dialog.tsx
-#: src/components/settings-dialog.tsx
-msgid "The name other players see. Leave it empty to keep the one set in DayZ."
-msgstr "El nombre que ven los demás jugadores. Déjalo vacío para mantener el definido en DayZ."
-
 #: src/lib/backend-messages.ts
 msgid "The password store couldn't be used: {error}"
 msgstr "No se pudo usar el gestor de contraseñas: {error}"
@@ -1821,10 +1921,6 @@ msgstr "El puerto que va después de los dos puntos tiene que ser un número."
 #: src/lib/backend-messages.ts
 msgid "The report couldn't be sent: {error}"
 msgstr "No se pudo enviar el informe: {error}"
-
-#: src/components/settings-dialog.tsx
-msgid "The server address, its mods and your character name are added automatically."
-msgstr "La dirección del servidor, sus mods y el nombre de tu personaje se añaden automáticamente."
 
 #: src/lib/backend-messages.ts
 msgid "The server answered but didn't send its details. Try again in a moment."
@@ -1923,9 +2019,9 @@ msgstr "Este servidor no responde, así que probablemente esté desconectado o r
 msgid "This server isn't in the server list right now, so it's probably offline."
 msgstr "Este servidor no aparece en la lista de servidores ahora mismo, así que probablemente esté desconectado."
 
-#: src/App.tsx
-msgid "This server needs a password"
-msgstr "Este servidor necesita contraseña"
+#: src/components/server-password-dialog.tsx
+msgid "This server requires a password before DayZ can join."
+msgstr "Este servidor requiere una contraseña para conectarte desde DayZ."
 
 #: src/App.tsx
 msgid "This server runs a different version of DayZ"
@@ -1939,7 +2035,7 @@ msgstr "Este servidor usa una versión de DayZ ({serverVersion}) más reciente q
 msgid "This server runs an older version of DayZ ({serverVersion}) than this computer ({gameVersion}). It's likely to turn you away until it updates."
 msgstr "Este servidor utiliza una versión de DayZ ({serverVersion}) anterior a la de este ordenador ({gameVersion}). Es probable que rechace tu conexión hasta que se actualice."
 
-#: src/components/server-table.tsx
+#: src/components/server-detail.tsx
 #: src/lib/filter.ts
 msgid "Time"
 msgstr "Hora"
@@ -1948,11 +2044,7 @@ msgstr "Hora"
 msgid "Time of day"
 msgstr "Momento del día"
 
-#: src/components/server-detail.tsx
-msgid "Time speed"
-msgstr "Velocidad del tiempo"
-
-#: src/components/server-detail.tsx
+#: src/components/server-table.tsx
 msgid "To download"
 msgstr "Pendientes de descargar"
 
@@ -1988,6 +2080,7 @@ msgid "Unknown"
 msgstr "Desconocido"
 
 #: src/components/mods-page.tsx
+#: src/components/report-dialog.tsx
 msgid "Unsubscribe"
 msgstr "Cancelar suscripción"
 
@@ -2015,21 +2108,29 @@ msgstr "La cancelación de la suscripción se detuvo inesperadamente: {error}"
 msgid "Unsubscribing…"
 msgstr "Cancelando suscripción…"
 
+#. placeholder {0}: formatBytes(bytes, "compact")
+#: src/components/server-detail.tsx
+msgid "up to {0}"
+msgstr "hasta {0}"
+
 #: src/components/server-detail.tsx
 msgid "up to {downloadSize}"
 msgstr "hasta {downloadSize}"
 
-#: src/components/mods-page.tsx
-#: src/components/server-detail.tsx
 #: src/lib/shared-messages.ts
 msgid "Up to date"
 msgstr "Al día"
+
+#: src/components/mods-page.tsx
+msgid "Update {name}"
+msgstr "Actualizar {name}"
 
 #: src/lib/shared-messages.ts
 msgid "Update automatically"
 msgstr "Actualizar automáticamente"
 
 #: src/components/mods-page.tsx
+#: src/lib/shared-messages.ts
 msgid "Update available"
 msgstr "Hay actualización"
 
@@ -2054,12 +2155,17 @@ msgid "Updates"
 msgstr "Actualizaciones"
 
 #: src/components/mods-page.tsx
+#: src/components/report-dialog.tsx
 msgid "Updating mods"
 msgstr "Actualizando mods"
 
 #: src/lib/backend-messages.ts
 msgid "Use Add or remove programs to take Flare Launcher off this computer."
 msgstr "Usa Agregar o quitar programas para desinstalar Flare Launcher de este equipo."
+
+#: src/components/settings-dialog.tsx
+msgid "Use your preferred language in Flare."
+msgstr "Usa Flare en tu idioma preferido."
 
 #: src/components/mods-page.tsx
 msgid "Used by {favouriteCount, plural, one {# favourite server} other {# favourite servers}}"
@@ -2079,10 +2185,6 @@ msgid "Verified"
 msgstr "Verificado"
 
 #: src/components/server-detail.tsx
-msgid "Verified owner"
-msgstr "Propietario verificado"
-
-#: src/components/server-detail.tsx
 #: src/components/server-table.tsx
 msgid "Verified owner: they've proved they run this server."
 msgstr "Propietario verificado: ha demostrado que administra este servidor."
@@ -2096,10 +2198,10 @@ msgid "Verify mods"
 msgstr "Verificar mods"
 
 #: src/components/mods-page.tsx
+#: src/components/report-dialog.tsx
 msgid "Verifying mods"
 msgstr "Verificando mods"
 
-#: src/components/server-detail.tsx
 #: src/components/server-toolbar.tsx
 #: src/lib/filter.ts
 #: src/lib/shared-messages.ts
@@ -2126,9 +2228,17 @@ msgstr "La versión {version} se instalará cuando cierres {app}. Selecciona par
 msgid "Version, updates and release notes."
 msgstr "Versión, actualizaciones y notas de la versión."
 
+#: src/components/report-dialog.tsx
+msgid "View full report"
+msgstr "Ver el informe completo"
+
 #: src/lib/shared-messages.ts
 msgid "View on GitHub"
 msgstr "Ver en GitHub"
+
+#: src/lib/shared-messages.ts
+msgid "View release notes"
+msgstr "Ver notas de la versión"
 
 #: src/App.tsx
 msgid "Wait for the mods to finish downloading, then try again."
@@ -2139,6 +2249,11 @@ msgstr "Espera a que terminen de descargarse los mods y vuelve a intentarlo."
 msgid "Waiting"
 msgstr "En espera"
 
+#: src/components/game-start-dialog.tsx
+#: src/components/report-dialog.tsx
+msgid "Waiting for DayZ to open"
+msgstr "Esperando a que se abra DayZ"
+
 #: src/components/mods-page.tsx
 #: src/components/server-detail.tsx
 msgid "Waiting for Steam"
@@ -2148,14 +2263,9 @@ msgstr "Esperando a Steam"
 msgid "Waiting to download"
 msgstr "En espera de descarga"
 
-#: src/components/first-run-dialog.tsx
-msgid "Welcome to Flare Launcher"
-msgstr "Te damos la bienvenida a Flare Launcher"
-
-#: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
-msgid "What the launcher does once the game is running."
-msgstr "Qué hace el launcher una vez que el juego está en marcha."
+msgid "What other players see in DayZ."
+msgstr "El nombre que verán los demás jugadores de DayZ."
 
 #: src/components/report-dialog.tsx
 msgid "What were you doing? (optional)"
@@ -2164,6 +2274,10 @@ msgstr "¿Qué estabas haciendo? (opcional)"
 #: src/lib/shared-messages.ts
 msgid "What's new"
 msgstr "Novedades"
+
+#: src/lib/shared-messages.ts
+msgid "What’s new in Flare"
+msgstr "Novedades de Flare"
 
 #: src/lib/shared-messages.ts
 msgid "What's new in version {version}"
@@ -2198,6 +2312,7 @@ msgstr "Modo ventana"
 msgid "Working"
 msgstr "En curso"
 
+#: src/components/mods-page.tsx
 #: src/components/settings-dialog.tsx
 msgid "Workshop mods"
 msgstr "Mods del Workshop"
@@ -2222,22 +2337,6 @@ msgstr "Tu copia es del {copyDate}"
 msgid "Your favourite servers that use it: {names}"
 msgstr "Tus servidores favoritos que lo usan: {names}"
 
-#: src/components/mods-page.tsx
-msgid "Your favourite servers use {usedCount} of these: {names} and {more, plural, one {# more} other {# more}}."
-msgstr "Tus servidores favoritos usan {usedCount} de estos: {names} y {more, plural, one {# más} other {# más}}."
-
-#: src/components/mods-page.tsx
-msgid "Your favourite servers use {usedCount} of these: {names}."
-msgstr "Tus servidores favoritos usan {usedCount} de estos: {names}."
-
-#: src/components/mods-page.tsx
-msgid "Your favourite servers use it: {names} and {more, plural, one {# more} other {# more}}."
-msgstr "Tus servidores favoritos lo usan: {names} y {more, plural, one {# más} other {# más}}."
-
-#: src/components/mods-page.tsx
-msgid "Your favourite servers use it: {names}."
-msgstr "Tus servidores favoritos lo usan: {names}."
-
 #: src/lib/backend-messages.ts
 msgid "Your home folder couldn't be found."
 msgstr "No se encontró tu carpeta personal."
@@ -2257,3 +2356,7 @@ msgstr "Tus mods aparecerán en cuanto el launcher sepa dónde está DayZ. Elige
 #: src/components/mods-page.tsx
 msgid "Your mods couldn't be read"
 msgstr "No se pudieron leer tus mods"
+
+#: src/components/game-start-dialog.tsx
+msgid "Your selected server and downloaded mods are still available."
+msgstr "El servidor seleccionado y los mods descargados siguen disponibles."

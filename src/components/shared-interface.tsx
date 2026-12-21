@@ -19,10 +19,28 @@ function useInstallNotice(): InstallNotice {
  * Inside the I18nProvider, so it follows a change of language.
  */
 export function SharedInterface({ children }: { children: ReactNode }) {
-  const { i18n } = useLingui();
+  const { i18n, t } = useLingui();
+  // Use the changelog directly for versions without translated highlights.
+  const highlights =
+    __APP_VERSION__ === "1.9.0"
+      ? [
+          {
+            title: t`Refresh a single server`,
+            detail: t`Check players, queue, ping and mods again from the server panel.`,
+          },
+          { title: t`Clearer labels`, detail: t`Table headings and badges now use sentence case.` },
+          { title: t`Automatic updates`, detail: t`Download updates in the background and install when Flare closes.` },
+        ]
+      : undefined;
   return (
     <FlareProvider
-      app={{ name: "Flare Launcher", version: __APP_VERSION__, releaseNotes: __APP_RELEASE_NOTES__ }}
+      app={{
+        name: "Flare Launcher",
+        version: __APP_VERSION__,
+        releaseNotes: __APP_RELEASE_NOTES__,
+        releaseDate: __APP_RELEASE_DATE__,
+        highlights,
+      }}
       translate={translate}
       locale={i18n.locale}
       useInstallNotice={useInstallNotice}

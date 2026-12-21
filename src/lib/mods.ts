@@ -43,7 +43,7 @@ export function serverCounts(rows: readonly ServerRow[], modIds: readonly number
 
 export type ModSortKey = "name" | "servers" | "size" | "updated" | "status";
 export type ModSort = { key: ModSortKey; descending: boolean };
-export const DEFAULT_MOD_SORT: ModSort = { key: "name", descending: false };
+export const DEFAULT_MOD_SORT: ModSort = { key: "servers", descending: true };
 
 // What needs doing first.
 const STATE_ORDER: Record<ModState, number> = { missing: 0, outdated: 1, removed: 2, current: 3 };

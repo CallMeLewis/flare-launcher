@@ -1,9 +1,10 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { LoaderCircle, MousePointerClick, Network, SearchX, ServerCrash, Star } from "lucide-react";
+import { LoaderCircle, SearchX, ServerCrash, Star } from "lucide-react";
 import { toast } from "sonner";
 import { plural, t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { AppShell } from "@/ui";
+import { ServerPasswordDialog } from "@/components/server-password-dialog";
 import { AppMark } from "@/components/app-mark";
 import { AppSidebar, type View } from "@/components/app-sidebar";
 import { FirstRunDialog } from "@/components/first-run-dialog";
@@ -11,9 +12,9 @@ import { GameStartDialog, type GameStart } from "@/components/game-start-dialog"
 import { JoinAddressDialog } from "@/components/join-address-dialog";
 import { ModsPage } from "@/components/mods-page";
 import { ReportDialog } from "@/components/report-dialog";
-import { ServerDetail } from "@/components/server-detail";
+import { ServerDetail, DownloadStatus } from "@/components/server-detail";
 import { ServerTable } from "@/components/server-table";
-import { ServerListStatus, ServerToolbar } from "@/components/server-toolbar";
+import { ServerToolbar } from "@/components/server-toolbar";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { Message } from "@/components/message";
 import { Button } from "@/ui/components/button";
@@ -27,7 +28,7 @@ import { backend, errorMessage, hasSystemTitleBar } from "@/lib/backend";
 import { withReportedSizes } from "@/lib/format";
 import { followLanguage } from "@/lib/i18n";
 import { launchArgs } from "@/lib/launch-options";
-import { serverCounts, type ModJob } from "@/lib/mods";
+import { needsDownload, serverCounts, type ModJob } from "@/lib/mods";
 import { reportable } from "@/lib/report";
 import { followTheme } from "@/lib/theme";
 import {
@@ -51,7 +52,7 @@ import {
   type Sort,
 } from "@/lib/filter";
 import { countryName } from "@/lib/countries";
-import { cn } from "@/lib/utils";
+
 import type { Install, PlayJob, ServerRow, Settings } from "@/lib/types";
 
 const DEFAULT_SETTINGS: Settings = {
@@ -106,20 +107,45 @@ export function App() {
   // Standing preferences such as ping are remembered between launches; search, map, version and mods start fresh.
   const [storedFilters, setStoredFilters] = useStoredState<Record<string, unknown>>("filters", {});
   const [sessionFilters, setSessionFilters] = useState<Filters>(DEFAULT_FILTERS);
-  const filters = useMemo<Filters>(
+  const allFilters = useMemo<Filters>(
     () => ({ ...sessionFilters, ...pickSaved(storedFilters) }),
     [sessionFilters, storedFilters],
   );
-  const setFilters = useCallback(
-    (next: Filters) => {
+  const [view, setView] = useState<View>("all");
+  // Filters in the smaller lists are independent of the preferences saved for All servers.
+  const [listFilters, setListFilters] = useState<Partial<Record<View, Filters>>>({});
+  const filters = view === "all" ? allFilters : (listFilters[view] ?? NO_FILTERS);
+  const setFilters = (next: Filters) => {
+    if (view === "all") {
       setSessionFilters(next);
       setStoredFilters(pickSaved(next));
-    },
-    [setStoredFilters],
-  );
-  const [view, setView] = useState<View>("all");
+    } else {
+      setListFilters((previous) => ({ ...previous, [view]: next }));
+    }
+  };
+  const [compact, setCompact] = useStoredState("compactServers", false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // A direct address may be absent from the public list or excluded by the current filters.
+  const [addressId, setAddressId] = useState<string | null>(null);
+  const selectAddress = useCallback((server: ServerRow) => {
+    setAskedRows((rows) => withRows(rows, [server]));
+    setAddressId(server.id);
+    setSelectedId(server.id);
+  }, []);
+  const selectRow = useCallback((id: string) => {
+    setAddressId(null);
+    setSelectedId(id);
+  }, []);
+  const changeView = (next: View) => {
+    setAddressId(null);
+    setView(next);
+  };
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState("game");
+  const openFolderSettings = useCallback(() => {
+    setSettingsSection("folders");
+    setSettingsOpen(true);
+  }, []);
   // First-time setup, shown once. Anyone with saved settings has used the launcher before, so it counts as done.
   const [setupDone, setSetupDone] = useStoredState("setupDone", localStorage.getItem("settings") !== null);
   const [setupOpen, setSetupOpen] = useState(!setupDone);
@@ -162,12 +188,11 @@ export function App() {
       const finding = toast.loading(t`Finding the server at ${address}…`);
       try {
         const server = await backend.findServer(address);
-        setAskedRows((rows) => withRows(rows, [server]));
-        setSelectedId(server.id);
+        selectAddress(server);
         const name = server.name;
         toast.success(t`Server found`, {
           id: finding,
-          description: t`${name}. Select Play in the panel on the right to join.`,
+          description: t`${name}. Select Play to join.`,
         });
       } catch (e) {
         toast.error(t`Couldn't open the join link`, { id: finding, description: errorMessage(e) });
@@ -184,7 +209,7 @@ export function App() {
       cancelled = true;
       stop?.();
     };
-  }, [t]);
+  }, [selectAddress, t]);
 
   useEffect(() => {
     backend.setInterfaceScale(settings.uiScale).catch(() => {});
@@ -217,13 +242,6 @@ export function App() {
 
   const favourites = useMemo(() => new Set(favouriteIds), [favouriteIds]);
   const recents = useMemo(() => new Set(recentIds), [recentIds]);
-  const maps = useMemo(() => mapCounts(servers.rows), [servers.rows]);
-  const versions = useMemo(() => versionCounts(servers.rows), [servers.rows]);
-  const countries = useMemo(
-    () => countryCounts(servers.rows, (code) => countryName(code, i18n.locale)),
-    [servers.rows, i18n.locale],
-  );
-  const mods = useMemo(() => modCounts(servers.rows, servers.modNames), [servers.rows, servers.modNames]);
   // Servers found by asking them directly that the server list doesn't have.
   const listedIds = useMemo(() => new Set(servers.rows.map((row) => row.id)), [servers.rows]);
   const extraRows = useMemo(
@@ -295,6 +313,13 @@ export function App() {
     };
   }, [servers.rows, extraRows, lan.rows, unlistedRows, favourites, recents]);
   const inView = lists[view];
+  const maps = useMemo(() => mapCounts(inView), [inView]);
+  const versions = useMemo(() => versionCounts(inView), [inView]);
+  const countries = useMemo(
+    () => countryCounts(inView, (code) => countryName(code, i18n.locale)),
+    [inView, i18n.locale],
+  );
+  const mods = useMemo(() => modCounts(inView, servers.modNames), [inView, servers.modNames]);
   const counts = {
     all: lists.all.length,
     favourites: lists.favourites.length,
@@ -327,20 +352,16 @@ export function App() {
     return using;
   }, [view, lists.favourites, servers.modIds]);
 
-  // Saved lists show every server in them; only the search box narrows them.
   const search = useDeferredValue(filters.search);
-  const applied = useMemo<Filters>(
-    () => (view === "all" ? { ...filters, search } : { ...NO_FILTERS, search }),
-    [view, filters, search],
-  );
+  const applied = useMemo<Filters>(() => ({ ...filters, search }), [filters, search]);
   const { get: getPing, request: requestPings } = pings;
   // The ping filters need results as they arrive, like sorting by ping does. So do the player filters, which use a
   // server's own count once it has answered, though they don't need every server asked.
-  const filteringByPing = view === "all" && (filters.maxPing !== null || filters.hideOffline);
-  const filteringByPlayers = view === "all" && (filters.hasPlayers || filters.notFull);
+  const filteringByPing = filters.maxPing !== null || filters.hideOffline;
+  const filteringByPlayers = filters.hasPlayers || filters.notFull;
   const filterPingVersion = filteringByPing || filteringByPlayers ? pings.version : 0;
   const filtered = useMemo(() => {
-    if (view !== "all") return filterServers(inView, applied, servers.modNames);
+    if (view !== "all") return filterServers(inView, applied, servers.modNames, getPing, gameVersion);
     // Favourites stay at the top of the full list whatever the filters, so one that empties or goes offline doesn't
     // vanish from it; only the search narrows them.
     return [
@@ -413,6 +434,7 @@ export function App() {
   // One join at a time: downloads whatever mods are missing, then starts the game,
   // unless the player only asked for the mods.
   const playing = useRef(false);
+  const [passwordServer, setPasswordServer] = useState<ServerRow | null>(null);
   // DayZ starting, shown over the app once the mods are ready. The ref says whether the player has hidden it, so a
   // problem afterwards still reaches them as a notification.
   const [gameStart, setGameStart] = useState<GameStart | null>(null);
@@ -441,16 +463,13 @@ export function App() {
         }
         // Without its password the server turns the player away only after the mods download and DayZ starts.
         if (startGame && server.password && !password) {
-          toast.info(t`This server needs a password`, {
-            description: t`Enter it in the panel on the right, then select Play.`,
-          });
-          requestAnimationFrame(() => document.getElementById("server-password")?.focus());
+          setPasswordServer(server);
           return;
         }
         if (!install) {
           toast.error(t`DayZ wasn't found`, {
             description: t`Set the DayZ folder in Settings.`,
-            action: { label: t`Open Settings`, onClick: () => setSettingsOpen(true) },
+            action: { label: t`Open Settings`, onClick: openFolderSettings },
           });
           return;
         }
@@ -483,6 +502,7 @@ export function App() {
             setJob((current) => current && { ...current, progress, sizes: withReportedSizes(current.sizes, progress) }),
           );
           setInstallVersion((version) => version + 1);
+          void refreshMods();
           if (!finished) {
             toast.info(t`Download cancelled`, {
               description: t`Steam will finish downloading these mods in the background.`,
@@ -542,7 +562,7 @@ export function App() {
         setJob(null);
       }
     },
-    [install, settings, setRecentIds, unlisted, showGameStart, t],
+    [install, settings, setRecentIds, unlisted, showGameStart, t, refreshMods, openFolderSettings],
   );
 
   // Joining from the list, by double-click, Enter or its menu, skips the panel's warnings. A server on another version
@@ -553,7 +573,7 @@ export function App() {
       if (differs === -1 || differs === 1) {
         setSelectedId(server.id);
         toast.info(t`This server runs a different version of DayZ`, {
-          description: t`It's likely to turn you away. The panel on the right says why, and has Play anyway.`,
+          description: t`It's likely to turn you away. Check the warning below before selecting Play anyway.`,
         });
         return;
       }
@@ -608,6 +628,9 @@ export function App() {
     [refreshMods, t],
   );
 
+  const updateMods = useCallback((ids: number[]) => void runModJob("update", ids), [runModJob]);
+  const verifyMods = useCallback((ids: number[]) => void runModJob("verify", ids), [runModJob]);
+
   const unsubscribeMods = useCallback(
     async (ids: number[]) => {
       if (playing.current) throw new Error(t`Wait for the mods to finish downloading, then try again.`);
@@ -624,17 +647,40 @@ export function App() {
     [refreshMods, t],
   );
 
-  const selected = selectedId ? (byId.get(selectedId) ?? unlistedRows.find((row) => row.id === selectedId)) : undefined;
+  function cancelDownload() {
+    // The Cancel button disappears with the progress panel.
+    document.querySelector<HTMLElement>('main [role="grid"]')?.focus({ preventScroll: true });
+    void backend.cancelModDownload();
+  }
+
+  // Keep the player's choice when it is in this list. A newly opened list has a
+  // usable deck immediately and an empty list never inherits another list's deck.
+  const selectedRow = useMemo(() => listed.find((row) => row.id === selectedId), [listed, selectedId]);
+  const direct = addressId && addressId === selectedId ? byId.get(addressId) : undefined;
+  const selected = selectedRow ?? direct ?? listed[0];
+  const installedIds = useMemo(
+    () =>
+      install && subscribedMods
+        ? new Set(subscribedMods.filter((mod) => !needsDownload(mod)).map((mod) => mod.id))
+        : null,
+    [install, subscribedMods],
+  );
   const selectedPing = selected && pings.get(selected.id);
 
   return (
     <>
       <AppShell
-        mark={<AppMark className="size-3.5" />}
+        mark={<AppMark className="size-6" />}
+        markClassName="text-primary"
         // Linux keeps the system title bar.
         systemTitleBar={hasSystemTitleBar}
         sidebar={
-          <AppSidebar view={view} onViewChange={setView} counts={counts} onOpenSettings={() => setSettingsOpen(true)} />
+          <AppSidebar
+            view={view}
+            onViewChange={changeView}
+            counts={counts}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
         }
       >
         {view === "mods" ? (
@@ -645,16 +691,16 @@ export function App() {
             favouritesUsing={favouritesUsing}
             job={modJob}
             busy={job !== null || modJob !== null}
-            onUpdate={(ids) => void runModJob("update", ids)}
-            onVerify={(ids) => void runModJob("verify", ids)}
-            onCancelUpdate={() => void backend.cancelModDownload()}
+            onUpdate={updateMods}
+            onVerify={verifyMods}
+            onCancelUpdate={cancelDownload}
             onUnsubscribe={unsubscribeMods}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenSettings={openFolderSettings}
             onBrowseServers={() => setView("all")}
           />
         ) : (
           <>
-            <main className="flex min-w-0 flex-1 flex-col">
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col">
               {/* The LAN list doesn't need the server list, so it still works without the internet. */}
               {servers.status === "error" && view !== "lan" ? (
                 <Message
@@ -677,9 +723,13 @@ export function App() {
               ) : (
                 <>
                   <ServerToolbar
+                    title={{ all: t`All servers`, favourites: t`Favourites`, recent: t`Recent`, lan: t`LAN` }[view]}
+                    total={inView.length}
+                    players={playersShown}
+                    compact={compact}
+                    onCompact={() => setCompact(!compact)}
                     filters={filters}
                     onChange={setFilters}
-                    filtersEnabled={view === "all"}
                     maps={maps}
                     versions={versions}
                     gameVersion={gameVersion}
@@ -692,12 +742,15 @@ export function App() {
                     onAddServer={() => setJoinOpen(true)}
                   />
                   <ServerTable
+                    compact={compact}
+                    installedIds={installedIds}
+                    modIds={servers.modIds}
                     rows={listed}
                     loading={view === "lan" ? !lan.searched : servers.status === "loading"}
                     sort={sort}
                     onSort={setSort}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    selectedId={direct && !selectedRow ? null : (selected?.id ?? null)}
+                    onSelect={selectRow}
                     onPlay={playFromList}
                     onLoadMods={(server) => void play(server, "", false)}
                     favourites={favourites}
@@ -710,28 +763,25 @@ export function App() {
                     divider={divider}
                     empty={
                       inView.length === 0 && view === "lan" ? (
-                        <Message
-                          icon={<Network className="size-6" aria-hidden />}
-                          title={t`No servers found on your network`}
-                          description={t`A server shows here when it's on the same network and answers on a query port from 27015 to 27020. For any other server, use Add server.`}
-                          action={
-                            <div className="flex gap-2">
-                              <Button variant="secondary" onClick={lan.search} disabled={lan.searching}>
-                                {lan.searching ? (
-                                  <>
-                                    <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />
-                                    <Trans>Searching…</Trans>
-                                  </>
-                                ) : (
-                                  <Trans>Search again</Trans>
-                                )}
-                              </Button>
-                              <Button variant="secondary" onClick={() => setJoinOpen(true)}>
-                                <Trans>Add server</Trans>
-                              </Button>
-                            </div>
-                          }
-                        />
+                        <div className="signal-lan flex flex-col items-center text-center">
+                          <div className="signal-art rounded-xl" aria-hidden />
+                          <h2 className="font-display">
+                            <Trans>No LAN servers found</Trans>
+                          </h2>
+                          <p className="text-muted-foreground">
+                            <Trans>Check that the server is running on your local network.</Trans>
+                          </p>
+                          <Button className="signal-control" onClick={lan.search} disabled={lan.searching}>
+                            {lan.searching ? (
+                              <>
+                                <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />
+                                <Trans>Searching…</Trans>
+                              </>
+                            ) : (
+                              <Trans>Refresh LAN</Trans>
+                            )}
+                          </Button>
+                        </div>
                       ) : inView.length === 0 && view !== "all" ? (
                         <Message
                           icon={<Star className="size-6" aria-hidden />}
@@ -763,16 +813,11 @@ export function App() {
                       )
                     }
                   />
-                  {/* An empty list's message already says there's nothing in it. */}
-                  {inView.length > 0 && (
-                    <ServerListStatus shown={listed.length} total={inView.length} players={playersShown} />
-                  )}
                 </>
               )}
             </main>
 
-            {/* An empty list shows nothing to pick, so a server picked in another list isn't shown beside it. */}
-            {selected && listed.length > 0 ? (
+            {selected && (
               <ServerDetail
                 server={selected}
                 ping={selectedPing}
@@ -784,36 +829,43 @@ export function App() {
                 job={job?.serverId === selected.id ? job : null}
                 busy={job !== null || modJob !== null}
                 installVersion={installVersion}
-                onPlay={play}
+                onPlay={(server) => (server.password ? setPasswordServer(server) : void play(server))}
                 onLoad={(server) => void play(server, "", false)}
-                onCancelDownload={() => void backend.cancelModDownload()}
-                onOpenSettings={() => setSettingsOpen(true)}
+                onCancelDownload={cancelDownload}
+                onOpenSettings={openFolderSettings}
                 onRefreshPlayers={pings.refresh}
               />
-            ) : (
-              <aside
-                className={cn(
-                  "flex w-[300px] shrink-0 border-l lg:w-[340px] xl:w-[400px]",
-                  // Beside an empty list the page reads as one surface around the list's message.
-                  listed.length > 0 ? "bg-card" : "bg-background",
-                )}
-              >
-                {/* Beside an empty list there is nothing to pick, and the list's own message says what to do. */}
-                {listed.length > 0 && (
-                  <Message
-                    quiet
-                    icon={<MousePointerClick className="size-5" aria-hidden />}
-                    title={t`Pick a server`}
-                    description={t`Select one to see its mods, or select Play on its row to join straight away.`}
-                  />
-                )}
-              </aside>
             )}
           </>
         )}
+        {job?.phase === "downloading" && (view === "mods" || job.serverId !== selected?.id) && (
+          <div className="signal-background-download relative shrink-0 bg-card">
+            <div className="flex min-w-0 items-center gap-4">
+              <p className="w-1/4 truncate font-medium">{byId.get(job.serverId)?.name ?? job.serverId}</p>
+              <DownloadStatus
+                progress={job.progress}
+                sizes={job.sizes}
+                outdated={job.outdated}
+                startsGame={job.startsGame}
+                onCancel={cancelDownload}
+              />
+            </div>
+          </div>
+        )}
       </AppShell>
 
-      <GameStartDialog start={gameStart} onClose={hideGameStart} />
+      {passwordServer && (
+        <ServerPasswordDialog
+          key={passwordServer.id}
+          server={passwordServer}
+          onClose={() => setPasswordServer(null)}
+          onContinue={(password) => {
+            setPasswordServer(null);
+            void play(passwordServer, password);
+          }}
+        />
+      )}
+      <GameStartDialog start={gameStart} onClose={hideGameStart} onOpenFolders={openFolderSettings} />
 
       <ReportDialog dayzDir={settings.dayzDir} />
 
@@ -832,16 +884,17 @@ export function App() {
         open={joinOpen}
         onOpenChange={setJoinOpen}
         onFound={(server) => {
-          setAskedRows((rows) => withRows(rows, [server]));
-          setSelectedId(server.id);
+          selectAddress(server);
           const name = server.name;
           toast.success(t`Server found`, {
-            description: t`${name}. Select Play in the panel on the right to join.`,
+            description: t`${name}. Select Play to join.`,
           });
         }}
       />
 
       <SettingsDialog
+        section={settingsSection}
+        onSectionChange={setSettingsSection}
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         settings={settings}

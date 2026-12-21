@@ -1,53 +1,43 @@
 # Flare Launcher design
 
-The visual rules the launcher follows. It's a dense utility, not a marketing site: no landing-page sections, hero art or scroll animations.
+Signal puts navigation across the top, the server browser across the full window and launch controls below the selected list. On Windows the brand and the space between navigation and Settings drag the window. Linux retains its system title bar.
 
-## Style
+## Colour and type
 
-Dark Mode (OLED) with Data-Dense Dashboard layout, plus a matching light theme. Settings > Launcher picks Light, Dark or System (the default, following the computer). Flat surfaces separated by 1px borders, no shadows, gradients or glow.
+Use the semantic tokens in `src/ui/theme.css` and the launcher-specific styles in `src/globals.css`. System follows the computer. Dark uses a charcoal canvas with warm white text. Light uses pale paper with dark ink. Orange identifies the primary action, current section and selected row. Pair status colours with icons, labels or values.
 
-## Colour
+| Role | Dark | Light |
+| --- | --- | --- |
+| Canvas | #151716 | #F5F4EF |
+| Surface | #202320 | #FFFEF9 |
+| Text | #F5F1E7 | #191B18 |
+| Secondary text | #B7BBB3 | #4E544E |
+| Primary action | #FF6941 | #AD3517 |
+| Selected row | #302621 | #F9E1D4 |
 
-The tokens are in `src/ui/theme.css`, the same set the other Flare apps started from, so they look alike; `src/globals.css` adds the verified colour. Use the tokens, never raw hex in components.
-
-Light is the `:root` set and dark the `.dark` set; the class goes on `<html>`. Light values keep text at WCAG AA (4.5:1) on every surface, which is why primary and the status colours are a shade darker than in dark. Field edges (`input`) reach 3:1 against the background in both, so they're too strong to fill a control with: fills use `control`.
-
-| Role | Dark | Light | Use |
-|---|---|---|---|
-| background | `#0A1B2E` | `#FFFFFF` | App background, table |
-| card | `#0E2238` | `#F2F6FB` | Sidebar, detail panel |
-| popover | `#112A46` | `#FFFFFF` | Menus, dialogs, toasts |
-| muted / accent | `#16334F` | `#E1E8F0` | Hover surfaces |
-| border | `#162F49` | `#D3DDE9` | Dividers |
-| input | `#557392` | `#7A8CA6` | Field edges: inputs, selects, checkboxes, outline buttons |
-| control | `#1B3B5A` | `#C4D2E1` | Control fills: a switch that is off, the chosen segment |
-| foreground | `#E1E8F0` | `#0A1B2E` | Primary text |
-| muted-foreground | `#A1B2C4` | `#34506D` | Secondary text |
-| primary | `#22C55E` | `#15803D` | Play button, selection, focus ring |
-| success | `#4ADE80` | `#166534` | Installed, good ping |
-| warning | `#FBBF24` | `#92400E` | Full server, missing mod, favourite, fair ping |
-| danger | `#F87171` | `#C81E1E` | Poor ping, errors |
-| verified | `#38BDF8` | `#0369A1` | The badge on servers their owners have verified |
-
-Green means "good to go" and is reserved for that. Colour never carries meaning alone: pair it with a number, icon or label.
-
-## Typography
-
-- IBM Plex Sans 400/500/600 for interface text. Base size 13px in the table, 14px elsewhere, 11–12px for labels. Labels, column headers and badges are in sentence case, never uppercase or with wide letter spacing.
-- JetBrains Mono for data: player counts, ping, time, addresses, versions. Apply the `data` utility, which also sets tabular figures and turns ligatures off.
-- Fonts are bundled through `@fontsource`. The app makes no font requests.
+Use bundled Barlow Condensed for section headings, IBM Plex Sans for controls and prose, and JetBrains Mono with tabular figures for data. Keep server names as their owners wrote them. The landscape is decorative and shared across maps. A text label identifies the actual map.
 
 ## Density
 
-- Table rows 36px, header 32px, toolbar controls 32px.
-- 8px gaps between controls, 16px panel padding.
-- Sidebar 224px, detail panel 400px, window minimum 1120×640.
-- Layout widths are in CSS pixels, so the interface size setting moves the breakpoints: below 1280px the sidebar folds to icons and the detail panel narrows to 340px; below 1024px the Time column hides and the panel is 300px. 1536px and up widens the stat columns. Table rows stripe faintly to help follow long rows.
+At 2560 × 1440 with normal interface scaling, allow 80px for the title bar, 88px for the toolbar, 48px for column headings and 144px for the launch deck. This leaves 1080px for 20 standard rows or 27 compact rows. A maximised Windows client can be one pixel shorter. Round the deck height down so the last row still fits. Warnings, background jobs and the favourites divider can reduce the row count.
 
-## Interaction
+Server and mod rows are 44px high. Compact server rows are 36px high. Keep the virtualiser and rendered rows at the same height. Interface scaling changes the effective viewport. Below 1024px navigation uses icons and the table omits Time. The deck hides its artwork below 1280px.
 
-- Virtualise any list over 50 items.
-- Every interactive element has a visible focus ring and a hover state, with 100–150ms colour transitions. Respect `prefers-reduced-motion`.
-- Sortable headers set `aria-sort`. Icon-only buttons have an `aria-label`.
-- Truncated text exposes the full value through `title`.
-- Loading shows skeleton rows. Empty states say what happened and offer the next action.
+## Server browser
+
+- Keep the selected server when it remains in the list. Otherwise show the first available server. An address lookup may select a server outside the current filters. Leave empty lists clear of launch controls.
+- Each list has its own search and filters. Apply commits the choices and Escape discards them. Standing preferences for All servers persist between sessions. Pinned favourites in All servers still follow the search and stay above the filtered results.
+- The server count doubles as a refresh button. F5 also refreshes the current list. The compact view preference persists.
+- Up and Down select rows, Home and End jump, Enter plays and Shift+F10 opens the row menu. Keep focus distinct from selection.
+- Details grows the launch bar upward from its fixed bottom edge. The image fills the bar's height. The server name, copyable address and Play move up together, revealing settings and required mods beneath them. Show missing mods first, then any version differences. Respect reduced motion. Escape returns focus to Details.
+
+## Downloads and launch
+
+- The Mods column compares the server list with the local Workshop inventory. Check the selected server separately. Show a byte total only when every size is known. Use an upper bound for pending updates and estimate remaining time only while a known total is advancing.
+- Keep progress and cancellation available when a player browses another server or switches to Mods. Offer Download mods only in Details and the server context menu.
+- In Workshop mods, use Space to toggle the active row. Keep the selection summary and actions below the list. Warn about affected favourites before unsubscribing.
+- Open a separate dialog for passwords. Show launch progress, success and failures using the actual result. Keep the full diagnostic report available alongside its summary before sending.
+
+## Dialogs and accessibility
+
+Use the shared sizing rules in `src/ui/dialogs.css` and `src/ui/settings/settings.css`. Keep long content scrollable at larger interface scales. Restore keyboard focus to the opener when closing a dialog. Give keyboard and touch users access to controls that appear on hover. Respect reduced motion and avoid entry animations on virtualised rows.

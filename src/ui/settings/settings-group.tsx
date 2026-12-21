@@ -11,15 +11,15 @@ export function SectionHeading({ title, description }: { title: string; descript
   );
 }
 
-/** A titled card of setting rows. */
+/** Group related controls under a heading for screen readers. */
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h4 id={id} className="text-sm font-semibold">
+    <section aria-labelledby={id} className="signal-group">
+      <h4 id={id} className="sr-only">
         {title}
       </h4>
-      <div className="flex flex-col divide-y rounded-lg border bg-card">{children}</div>
+      <div className="flex flex-col">{children}</div>
     </section>
   );
 }
@@ -40,12 +40,12 @@ export function SettingRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 px-4 py-3.5">
+    <div className="signal-setting flex items-center justify-between gap-6 border-b">
       <div className="min-w-0">
-        <Label id={`${id}-label`} htmlFor={id} className="text-[13px]">
+        <Label id={`${id}-label`} htmlFor={id} className="font-medium">
           {label}
         </Label>
-        <p id={`${id}-description`} className="mt-0.5 text-xs text-muted-foreground">
+        <p id={`${id}-description`} className="text-muted-foreground">
           {description}
         </p>
       </div>

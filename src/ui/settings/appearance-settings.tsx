@@ -1,19 +1,13 @@
 import type { ReactNode } from "react";
-import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { desktopPlatform } from "../lib/desktop";
 import { useFlare } from "../lib/flare";
-import { ToggleGroup, ToggleGroupItem } from "../components/toggle-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/select";
 import { SettingRow, SettingsGroup } from "./settings-group";
 
 export type Theme = "light" | "dark" | "system";
 
 /** The interface sizes on offer, as a share of the normal size. */
 export const INTERFACE_SCALES = [0.9, 1, 1.1, 1.25, 1.5];
-
-const THEMES: { value: Theme; icon: LucideIcon }[] = [
-  { value: "light", icon: Sun },
-  { value: "dark", icon: Moon },
-  { value: "system", icon: Monitor },
-];
 
 /** Shows the window at a size (from `INTERFACE_SCALES`) by zooming its webview. Needs `core:webview:allow-set-webview-zoom`. */
 export async function setInterfaceScale(scale: number): Promise<void> {
@@ -45,57 +39,37 @@ export function AppearanceSettings({
   return (
     <SettingsGroup title={t("Appearance")}>
       {children}
-      <SettingRow id="theme" label={t("Theme")} description={t("Light or dark, or System to match this computer.")}>
-        <ToggleGroup
-          type="single"
-          aria-labelledby="theme-label"
-          aria-describedby="theme-description"
-          value={theme}
-          // Selecting the current theme again would clear it; a theme is always chosen.
-          onValueChange={(value) => value && onThemeChange(value as Theme)}
-          className="shrink-0"
-        >
-          {THEMES.map(({ value, icon: Icon }) => (
-            <ToggleGroupItem
-              key={value}
-              // The label clicks the chosen theme, which focuses it and leaves it chosen.
-              id={value === theme ? "theme" : undefined}
-              value={value}
-              className="gap-1.5"
-            >
-              <Icon className="size-3.5" aria-hidden />
-              {names[value]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </SettingRow>
       <SettingRow
-        id="ui-scale"
-        label={t("Interface size")}
-        description={t("Makes text and controls larger or smaller.")}
+        id="theme"
+        label={t("Theme")}
+        description={t("Follow {platform} or select a colour scheme.", { platform: desktopPlatform() })}
       >
-        {/* Every size on show, so the current one is clear and any other is one click away. */}
-        <ToggleGroup
-          type="single"
-          aria-labelledby="ui-scale-label"
-          aria-describedby="ui-scale-description"
-          value={String(scale)}
-          // Selecting the current size again would clear it; a size is always chosen.
-          onValueChange={(value) => value && onScaleChange(Number(value))}
-          className="shrink-0"
-        >
-          {INTERFACE_SCALES.map((option) => (
-            <ToggleGroupItem
-              key={option}
-              // The label clicks the chosen size, which focuses it and leaves it chosen.
-              id={option === scale ? "ui-scale" : undefined}
-              value={String(option)}
-              className="data"
-            >
-              {Math.round(option * 100)}%
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <Select value={theme} onValueChange={(value) => onThemeChange(value as Theme)}>
+          <SelectTrigger id="theme" aria-describedby="theme-description">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(names).map(([key, label]) => (
+              <SelectItem key={key} value={key}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingRow>
+      <SettingRow id="ui-scale" label={t("Interface size")} description={t("Scale text, controls and server rows.")}>
+        <Select value={String(scale)} onValueChange={(value) => onScaleChange(Number(value))}>
+          <SelectTrigger id="ui-scale" aria-describedby="ui-scale-description">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {INTERFACE_SCALES.map((option) => (
+              <SelectItem key={option} value={String(option)}>
+                {Math.round(option * 100)}%
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </SettingRow>
     </SettingsGroup>
   );

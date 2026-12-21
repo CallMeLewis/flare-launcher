@@ -11,25 +11,25 @@ export const LAUNCH_OPTIONS: { key: Toggle; flag: string; label: MessageDescript
       key: "skipIntro",
       flag: "-skipIntro",
       label: msg`Skip the intro`,
-      description: msg`Goes straight to loading instead of playing the intro.`,
+      description: msg`Go straight to loading.`,
     },
     {
       key: "noSplash",
       flag: "-nosplash",
       label: msg`Skip the splash screens`,
-      description: msg`Hides the logo screens shown while the game starts.`,
+      description: msg`Hide the starting logos.`,
     },
     {
       key: "noPause",
       flag: "-noPause",
       label: msg`Keep running in the background`,
-      description: msg`Stops the game from pausing when you switch to another window.`,
+      description: msg`Keep DayZ active when you switch windows.`,
     },
     {
       key: "windowed",
       flag: "-window",
       label: msg`Windowed mode`,
-      description: msg`Starts the game in a window instead of full screen.`,
+      description: msg`Start DayZ in a window.`,
     },
   ];
 

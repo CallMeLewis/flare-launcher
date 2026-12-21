@@ -1,7 +1,7 @@
 // The launcher's window frame: the title bar, sidebar, settings dialog and updates, with the basic components they and
 // the rest of the interface are built from in ./components.
 
-export { blockWebviewMenu } from "./lib/desktop";
+export { blockWebviewMenu, desktopPlatform } from "./lib/desktop";
 export { FlareProvider, fill, useFlare } from "./lib/flare";
 export type { FlareApp, FlareConfig, InstallNotice, Translate, Values } from "./lib/flare";
 export { MESSAGES } from "./lib/messages";

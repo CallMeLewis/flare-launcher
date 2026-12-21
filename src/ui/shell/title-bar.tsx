@@ -17,10 +17,14 @@ async function appWindow() {
  */
 export function TitleBar({
   mark,
+  children,
+  systemTitleBar,
   markClassName = "bg-primary/15 text-primary",
 }: {
   /** The app's mark, such as the flare from its icon, drawn in the current text colour at `size-3.5`. */
   mark: ReactNode;
+  children?: ReactNode;
+  systemTitleBar?: boolean;
   /** The tile behind the mark: the app's colour, faint, with the mark in it at full strength. */
   markClassName?: string;
 }) {
@@ -28,53 +32,45 @@ export function TitleBar({
   const maximised = useMaximised();
 
   return (
-    <header className="flex h-8 shrink-0 items-center border-b bg-card select-none">
+    <header className="signal-bar flex shrink-0 items-center bg-card select-none dark:bg-[#101211]">
       {/* Drags only start on the element marked as the drag region, so the brand inside lets clicks pass through. */}
-      <div data-tauri-drag-region className="flex h-full flex-1 items-center gap-2 pl-3">
-        <span
-          className={cn("pointer-events-none flex size-5 items-center justify-center rounded", markClassName)}
-          aria-hidden
-        >
+      <div data-tauri-drag-region className="signal-brand flex h-full shrink-0 items-center">
+        <span className={cn("pointer-events-none flex items-center justify-center rounded", markClassName)} aria-hidden>
           {mark}
         </span>
-        <span className="pointer-events-none text-xs font-medium">{app.name}</span>
+        <span className="pointer-events-none font-display whitespace-nowrap max-lg:hidden dark:text-[#f7f4e9]">
+          {app.name}
+        </span>
       </div>
 
-      <div className="flex h-full">
-        <CaptionButton label={t("Minimise")} onClick={() => void appWindow().then((w) => w?.minimize())}>
-          <path d="M0 5.5 H10" />
-        </CaptionButton>
-        <CaptionButton
-          label={maximised ? t("Restore down") : t("Maximise")}
-          onClick={() => void appWindow().then((w) => w?.toggleMaximize())}
-        >
-          {maximised ? (
-            <>
-              <rect x={0.5} y={2.5} width={7} height={7} rx={1} />
-              <path d="M2.5 2.5 V1.5 Q2.5 0.5 3.5 0.5 H8.5 Q9.5 0.5 9.5 1.5 V6.5 Q9.5 7.5 8.5 7.5 H7.5" />
-            </>
-          ) : (
-            <rect x={0.5} y={0.5} width={9} height={9} rx={1} />
-          )}
-        </CaptionButton>
-        <CaptionButton label={t("Close")} close onClick={() => void appWindow().then((w) => w?.close())}>
-          <path d="M0.5 0.5 L9.5 9.5 M9.5 0.5 L0.5 9.5" />
-        </CaptionButton>
-      </div>
+      {children}
+      {!systemTitleBar && (
+        <div className="signal-captions flex h-full items-center">
+          <CaptionButton
+            icon="minimise"
+            label={t("Minimise")}
+            onClick={() => void appWindow().then((w) => w?.minimize())}
+          />
+          <CaptionButton
+            icon="maximise"
+            label={maximised ? t("Restore down") : t("Maximise")}
+            onClick={() => void appWindow().then((w) => w?.toggleMaximize())}
+          />
+          <CaptionButton icon="close" label={t("Close")} onClick={() => void appWindow().then((w) => w?.close())} />
+        </div>
+      )}
     </header>
   );
 }
 
 function CaptionButton({
   label,
-  close,
+  icon,
   onClick,
-  children,
 }: {
   label: string;
-  close?: boolean;
+  icon: "minimise" | "maximise" | "close";
   onClick: () => void;
-  children: ReactNode;
 }) {
   return (
     <button
@@ -85,20 +81,11 @@ function CaptionButton({
       tabIndex={-1}
       onClick={onClick}
       className={cn(
-        "flex h-full w-[46px] items-center justify-center text-muted-foreground transition-colors duration-100",
-        close ? "hover:bg-caption-close hover:text-white" : "hover:bg-accent hover:text-foreground",
+        "flex h-full items-center justify-center transition-colors duration-100",
+        icon === "close" ? "hover:bg-caption-close hover:text-white" : "hover:bg-accent hover:text-foreground",
       )}
     >
-      <svg
-        viewBox="0 0 10 10"
-        className="size-2.5 overflow-visible"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1}
-        aria-hidden
-      >
-        {children}
-      </svg>
+      <span className={`signal-icon signal-${icon}`} aria-hidden />
     </button>
   );
 }

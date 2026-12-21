@@ -4,6 +4,7 @@ import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "./button";
+import { useDialogFocus } from "../lib/use-dialog-focus";
 import { useTranslate } from "../lib/flare";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -46,6 +47,7 @@ function DialogContent({
   overlayClassName?: string;
 }) {
   const t = useTranslate();
+  const focus = useDialogFocus(props);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay className={overlayClassName} />
@@ -56,6 +58,7 @@ function DialogContent({
           className,
         )}
         {...props}
+        {...focus}
       >
         {children}
         {showCloseButton && (
@@ -111,7 +114,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-none font-semibold", className)}
+      className={cn("font-display text-3xl leading-none font-bold", className)}
       {...props}
     />
   );

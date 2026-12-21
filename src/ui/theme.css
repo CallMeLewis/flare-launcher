@@ -14,73 +14,70 @@
   color-scheme: light;
   --radius: 0.5rem;
 
-  /* A navy scale, #0a1b2e to #f2f6fb. The dark theme's surfaces and text are its lower and upper stops, the light theme
-     its top three. Secondary text keeps 4.5:1 on every surface and field edges 3:1 on the background and the card. */
-  --background: #ffffff;
-  --foreground: #0a1b2e;
-  --card: #f2f6fb;
-  --card-foreground: #0a1b2e;
+  --background: #f5f4ef;
+  --foreground: #191b18;
+  --card: #fffef9;
+  --card-foreground: #191b18;
   --popover: #ffffff;
-  --popover-foreground: #0a1b2e;
-  --primary: #15803d;
+  --popover-foreground: #191b18;
+  --primary: #ad3517;
   --primary-foreground: #ffffff;
-  --secondary: #e1e8f0;
-  --secondary-foreground: #0a1b2e;
-  --muted: #e1e8f0;
-  --muted-foreground: #34506d;
-  --accent: #e1e8f0;
-  --accent-foreground: #0a1b2e;
+  --secondary: #e7e6de;
+  --secondary-foreground: #191b18;
+  --muted: #e7e6de;
+  --muted-foreground: #4e544e;
+  --accent: #e7e6de;
+  --accent-foreground: #191b18;
   --destructive: #c81e1e;
-  --border: #d3dde9;
+  --border: #d6d6cc;
   /* Field edges, dark enough to see (3:1). Fills such as switches use --control instead. */
-  --input: #7a8ca6;
-  --control: #c4d2e1;
-  --ring: #15803d;
+  --input: #777971;
+  --control: #ccccc4;
+  --ring: #ad3517;
 
   --success: #166534;
   --warning: #92400e;
   --danger: #c81e1e;
   /* Windows' own hover colour for the close button in the title bar. */
   --caption-close: #c42b1c;
-  --row-stripe: #f7f9fc;
-  --row-hover: #ecf1f7;
-  --row-selected: #dcf3e6;
-  --scrollbar: #c4d2e1;
-  --scrollbar-hover: #a1b2c4;
+  --row-stripe: #f1f0eb;
+  --row-hover: #e9e9e2;
+  --row-selected: #f9e1d4;
+  --scrollbar: #ccccc4;
+  --scrollbar-hover: #989990;
 }
 
 .dark {
   color-scheme: dark;
 
-  /* The surfaces sit half a stop below the scale's lower stops, so the dark theme stays as dark as it was. */
-  --background: #0a1b2e;
-  --foreground: #e1e8f0;
-  --card: #0e2238;
-  --card-foreground: #e1e8f0;
-  --popover: #112a46;
-  --popover-foreground: #e1e8f0;
-  --primary: #22c55e;
-  --primary-foreground: #04130a;
-  --secondary: #16334f;
-  --secondary-foreground: #e1e8f0;
-  --muted: #16334f;
-  --muted-foreground: #a1b2c4;
-  --accent: #16334f;
-  --accent-foreground: #e1e8f0;
+  --background: #151716;
+  --foreground: #f5f1e7;
+  --card: #202320;
+  --card-foreground: #f5f1e7;
+  --popover: #242724;
+  --popover-foreground: #f5f1e7;
+  --primary: #ff6941;
+  --primary-foreground: #101211;
+  --secondary: #313530;
+  --secondary-foreground: #f5f1e7;
+  --muted: #30342f;
+  --muted-foreground: #b7bbb3;
+  --accent: #333732;
+  --accent-foreground: #f5f1e7;
   --destructive: #dc2626;
-  --border: #162f49;
-  --input: #557392;
-  --control: #1b3b5a;
-  --ring: #22c55e;
+  --border: #363935;
+  --input: #7d8179;
+  --control: #494d47;
+  --ring: #ff956f;
 
-  --success: #4ade80;
-  --warning: #fbbf24;
-  --danger: #f87171;
-  --row-stripe: #0c1e32;
-  --row-hover: #132d4a;
-  --row-selected: #10302a;
-  --scrollbar: #1b3b5a;
-  --scrollbar-hover: #34506d;
+  --success: #aed3af;
+  --warning: #ffb38b;
+  --danger: #ff928a;
+  --row-stripe: #171a18;
+  --row-hover: #262b26;
+  --row-selected: #302621;
+  --scrollbar: #4c504a;
+  --scrollbar-hover: #75796f;
 }
 
 @theme inline {

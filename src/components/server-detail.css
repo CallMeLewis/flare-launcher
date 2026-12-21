@@ -1,0 +1,368 @@
+/* The image spans both rows. The summary travels with the top edge as the
+   second row grows from zero to the height of its content. */
+.signal-server {
+  --expand-time: 240ms;
+  --expand-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --detail-gap: min(1.1vw, calc(24 * var(--unit)));
+}
+.signal-deck {
+  --action-height: 40px;
+  grid-template-rows: var(--deck-height) auto;
+  --art-width: 15.3125vw;
+  --server-width: min(26vw, 480px);
+  transition: grid-template-columns var(--expand-time) var(--expand-ease);
+  grid-template-columns: var(--art-width) minmax(0, var(--server-width)) minmax(0, 1fr) auto;
+  padding-right: var(--gutter);
+  font-size: var(--number-size);
+}
+.signal-server[data-expanded="true"] .signal-deck {
+  --server-width: min(24.0625vw, 416px);
+}
+.signal-deck .signal-art {
+  background-position: 76% 28%;
+}
+.signal-deck::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  z-index: 1;
+  background: var(--border);
+}
+.dark .signal-deck::before {
+  background: #544740;
+}
+.signal-identity {
+  padding-inline: var(--detail-gap);
+  gap: min(0.4em, 7px);
+  line-height: 1.35;
+}
+.signal-deck-star .signal-icon {
+  transition: transform 150ms ease-out;
+}
+.signal-deck-star[aria-pressed="true"] .signal-icon {
+  transform: scale(1.08);
+}
+.signal-deck-star:active .signal-icon {
+  transform: scale(0.9);
+}
+/* On narrow windows only the star stays beside the title. */
+@media (min-width: 80rem) {
+  .signal-map-label {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    max-width: calc(var(--art-width) - 24px);
+    padding-right: 10px;
+    border-radius: 5px;
+    background: rgb(12 15 13 / 83%);
+    color: #f5f1e7;
+    font-size: clamp(12px, var(--number-size), 14px);
+    --favourite: #f4d39b;
+  }
+  .signal-deck-star {
+    color: inherit;
+    font-size: 14px;
+    margin-right: 2px;
+  }
+  .signal-deck-star:is(:hover, :focus-visible) {
+    color: var(--favourite);
+    background: rgb(255 255 255 / 12%);
+  }
+}
+.signal-identity h2 {
+  font-size: 16px;
+}
+.signal-stats {
+  font-size: 12px;
+}
+.signal-stats,
+.signal-clock {
+  gap: clamp(4px, 5% - 12px, 12px);
+}
+.signal-stats > button:first-child {
+  flex-shrink: 1;
+}
+/* Anchor the divider to the mod column, even when the artwork is hidden. */
+.signal-deck::after {
+  content: "";
+  position: absolute;
+  grid-column: -3 / -2;
+  grid-row: 1 / -1;
+  inset: calc(var(--deck-height) / 6) auto calc(var(--deck-height) / 6) 0;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.dark .signal-deck::after {
+  background: #484039;
+}
+.signal-deck:has([data-vanilla="true"])::after {
+  height: calc(var(--deck-height) * 2 / 3);
+}
+.signal-recap,
+.signal-deck > .signal-download {
+  height: 66.667%;
+  padding-left: var(--detail-gap);
+}
+.signal-recap {
+  padding-right: var(--tool-gap);
+  gap: 6px;
+}
+.signal-recap > p,
+.signal-deck .signal-download p:first-child {
+  line-height: 1.3;
+  font-size: 15px;
+}
+.signal-download-chips button {
+  gap: min(0.43vw, 11px);
+  height: 30px;
+  padding-inline: var(--tool-gap);
+}
+.signal-clock > [aria-hidden] {
+  margin-left: 0.4em;
+  max-width: min(11em, 198px);
+}
+.signal-actions {
+  gap: var(--tool-gap);
+}
+.signal-actions .signal-control,
+.signal-deck .signal-download .signal-control {
+  height: var(--action-height);
+  padding-inline: max(12px, 0.8vw);
+}
+@media (min-width: 1024px) {
+  .signal-actions .signal-control {
+    padding-inline: 1.5em;
+  }
+  .signal-actions .signal-control:last-child {
+    min-width: 120px;
+  }
+}
+.signal-deck .signal-download {
+  grid-column: span 2;
+  font-size: var(--label-size);
+}
+.signal-download [data-slot="progress"] {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  background-color: transparent;
+  height: 4px;
+  border-radius: 0;
+}
+.signal-deck .signal-download .signal-control {
+  min-width: min(9.93vw, 254px);
+  margin-left: 1.8vw;
+}
+.signal-deck .signal-download p + p {
+  margin-top: 10px;
+}
+@media (min-height: 1150px) {
+  .signal-deck .signal-download > div:not([data-slot="progress"]) {
+    padding-bottom: min(0.92vh, 13px);
+  }
+}
+
+.signal-extra {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--expand-time) var(--expand-ease);
+}
+.signal-server[data-expanded="true"] .signal-extra {
+  grid-template-rows: 1fr;
+}
+.signal-detail-grid {
+  --detail-row: 34px;
+  max-height: min(48vh, 520px);
+  padding-bottom: min(1.5vh, 1.25em);
+  grid-template-columns: minmax(0, var(--server-width)) minmax(0, 1fr);
+  transition: grid-template-columns var(--expand-time) var(--expand-ease);
+  grid-template-rows: minmax(0, 1fr);
+  font-size: var(--label-size);
+}
+.signal-toggle-arrow {
+  transition: transform var(--expand-time) var(--expand-ease);
+}
+[aria-expanded="true"] .signal-toggle-arrow {
+  transform: rotate(180deg);
+}
+.signal-recap {
+  transition: row-gap var(--expand-time) var(--expand-ease);
+}
+.signal-server[data-expanded="true"] .signal-recap {
+  row-gap: 0;
+}
+.signal-download-chips {
+  overflow: clip;
+  overflow-clip-margin: 3px;
+  max-height: 44px;
+  transition:
+    max-height var(--expand-time) var(--expand-ease),
+    opacity 140ms;
+}
+.signal-download-chips[inert] {
+  max-height: 0;
+  opacity: 0;
+}
+.signal-overview {
+  overflow-y: auto;
+  padding-inline: var(--detail-gap);
+}
+.signal-requirements {
+  padding-left: var(--detail-gap);
+}
+.signal-detail-grid[data-vanilla="true"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.signal-detail-grid[data-vanilla="true"] .signal-overview {
+  padding-right: 0;
+}
+.signal-detail-grid .font-display {
+  font-size: 24px;
+}
+.signal-overview-heading,
+.signal-required-heading {
+  min-height: var(--tool-height);
+  margin-bottom: 0.5em;
+}
+.signal-required-heading {
+  gap: 0.75em;
+}
+.signal-facts {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  column-gap: 1.5em;
+}
+[data-vanilla="true"] .signal-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22em), 1fr));
+  column-gap: 2em;
+}
+.signal-facts > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: min(var(--detail-row), max(26px, 5.8vh));
+  overflow-wrap: anywhere;
+}
+[data-vanilla="true"] .signal-facts > div {
+  grid-column: auto;
+  grid-template-columns: minmax(0, min(9em, 45%)) minmax(0, 1fr);
+  gap: 0.5em;
+}
+.signal-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  color: var(--muted-foreground);
+}
+.signal-facts svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+/* Keep the list level with the six server facts. Fill across first so missing
+   mods stay ahead of installed ones when the list scrolls. */
+.signal-mod-scroll {
+  max-height: calc(6 * var(--detail-row));
+}
+.signal-required {
+  --columns: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: var(--detail-row);
+  column-gap: min(1.875vw, 48px);
+  padding-right: 6px;
+}
+/* Fill the height of the six server facts before spreading short lists out. */
+@media (min-width: 1536px) {
+  .signal-required:not(:has(> :nth-child(13))) {
+    --columns: 2;
+  }
+}
+.signal-required:not(:has(> :nth-child(7))) {
+  --columns: 1;
+  max-width: 36em;
+}
+@media (max-width: 1535px) {
+  .signal-required {
+    --columns: 2;
+  }
+  .signal-download-chips {
+    gap: 6px;
+  }
+  .signal-download-chips button {
+    gap: 6px;
+  }
+}
+@media (max-width: 1279px) {
+  .signal-extra {
+    grid-column: 1 / -1;
+  }
+  .signal-overview {
+    padding-left: 0;
+  }
+  .signal-detail-grid {
+    grid-template-columns: minmax(0, 32vw) minmax(0, 1fr);
+  }
+  .signal-deck {
+    padding-left: var(--gutter);
+    grid-template-columns: minmax(0, 32vw) minmax(0, 1fr) auto;
+  }
+  .signal-identity {
+    padding-left: 0;
+  }
+}
+@media (max-width: 1023px) {
+  .signal-deck {
+    grid-template-columns: minmax(0, 38vw) minmax(0, 1fr) auto;
+  }
+  .signal-actions {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .signal-actions .signal-control {
+    width: 100%;
+    height: 36px;
+    max-width: 30vw;
+    white-space: normal;
+  }
+  .signal-required {
+    --columns: 1;
+  }
+  .signal-detail-grid {
+    grid-template-columns: minmax(0, 38vw) minmax(0, 1fr);
+  }
+  .signal-required-heading {
+    flex-wrap: wrap;
+  }
+  .signal-recap,
+  .signal-deck > .signal-download {
+    height: 84%;
+    padding-block: 0;
+  }
+  .signal-recap > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    flex-shrink: 0;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+.signal-background-download {
+  padding: var(--tool-gap) var(--gutter);
+  font-size: var(--label-size);
+}
+.signal-background-download .signal-download {
+  flex: 1;
+}
+.signal-background-download .signal-download p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

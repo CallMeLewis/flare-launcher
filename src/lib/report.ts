@@ -4,7 +4,7 @@ import type { ExternalToast } from "sonner";
 import type { Problem } from "./types";
 
 /** A failure the player asked to report: what they were doing, and what the failed command rejected with. */
-export type ReportRequest = { problem: Problem; error: unknown };
+export type ReportRequest = { problem: Problem | null; error: unknown };
 
 let request: ReportRequest | null = null;
 const listeners = new Set<() => void>();
@@ -15,7 +15,7 @@ function set(next: ReportRequest | null) {
 }
 
 /** Opens the report dialog for a failure. Kept outside React so a notification can open it from anywhere. */
-export const openReport = (problem: Problem, error: unknown = null) => set({ problem, error });
+export const openReport = (problem: Problem | null, error: unknown = null) => set({ problem, error });
 
 export const closeReport = () => set(null);
 

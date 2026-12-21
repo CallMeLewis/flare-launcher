@@ -1,0 +1,312 @@
+/* Keep overlay sizing consistent with the toolbar at every resolution. */
+:root {
+  --unit: 0.78px;
+  --panel-edge: var(--border);
+}
+.dark {
+  --panel-edge: #53564e;
+}
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"] {
+  background-color: rgb(6 8 6 / 72%);
+}
+/* The nested dialog restores the active settings tab when it closes. Keep
+   a single backdrop while the release notes or report are in front. */
+body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-preferences-overlay) {
+  opacity: 0;
+}
+.signal-dialog {
+  --dialog-width: 820;
+  --dialog-height: 0;
+  --panel-padding: calc(40 * var(--unit));
+  --panel-top: calc(30 * var(--unit));
+  --panel-bottom: var(--panel-padding);
+  --dialog-gap: calc(20 * var(--unit));
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: calc(100vw - 32px);
+  width: calc(var(--dialog-width) * var(--unit));
+  max-height: calc(100dvh - 32px);
+  min-height: min(calc(var(--dialog-height) * var(--unit)), calc(100dvh - 32px));
+  padding: calc(var(--panel-top) - 1px) calc(var(--panel-padding) - 1px) calc(var(--panel-bottom) - 1px);
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--panel-edge);
+  box-shadow: none;
+  background: var(--card);
+  font-size: var(--label-size);
+}
+.signal-dialog :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+  font-family: var(--font-display);
+  font-size: var(--title-size);
+  font-weight: 700;
+  line-height: 1.3;
+  padding-right: calc(56 * var(--unit));
+}
+.signal-dialog [data-slot="dialog-description"] {
+  font-size: calc(19 * var(--unit));
+  line-height: 1.4;
+}
+.signal-dialog > [data-slot="dialog-close"],
+.signal-close-button {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  top: calc(var(--panel-top) - 1px);
+  right: calc(38 * var(--unit) - 1px);
+  width: calc(40 * var(--unit));
+  height: calc(40 * var(--unit));
+  background: var(--control-fill);
+  border: 1px solid var(--control-edge);
+  border-radius: 6px;
+  opacity: 1;
+}
+.signal-dialog > [data-slot="dialog-close"]:hover,
+.signal-close-button:hover {
+  background-color: var(--accent);
+}
+.signal-dialog > [data-slot="dialog-close"] svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+.signal-dialog :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
+  margin-top: auto;
+  gap: var(--tool-gap);
+  padding-top: var(--dialog-gap);
+  align-items: center;
+}
+.signal-dialog [data-slot="dialog-footer"] .signal-control {
+  min-width: calc(176 * var(--unit));
+}
+.signal-dialog [data-slot="dialog-footer"] .signal-control[data-variant="default"] {
+  min-width: calc(226 * var(--unit));
+}
+.signal-dialog [data-slot="switch"] {
+  width: calc(52 * var(--unit));
+  height: calc(28 * var(--unit));
+  border: none;
+  padding: calc(3 * var(--unit));
+}
+.signal-dialog [data-slot="switch-thumb"] {
+  width: calc(22 * var(--unit));
+  height: calc(22 * var(--unit));
+}
+.dark .signal-dialog [data-slot="switch"][data-state="unchecked"] {
+  background-color: #555a54;
+}
+.signal-dialog [data-slot="switch-thumb"][data-state="checked"] {
+  translate: calc(24 * var(--unit)) 0;
+}
+.signal-filters {
+  --dialog-width: 824;
+  --dialog-height: 834;
+  --panel-bottom: calc(42 * var(--unit));
+  inset: min(96px, max(16px, calc(100dvh - var(--dialog-height) * var(--unit) - 16px))) var(--gutter) auto auto;
+  translate: none;
+  max-width: calc(100vw - 2 * var(--gutter));
+}
+.signal-filter-fields {
+  margin-top: calc(30 * var(--unit));
+  column-gap: calc(26 * var(--unit));
+  row-gap: calc(28 * var(--unit));
+}
+.signal-filter-fields > div {
+  gap: calc(8 * var(--unit));
+}
+.signal-filter-fields > div > span,
+.signal-join label {
+  font-size: var(--number-size);
+  font-weight: 400;
+  line-height: calc(24 * var(--unit));
+}
+.signal-filter-fields .signal-field {
+  font-size: var(--label-size);
+  color: var(--muted-foreground);
+}
+.signal-filter-fields .signal-field svg {
+  color: var(--foreground);
+  opacity: 1;
+}
+.signal-checks {
+  margin-top: calc(40 * var(--unit));
+  row-gap: calc(20 * var(--unit));
+  column-gap: calc(26 * var(--unit));
+}
+.signal-filters [data-slot="dialog-footer"] .signal-control[data-variant="default"] {
+  min-width: calc(238 * var(--unit));
+}
+.signal-join {
+  --dialog-width: 740;
+  --dialog-height: 376;
+  --panel-bottom: calc(38 * var(--unit));
+}
+.signal-join [data-slot="dialog-header"] {
+  gap: calc(23 * var(--unit));
+  margin-bottom: calc(32 * var(--unit));
+}
+.signal-join label {
+  margin-bottom: calc(4 * var(--unit));
+}
+.signal-join [data-slot="dialog-footer"] .signal-control:first-child {
+  min-width: calc(166 * var(--unit));
+}
+.signal-password {
+  --dialog-height: 476;
+  --panel-bottom: calc(50 * var(--unit));
+}
+.signal-password [data-slot="dialog-description"] {
+  margin-block: calc(32 * var(--unit)) calc(41 * var(--unit));
+}
+.signal-password input {
+  padding-right: 44px;
+}
+.signal-password label {
+  margin-top: var(--panel-padding);
+}
+@media (max-height: 650px) {
+  .signal-filter-fields,
+  .signal-checks {
+    margin-top: 14px;
+    row-gap: 12px;
+  }
+  .signal-dialog {
+    --panel-top: 20px;
+    --panel-bottom: 20px;
+  }
+}
+
+.signal-start {
+  --dialog-height: 598;
+  --panel-bottom: calc(38 * var(--unit));
+}
+.signal-start .signal-art {
+  margin-top: var(--dialog-gap);
+  height: calc(196 * var(--unit));
+  flex-shrink: 0;
+}
+.signal-start-name {
+  margin-top: calc(26 * var(--unit));
+  font-size: calc(23 * var(--unit));
+  line-height: 1.35;
+}
+.signal-start-status {
+  margin-top: calc(32 * var(--unit));
+  font-size: calc(19 * var(--unit));
+  line-height: 1.4;
+}
+.signal-start-status p + p {
+  margin-top: var(--dialog-gap);
+}
+.signal-start [data-slot="dialog-footer"] p {
+  font-size: var(--number-size);
+}
+.signal-start[data-stage="running"] {
+  --dialog-height: 552;
+  --panel-bottom: calc(44 * var(--unit));
+}
+.signal-start[data-stage="running"] .signal-art {
+  height: calc(204 * var(--unit));
+  margin-top: calc(22 * var(--unit));
+}
+.signal-start[data-stage="running"] .signal-start-name {
+  margin-top: calc(32 * var(--unit));
+}
+.signal-start[data-stage="running"] .signal-start-status {
+  margin-top: calc(17 * var(--unit));
+}
+.signal-start[data-stage="running"] [data-slot="dialog-footer"] .signal-control[data-variant="default"] {
+  min-width: calc(184 * var(--unit));
+}
+.signal-start[data-stage="failed"] {
+  --dialog-height: 408;
+  --dialog-width: 780;
+  --panel-bottom: calc(44 * var(--unit));
+}
+.signal-start[data-stage="failed"] [data-slot="dialog-description"] {
+  color: var(--foreground);
+  font-size: calc(20 * var(--unit));
+  margin-top: calc(32 * var(--unit));
+}
+.signal-start[data-stage="failed"] p + p {
+  margin-top: var(--dialog-gap);
+}
+.signal-start[data-stage="failed"] [data-slot="dialog-footer"] .signal-control[data-variant="default"] {
+  min-width: calc(254 * var(--unit));
+}
+
+.signal-release {
+  --dialog-width: 900;
+  --dialog-height: 666;
+  --panel-bottom: calc(48 * var(--unit));
+}
+.signal-release [data-slot="dialog-header"] {
+  gap: var(--panel-top);
+}
+.signal-release [data-slot="dialog-description"] {
+  font-size: var(--label-size);
+}
+.signal-release [data-slot="dialog-footer"] .signal-control[data-variant="default"] {
+  min-width: calc(184 * var(--unit));
+}
+.signal-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: calc(52 * var(--unit));
+  margin-top: calc(52 * var(--unit));
+}
+.signal-highlights h3 {
+  font-size: calc(22 * var(--unit));
+  line-height: 1.3;
+}
+.signal-highlights p {
+  font-size: calc(19 * var(--unit));
+  margin-top: calc(12 * var(--unit));
+  line-height: 1.4;
+}
+.signal-report {
+  --dialog-width: 940;
+  --dialog-height: 772;
+  --panel-bottom: calc(44 * var(--unit));
+}
+.signal-report form > .signal-field {
+  margin-top: var(--dialog-gap);
+  flex-shrink: 0;
+}
+.signal-report-note {
+  margin-block: calc(38 * var(--unit)) calc(49 * var(--unit));
+}
+.signal-report .signal-field + .signal-report-note {
+  margin-block: var(--dialog-gap);
+}
+.signal-report label,
+#report-details-label {
+  font-size: calc(20 * var(--unit));
+  line-height: 1.35;
+}
+.signal-report textarea {
+  height: calc(144 * var(--unit));
+  font: inherit;
+  margin-block: var(--dialog-gap) calc(16 * var(--unit));
+  padding: 1em;
+  border-color: transparent;
+  background: var(--background);
+}
+#report-note-hint {
+  font-size: var(--number-size);
+}
+.signal-report pre {
+  height: calc(164 * var(--unit));
+  padding: 1.3em;
+  font-size: var(--number-size);
+  line-height: 1.3;
+  margin-top: calc(10 * var(--unit));
+  background: var(--background);
+}
+.dark .signal-report pre {
+  background: #101211;
+}
+.signal-report [data-slot="dialog-footer"] .signal-control:first-child {
+  min-width: calc(164 * var(--unit));
+}

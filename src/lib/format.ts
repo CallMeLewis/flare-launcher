@@ -18,16 +18,17 @@ export function joinLink(server: Pick<ServerRow, "ip" | "gamePort">): string {
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 
 /** Formats a byte count the way Steam does, e.g. `1.4 GB`, with the interface language's decimal mark. */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, style: "standard" | "compact" | "total" = "standard"): string {
   let value = bytes;
   let unit = 0;
   while (value >= 1024 && unit < UNITS.length - 1) {
     value /= 1024;
     unit += 1;
   }
-  const decimals = unit < 2 ? 0 : 1;
+  // Keep the total more precise than the individual mod chips.
+  const decimals = unit < 2 ? 0 : style === "total" && unit >= 3 ? 2 : 1;
   const number = i18n.number(value, {
-    minimumFractionDigits: decimals,
+    minimumFractionDigits: style === "standard" ? decimals : 0,
     maximumFractionDigits: decimals,
     useGrouping: false,
   });
@@ -75,7 +76,19 @@ export function downloadBytes(
   return total > 0 ? { downloaded, total } : null;
 }
 
-/** A wait in whole minutes, as `40 min` or `1 h 20 min`. */
+/** Only estimate throughput between two real byte counts in a single download. */
+export function downloadRate(previous: number, current: number, elapsedMs: number): number | null {
+  if (elapsedMs <= 0 || current <= previous) return null;
+  return ((current - previous) * 1000) / elapsedMs;
+}
+
+export function remainingTime(bytes: number, rate: number): string {
+  const seconds = Math.ceil(bytes / rate);
+  if (seconds < 60) return t`About ${seconds} sec left`;
+  const duration = formatMinutes(Math.ceil(seconds / 60));
+  return t`About ${duration} left`;
+}
+
 /** How long ago a time was, such as "3 hours ago", in the interface language. `seconds` is since 1970. */
 export function formatAgo(seconds: number, now = Date.now()): string {
   const elapsed = Math.max(0, now / 1000 - seconds);
@@ -85,6 +98,18 @@ export function formatAgo(seconds: number, now = Date.now()): string {
   return format.format(-Math.round(elapsed / 86400), "day");
 }
 
+/** Calendar days avoid jumping between "yesterday" and "today" at a daylight saving change. */
+export function formatWorkshopDate(seconds: number, locale: string, now = new Date()): string {
+  const date = new Date(seconds * 1000);
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.max(0, (day(now) - day(date)) / 86_400_000);
+  if (days >= 28) return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const label = days < 7 ? relative.format(-days, "day") : relative.format(-Math.floor(days / 7), "week");
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+}
+
+/** A wait in whole minutes, as `40 min` or `1 h 20 min`. */
 export function formatMinutes(minutes: number): string {
   if (minutes < 1) return t`under 1 min`;
   const hours = Math.floor(minutes / 60);

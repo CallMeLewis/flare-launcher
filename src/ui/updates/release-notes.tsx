@@ -29,31 +29,58 @@ export function ReleaseNotesLink({
   items,
   description,
   label,
+  installed = false,
 }: {
   version: string;
   items: string[];
   description?: string;
   label?: string;
+  installed?: boolean;
 }) {
-  const { t } = useFlare();
+  const { app, t, locale } = useFlare();
+  const releaseDate =
+    installed && app.releaseDate
+      ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(app.releaseDate))
+      : null;
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="link" className="h-auto p-0 text-xs font-normal">
+        <Button
+          variant={installed ? "outline" : "link"}
+          className={installed ? "signal-control" : "h-auto p-0 text-xs font-normal"}
+        >
           {label ?? t("What's new")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="signal-dialog signal-release">
         <DialogHeader>
-          <DialogTitle>{t("What's new in version {version}", { version })}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          <DialogTitle>
+            {installed ? t("What’s new in Flare") : t("What's new in version {version}", { version })}
+          </DialogTitle>
+          {installed ? (
+            <DialogDescription className="data">
+              {version}
+              {releaseDate && <> &nbsp;·&nbsp; {releaseDate}</>}
+            </DialogDescription>
+          ) : (
+            <DialogDescription>{description}</DialogDescription>
+          )}
         </DialogHeader>
-        <div className="max-h-[60vh] overflow-y-auto pr-1">
-          <ReleaseNotesList items={items} className="space-y-2 text-sm leading-relaxed" />
-        </div>
+        {installed && app.highlights ? (
+          <ul className="signal-highlights">
+            {app.highlights.map(({ title, detail }, index) => (
+              <li key={title} title={items[index]}>
+                <h3 className="font-semibold">{title}</h3>
+                <p className="text-muted-foreground">{detail}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ReleaseNotesList items={items} className="my-6 space-y-5 leading-relaxed" />
+        )}
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="secondary">{t("Close")}</Button>
+            <Button className="signal-control">{t("Done")}</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

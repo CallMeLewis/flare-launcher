@@ -8,6 +8,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={dark ? "dark" : "light"}
       className="toaster group"
+      offset={{ bottom: "var(--toast-offset, 24px)" }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

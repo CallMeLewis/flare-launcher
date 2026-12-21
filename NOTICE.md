@@ -10,13 +10,19 @@ from Valve Corporation, copied from the [`steamworks-sys`](https://crates.io/cra
 covered by the GPL. They are included so the launcher can download Workshop mods through the Steam client, and are
 distributed under Valve's Steamworks SDK terms. Steam and Steamworks are trademarks of Valve Corporation.
 
+## DayZ screenshot
+
+The [DayZ screenshot](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/221100/ss_0487147f80e9350d9c655deb7f3d25b3876a1958.1920x1080.jpg)
+in `src/assets/dayz-hills.jpg` is from [DayZ on Steam](https://store.steampowered.com/app/221100/DayZ/).
+The image belongs to Bohemia Interactive and is outside the licence for Flare's code.
+
 ## Fonts
 
-The launcher uses Fira Sans and Fira Code, under the SIL Open Font License 1.1. Their licence texts are in
-`licenses/OFL-fira-sans.txt` and `licenses/OFL-fira-code.txt`.
+The launcher bundles these fonts under the SIL Open Font License 1.1.
 
-- Fira Sans: Copyright 2012-2018 The Mozilla Foundation and Telefonica S.A.
-- Fira Code: Copyright 2014-2020 The Fira Code Project Authors.
+- [Barlow Condensed](licenses/OFL-barlow-condensed.txt) © 2017 The Barlow Project Authors
+- [IBM Plex Sans](licenses/OFL-ibm-plex-sans.txt) © 2019 IBM Corp.
+- [JetBrains Mono](licenses/OFL-jetbrains-mono.txt) © 2020 The JetBrains Mono Project Authors
 
 ## Libraries
 

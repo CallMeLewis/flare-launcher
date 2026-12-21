@@ -1,6 +1,7 @@
 // Development only: stands in for the Rust backend when the UI runs in a
 // browser. Mirrors `src-tauri/src/servers.rs`.
 
+import { needsDownload } from "./mods";
 import type {
   BackendText,
   Install,
@@ -212,9 +213,10 @@ export const PREVIEW_INSTALL: Install = {
   gameVersion: null,
 };
 
-/** Most of a server's mods are installed; about one in six is still to download. */
+/** Preview the same Workshop inventory in the list, launch deck and mod library. */
 export async function installedMods(ids: number[]): Promise<ModCheck> {
-  const missing = ids.filter((id) => hash(String(id)) < 0.17);
+  const ready = new Set(subscribed.filter((mod) => !needsDownload(mod)).map((mod) => mod.id));
+  const missing = ids.filter((id) => !ready.has(id));
   return {
     installed: ids.filter((id) => !missing.includes(id)),
     outdated: [],

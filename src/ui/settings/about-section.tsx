@@ -31,27 +31,21 @@ export function AboutSection({
   children?: ReactNode;
   credits?: ReactNode;
 }) {
-  const { app, t } = useFlare();
+  const { t } = useFlare();
   return (
     <>
-      <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
-        <img src={icon} alt="" className="size-14 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold">{app.name}</p>
-          <p className="text-[13px] text-muted-foreground">{tagline}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t("Made by {author}", { author })}</p>
-        </div>
-        <Button variant="outline" size="sm" className="shrink-0" onClick={onOpenProject}>
+      <UpdatesSettings icon={icon} tagline={tagline} onReport={onReport}>
+        {children}
+      </UpdatesSettings>
+      <div className="signal-credits flex flex-wrap items-center justify-between gap-x-3 text-muted-foreground">
+        <p className="text-sm">{t("Made by {author}", { author })}</p>
+        <Button variant="link" size="sm" className="shrink-0 px-0" onClick={onOpenProject}>
           <ExternalLink aria-hidden />
           {t("View on GitHub")}
         </Button>
       </div>
 
-      <UpdatesSettings onReport={onReport} />
-
-      {children}
-
-      {credits && <div className="flex flex-col gap-1 text-xs text-muted-foreground">{credits}</div>}
+      {credits && <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{credits}</div>}
     </>
   );
 }

@@ -1,0 +1,243 @@
+/* Settings and the initial setup share the same rows and control sizes. */
+.signal-preferences {
+  --dialog-width: 1472;
+  --row-height: clamp(56px, 10vh, 78px);
+  height: min(calc(954 * var(--unit)), calc(100dvh - 32px));
+  padding: 0;
+  overflow: hidden;
+}
+.signal-preferences > [data-slot="dialog-title"] {
+  flex-shrink: 0;
+  height: calc(104 * var(--unit) - 1px);
+  padding-top: calc(var(--panel-top) - 1px);
+  padding-left: calc(var(--panel-padding) - 1px);
+  border-bottom: 1px solid var(--border);
+}
+.signal-preferences-nav {
+  width: min(23.1%, calc(340 * var(--unit)));
+  overflow: auto;
+}
+.signal-preferences-nav [data-slot="tabs-list"] {
+  flex-shrink: 0;
+  gap: calc(10 * var(--unit));
+  padding: calc(20 * var(--unit)) calc(24 * var(--unit));
+}
+.signal-preferences-nav [data-slot="tabs-trigger"] {
+  height: calc(56 * var(--unit));
+  padding-inline: calc(24 * var(--unit));
+  font-size: calc(20 * var(--unit));
+  justify-content: flex-start;
+  border-radius: 6px;
+}
+.signal-preferences-nav [data-state="active"] {
+  background-color: var(--card);
+}
+.dark .signal-preferences-nav [data-state="active"] {
+  background-color: #33352f;
+}
+.signal-preferences-nav p {
+  padding: var(--dialog-gap) calc(48 * var(--unit)) calc(36 * var(--unit));
+  font-size: var(--number-size);
+}
+.signal-pane {
+  padding: calc(28 * var(--unit)) calc(59 * var(--unit)) var(--panel-padding) calc(56 * var(--unit));
+}
+.signal-pane h3 {
+  font-size: calc(36 * var(--unit));
+  line-height: 1.3;
+  margin-bottom: calc(4 * var(--unit));
+}
+.signal-group {
+  flex-shrink: 0;
+}
+.signal-setting {
+  min-height: var(--row-height);
+  padding-block: calc(14 * var(--unit)) calc(10 * var(--unit));
+  line-height: 1.35;
+}
+.signal-setting > div:first-child {
+  flex: 1;
+}
+.signal-setting [data-slot="label"],
+.signal-params [data-slot="label"] {
+  font-size: calc(20 * var(--unit));
+  line-height: 1.3;
+}
+.signal-setting p,
+.signal-params p,
+.signal-arguments,
+.signal-folder-count {
+  font-size: calc(16 * var(--unit));
+  line-height: 1.4;
+  margin-top: calc(8 * var(--unit));
+}
+.signal-setting code {
+  font: inherit;
+  margin-left: 0.5em;
+}
+.signal-setting > :is([data-slot="input"], [data-slot="select-trigger"]) {
+  width: min(43%, calc(300 * var(--unit)));
+  height: var(--tool-height);
+  padding-inline: calc(16 * var(--unit));
+  font-size: var(--label-size);
+  font-weight: 400;
+  background: var(--field-fill);
+  border: 1px solid var(--field-edge);
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.signal-setting > :is([data-slot="input"], [data-slot="select-trigger"]):focus {
+  color: var(--foreground);
+}
+.signal-preferences .signal-setting > :is([data-slot="button"], .signal-control),
+.signal-about-action {
+  width: min(43%, calc(300 * var(--unit)));
+}
+.signal-setting > [data-slot="button"] {
+  height: var(--tool-height);
+  font-size: var(--label-size);
+}
+.signal-setting > [data-slot="button"]:not([data-variant="default"]) {
+  background-color: var(--control-fill);
+  border: 1px solid var(--control-edge);
+}
+.signal-setting > [data-slot="button"]:not([data-variant="default"]):hover {
+  background-color: var(--accent);
+}
+.signal-setting .signal-path {
+  display: block;
+  border: none;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+  height: auto;
+  font-size: inherit;
+  text-overflow: ellipsis;
+}
+.signal-path:is(:hover, :focus) {
+  color: var(--foreground);
+  background: var(--field-fill);
+}
+.signal-params {
+  margin-top: 18px;
+  gap: 10px;
+}
+.signal-params .signal-arguments {
+  margin-top: 0;
+}
+.signal-arguments summary::-webkit-details-marker {
+  display: none;
+}
+.signal-command {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--field-fill);
+  overflow-wrap: anywhere;
+}
+.signal-command code {
+  white-space: pre-wrap;
+}
+.signal-setup {
+  --dialog-width: 1020;
+  --dialog-height: 982;
+  --row-height: calc(92 * var(--unit));
+  --panel-bottom: calc(38 * var(--unit));
+}
+.signal-setup .signal-art {
+  height: min(22vh, calc(228 * var(--unit)));
+  flex-shrink: 0;
+  margin-block: calc(26 * var(--unit)) calc(24 * var(--unit));
+}
+.signal-setup .signal-detected {
+  margin-bottom: calc(27 * var(--unit));
+}
+.signal-setting [data-slot="select-trigger"] > svg {
+  color: var(--foreground);
+  opacity: 1;
+  margin-right: calc(4 * var(--unit));
+}
+.signal-setting [data-slot="select-trigger"] {
+  gap: 8px;
+}
+.signal-setup [data-slot="dialog-footer"] .signal-control[data-variant="default"] {
+  min-width: calc(266 * var(--unit));
+}
+@media (max-width: 1023px) {
+  .signal-preferences-nav [data-slot="tabs-list"] {
+    padding: 10px;
+  }
+  .signal-preferences-nav [data-slot="tabs-trigger"],
+  .signal-preferences-nav p {
+    padding-inline: 10px;
+  }
+  .signal-preferences .signal-pane {
+    padding: 16px 24px;
+  }
+  .signal-setting {
+    gap: 12px;
+  }
+  .signal-setting > :is([data-slot="button"], .signal-control) {
+    white-space: normal;
+    min-height: var(--tool-height);
+    height: auto;
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 750px) {
+  .signal-preferences {
+    --panel-top: 13px;
+  }
+  .signal-preferences > [data-slot="dialog-title"] {
+    height: 60px;
+  }
+  .signal-preferences .signal-pane {
+    padding-block: 10px;
+  }
+  .signal-preferences .signal-setting {
+    padding-block: 6px;
+  }
+  .signal-preferences .signal-setting p {
+    margin-top: 4px;
+  }
+  .signal-preferences-nav p {
+    padding: 12px;
+  }
+}
+
+.signal-about-header {
+  padding-block: 16px 20px;
+}
+.signal-about-header .signal-control {
+  width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: var(--tool-height);
+}
+.signal-credits {
+  margin-top: 16px;
+}
+@media (max-width: 900px) {
+  .signal-about-header {
+    flex-wrap: wrap;
+  }
+  .signal-about-action {
+    width: 100%;
+  }
+}
+@media (max-height: 650px) {
+  .signal-preferences {
+    --row-height: 56px;
+  }
+  .signal-params {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .signal-about-header {
+    padding-block: 8px;
+    row-gap: 8px;
+  }
+}

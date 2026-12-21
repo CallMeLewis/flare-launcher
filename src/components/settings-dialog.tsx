@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   AboutSection,
   AppearanceSettings,
@@ -6,18 +6,7 @@ import {
   SettingsDialog as FlareSettingsDialog,
   SettingsGroup,
 } from "@/ui";
-import {
-  CircleAlert,
-  CircleCheck,
-  FolderOpen,
-  Info,
-  Monitor,
-  Moon,
-  Gamepad2,
-  SlidersHorizontal,
-  Sun,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, CircleAlert, FolderOpen, Info, Gamepad2, SlidersHorizontal } from "lucide-react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -33,14 +22,14 @@ import { LOCALES } from "@/lib/i18n";
 import { LAUNCH_OPTIONS, launchArgs } from "@/lib/launch-options";
 import { openReport } from "@/lib/report";
 import type { AppMenu, Install, Language, Settings, Theme } from "@/lib/types";
-import appIcon from "../../src-tauri/icons/128x128@2x.png";
+import appIcon from "@/assets/flare.svg";
 
 /** Shown in Settings > About. A name, so it's left out of translation. */
 const AUTHOR = "CallMeLewis";
-export const THEMES: { value: Theme; label: MessageDescriptor; icon: LucideIcon }[] = [
-  { value: "light", label: msg`Light`, icon: Sun },
-  { value: "dark", label: msg`Dark`, icon: Moon },
-  { value: "system", label: msg`System`, icon: Monitor },
+export const THEMES: { value: Theme; label: MessageDescriptor }[] = [
+  { value: "light", label: msg`Light` },
+  { value: "dark", label: msg`Dark` },
+  { value: "system", label: msg`System` },
 ];
 
 type Props = {
@@ -52,10 +41,21 @@ type Props = {
   install: Install | null | undefined;
   /** Closes Settings and opens first-time setup again. */
   onRunSetup: () => void;
+  section: string;
+  onSectionChange: (section: string) => void;
 };
 
 /** Settings, in the dialog every Flare app shares. Its sections are sorted by one question: does it change DayZ, or the launcher? */
-export function SettingsDialog({ open, onOpenChange, settings, onChange, install, onRunSetup }: Props) {
+export function SettingsDialog({
+  open,
+  onOpenChange,
+  settings,
+  onChange,
+  install,
+  onRunSetup,
+  section,
+  onSectionChange,
+}: Props) {
   const { t, i18n } = useLingui();
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
 
@@ -63,6 +63,8 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
     <FlareSettingsDialog
       open={open}
       onOpenChange={onOpenChange}
+      section={section}
+      onSectionChange={onSectionChange}
       sections={[
         {
           id: "game",
@@ -75,7 +77,7 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
                 <SettingRow
                   id="profile-name"
                   label={t`Character name`}
-                  description={t`The name other players see. Leave it empty to keep the one set in DayZ.`}
+                  description={t`What other players see in DayZ.`}
                 >
                   <Input
                     id="profile-name"
@@ -111,35 +113,39 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
                   </SettingRow>
                 ))}
               </SettingsGroup>
-              <Field
-                id="extra-args"
-                label={t`Extra parameters`}
-                hint={t`Any other DayZ startup parameters, separated by spaces.`}
-              >
+              <div className="signal-params flex flex-col">
+                <Label htmlFor="extra-args">
+                  <Trans>Extra parameters</Trans>
+                </Label>
                 <Input
                   id="extra-args"
-                  placeholder="-cpuCount=8"
+                  placeholder={t`Additional DayZ launch arguments`}
                   autoComplete="off"
                   spellCheck={false}
                   value={settings.extraArgs}
                   onChange={(event) => set({ extraArgs: event.target.value })}
-                  className="data text-xs"
+                  className="signal-field"
+                  aria-describedby="extra-args-hint"
                 />
-              </Field>
-              <div className="flex flex-col gap-1.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  <Trans>Added to the command line</Trans>
-                </p>
-                <code className="data selectable rounded-md border border-dashed bg-muted/40 px-3 py-2 text-xs break-all text-foreground/85">
-                  {launchArgs(settings) || (
-                    <span className="text-muted-foreground">
-                      <Trans>Nothing extra</Trans>
+                <details className="signal-arguments group text-muted-foreground">
+                  <summary
+                    className="flex w-fit cursor-pointer items-center gap-2 rounded-sm hover:text-foreground focus-visible:outline-2"
+                    title={t`Added to the command line`}
+                  >
+                    <span id="extra-args-hint">
+                      <Trans>Flare adds your character name, the server address and its mods automatically.</Trans>
                     </span>
-                  )}
-                </code>
-                <p className="text-xs text-muted-foreground">
-                  <Trans>The server address, its mods and your character name are added automatically.</Trans>
-                </p>
+                    <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="signal-command">
+                    <span>
+                      <Trans>Added to the command line</Trans>
+                    </span>
+                    <code className="data selectable text-foreground">
+                      {launchArgs(settings) || <Trans>Nothing extra</Trans>}
+                    </code>
+                  </div>
+                </details>
               </div>
             </>
           ),
@@ -157,7 +163,7 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
                 scale={settings.uiScale}
                 onScaleChange={(uiScale) => set({ uiScale })}
               >
-                <SettingRow id="language" label={t`Language`} description={t`The language the launcher is shown in.`}>
+                <SettingRow id="language" label={t`Language`} description={t`Use your preferred language in Flare.`}>
                   <Select value={settings.language} onValueChange={(value) => set({ language: value as Language })}>
                     <SelectTrigger id="language" aria-describedby="language-description" className="w-60 shrink-0">
                       <SelectValue />
@@ -179,7 +185,7 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
                 <SettingRow
                   id="after-launch"
                   label={t`When DayZ starts`}
-                  description={t`What the launcher does once the game is running.`}
+                  description={t`Choose how Flare behaves when you start the game.`}
                 >
                   <Select
                     value={settings.afterLaunch}
@@ -211,7 +217,7 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
                   description={
                     settings.afterLaunch === "close"
                       ? t`Lets your Discord friends see you're using Flare Launcher. It closes when DayZ starts, so they won't see when you're in game.`
-                      : t`Lets your Discord friends see you're using Flare Launcher and when you're in game. Never which server you're on.`
+                      : t`Show when you’re using Flare Launcher.`
                   }
                 >
                   <Switch
@@ -227,10 +233,11 @@ export function SettingsDialog({ open, onOpenChange, settings, onChange, install
                 <SettingRow
                   id="run-setup"
                   label={t`First-time setup`}
-                  description={t`Go through the choices offered when the launcher was first opened.`}
+                  description={t`Review the choices from your first launch.`}
                 >
                   <Button
                     id="run-setup"
+                    aria-label={t`Run setup again`}
                     variant="outline"
                     size="sm"
                     aria-describedby="run-setup-description"
@@ -304,42 +311,42 @@ function FoldersSection({
 
       {install && (
         <>
-          <Field id="workshop-dir" label={t`Workshop mods`}>
-            <code id="workshop-dir" className="data selectable text-xs break-all text-muted-foreground">
-              {install.workshopDir}
-            </code>
-            {modCount !== null && (
-              <p className="text-xs text-muted-foreground">
-                {/* Plain outer spans: Lingui only keeps a plural form's words translatable inside an element. */}
-                <Trans>
-                  <Plural
-                    value={modCount}
-                    one={
-                      <span>
-                        <span className="data text-foreground">#</span> mod
-                      </span>
-                    }
-                    other={
-                      <span>
-                        <span className="data text-foreground">#</span> mods
-                      </span>
-                    }
-                  />{" "}
-                  downloaded. Steam keeps the ones you're subscribed to up to date.
-                </Trans>
-              </p>
-            )}
-          </Field>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" onClick={() => reveal("game")}>
-              <FolderOpen aria-hidden />
+          <SettingRow
+            id="reveal-dayz"
+            label={t`Game files`}
+            description={settings.dayzDir ? t`Using this folder.` : t`DayZ detected through Steam.`}
+          >
+            <Button
+              aria-label={t`Open DayZ folder`}
+              id="reveal-dayz"
+              variant="outline"
+              aria-describedby="reveal-dayz-description"
+              onClick={() => reveal("game")}
+            >
               <Trans>Open DayZ folder</Trans>
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => reveal("workshop")}>
-              <FolderOpen aria-hidden />
+          </SettingRow>
+          <SettingRow
+            id="workshop-dir"
+            label={t`Workshop mods`}
+            description={<span className="selectable break-all">{install.workshopDir}</span>}
+          >
+            <Button
+              aria-label={t`Open mods folder`}
+              id="workshop-dir"
+              variant="outline"
+              aria-describedby="workshop-dir-description"
+              onClick={() => reveal("workshop")}
+            >
               <Trans>Open mods folder</Trans>
             </Button>
-          </div>
+          </SettingRow>
+          {modCount !== null && (
+            <p className="signal-folder-count text-muted-foreground">
+              <Plural value={modCount} one="# mod" other="# mods" />{" "}
+              <Trans>downloaded. Steam keeps the ones you're subscribed to up to date.</Trans>
+            </p>
+          )}
         </>
       )}
     </>
@@ -370,50 +377,45 @@ export function DayzFolderField({
   }
 
   return (
-    <Field id={id} label={t`DayZ folder`}>
-      <div className="flex gap-2">
-        <Input
-          id={id}
-          placeholder={t`Found automatically from Steam`}
-          autoComplete="off"
-          spellCheck={false}
-          value={settings.dayzDir}
-          onChange={(event) => onChange({ dayzDir: event.target.value })}
-          className="data text-xs"
-        />
-        {!isPreview && (
-          <Button variant="secondary" onClick={browse} className="shrink-0">
-            <Trans>Browse</Trans>
-          </Button>
-        )}
-      </div>
-      {install ? (
-        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-          <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-          <span className="selectable break-all">
-            {settings.dayzDir ? t`Using this folder.` : t`Found through Steam at ${{ folder: install.dayzDir }}`}
-          </span>
-        </p>
-      ) : (
-        install === null && (
-          <p className="flex items-start gap-1.5 text-xs text-warning">
-            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            {settings.dayzDir
-              ? t`DayZ_x64.exe isn't in that folder. Choose the folder DayZ is installed in.`
-              : t`DayZ wasn't found through Steam. Choose the folder it is installed in.`}
-          </p>
-        )
-      )}
-      {settings.dayzDir && (
-        <button
-          type="button"
-          onClick={() => onChange({ dayzDir: "" })}
-          className="self-start text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-        >
-          <Trans>Find it through Steam instead</Trans>
-        </button>
-      )}
-    </Field>
+    <SettingRow
+      id={id}
+      label={t`DayZ folder`}
+      description={
+        <>
+          <Input
+            id={id}
+            className="signal-path"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={install?.dayzDir ?? t`Found automatically from Steam`}
+            value={settings.dayzDir}
+            title={settings.dayzDir || install?.dayzDir}
+            onChange={(event) => onChange({ dayzDir: event.target.value })}
+          />
+          {install === null && (
+            <span className="flex items-start gap-1.5 text-warning">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {settings.dayzDir
+                ? t`DayZ_x64.exe isn't in that folder. Choose the folder DayZ is installed in.`
+                : t`DayZ wasn't found through Steam. Choose the folder it is installed in.`}
+            </span>
+          )}
+          {settings.dayzDir && (
+            <button
+              type="button"
+              onClick={() => onChange({ dayzDir: "" })}
+              className="underline underline-offset-2 hover:text-foreground focus-visible:outline-2"
+            >
+              <Trans>Find it through Steam instead</Trans>
+            </button>
+          )}
+        </>
+      }
+    >
+      <Button variant="outline" onClick={browse} disabled={isPreview}>
+        <Trans>Browse</Trans>
+      </Button>
+    </SettingRow>
   );
 }
 
@@ -439,7 +441,13 @@ function About() {
           <Trans>Server countries come from IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0.</Trans>
         </p>
       }
-    />
+    >
+      <SettingRow id="report" label={t`Problem report`} description={t`Review diagnostic information before sending.`}>
+        <Button id="report" aria-label={t`Send report`} variant="outline" onClick={() => openReport(null)}>
+          <Trans>Send report</Trans>
+        </Button>
+      </SettingRow>
+    </AboutSection>
   );
 }
 
@@ -508,15 +516,5 @@ function AppMenuRow() {
         </Button>
       ) : null}
     </SettingRow>
-  );
-}
-
-function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
   );
 }

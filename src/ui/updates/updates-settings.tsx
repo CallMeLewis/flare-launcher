@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { CircleAlert, CircleCheck, Download, LoaderCircle, RefreshCw, RotateCcw } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { CircleAlert, CircleCheck, Download, LoaderCircle, RotateCcw } from "lucide-react";
 import { cn } from "cn";
+import { desktopPlatform } from "../lib/desktop";
 import { useFlare, type Translate } from "../lib/flare";
 import { SettingRow, SettingsGroup } from "../settings/settings-group";
 import { Button } from "../components/button";
@@ -53,7 +54,7 @@ function describeUpdate(status: UpdateStatus, t: Translate, appName: string, loc
 function UpdateAction({ status, onRestart }: { status: UpdateStatus; onRestart: () => void }) {
   const { t } = useFlare();
   const busy = status.state === "checking" || status.state === "downloading";
-  let icon = <RefreshCw aria-hidden />;
+  let icon: ReactNode = null;
   let text = t("Check for updates");
   let action: () => void = () => void updates.check();
   let primary = false;
@@ -91,8 +92,8 @@ function UpdateAction({ status, onRestart }: { status: UpdateStatus; onRestart: 
   }
   return (
     <Button
-      variant={primary ? "default" : "secondary"}
-      className="aria-disabled:cursor-default aria-disabled:opacity-60"
+      variant={primary ? "default" : "outline"}
+      className="signal-control aria-disabled:cursor-default aria-disabled:opacity-60"
       aria-disabled={busy || undefined}
       onClick={() => {
         if (!busy) action();
@@ -115,7 +116,17 @@ function failure(error: unknown, t: Translate): string {
  * The Updates group for the About section of Settings: updating automatically, the version with its release notes
  * and the update action, and the update channel. `onReport` adds a "Send report" link to a failed update.
  */
-export function UpdatesSettings({ onReport }: { onReport?: (message: UpdaterText) => void }) {
+export function UpdatesSettings({
+  icon,
+  tagline,
+  onReport,
+  children,
+}: {
+  icon: string;
+  tagline: string;
+  onReport?: (message: UpdaterText) => void;
+  children?: ReactNode;
+}) {
   const { app, t, locale } = useFlare();
   const status = useUpdateStatus();
   // The version the install dialog was opened for, so it closes rather than carrying on for a newer one that replaces
@@ -148,47 +159,19 @@ export function UpdatesSettings({ onReport }: { onReport?: (message: UpdaterText
 
   return (
     <SettingsGroup title={t("Updates")}>
-      <SettingRow
-        id="auto-update-check"
-        label={t("Update automatically")}
-        description={
-          errorFor("autoCheck") ??
-          t("Checks when {app} starts and every few hours, and downloads new versions in the background.", {
-            app: app.name,
-          })
-        }
-      >
-        <Switch
-          id="auto-update-check"
-          aria-describedby="auto-update-check-description"
-          checked={settings?.autoCheck ?? true}
-          disabled={!settings}
-          onCheckedChange={(autoCheck) =>
-            settings && change("autoCheck", { ...settings, autoCheck }, () => updates.setAutoCheck(autoCheck))
-          }
-        />
-      </SettingRow>
-
-      <div className="flex flex-col gap-3 px-4 py-3.5">
-        <div className="flex items-center justify-between gap-6">
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-baseline gap-x-2 text-[13px] font-medium">
-              {t("Version")}
-              <span className="data selectable text-xs font-normal text-muted-foreground">{app.version}</span>
-              {app.releaseNotes.length > 0 && (
-                <ReleaseNotesLink
-                  version={app.version}
-                  items={app.releaseNotes}
-                  description={t("The changes in the version you are running.")}
-                />
-              )}
-            </p>
+      <div className="relative">
+        <div className="signal-about-header flex items-center gap-4 border-b">
+          <img src={icon} alt="" className="size-12 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="text-xl font-semibold">{app.name}</div>
+            <p className="text-sm">{tagline}</p>
             <p
-              className={cn("mt-0.5 text-xs", status.state === "error" ? "text-danger" : "text-muted-foreground")}
+              className={cn("mt-1 text-[13px]", status.state === "error" ? "text-danger" : "text-muted-foreground")}
               aria-live="polite"
             >
               {status.state === "error" && <CircleAlert className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />}
-              {describeUpdate(status, t, app.name, locale)}
+              {t("Version")} {app.version} &nbsp;·&nbsp; {desktopPlatform()}
+              {status.state !== "idle" && <> · {describeUpdate(status, t, app.name, locale)}</>}
               {status.state === "error" && onReport && (
                 <>
                   {" "}
@@ -214,7 +197,7 @@ export function UpdatesSettings({ onReport }: { onReport?: (message: UpdaterText
               )}
             </p>
           </div>
-          <div className="shrink-0">
+          <div className="signal-about-action shrink-0 empty:hidden">
             <UpdateAction status={status} onRestart={() => updateVersion && setConfirmFor(updateVersion)} />
             {status.state === "ready" && (
               <InstallUpdateDialog
@@ -228,7 +211,7 @@ export function UpdatesSettings({ onReport }: { onReport?: (message: UpdaterText
         {status.state === "downloading" && (
           <Progress
             value={status.percent}
-            className="h-2 [&>*]:duration-1000 [&>*]:ease-linear motion-reduce:[&>*]:transition-none"
+            className="absolute inset-x-0 bottom-0 h-1 [&>*]:duration-1000 [&>*]:ease-linear motion-reduce:[&>*]:transition-none"
             aria-label={t("Update download progress")}
           />
         )}
@@ -237,10 +220,10 @@ export function UpdatesSettings({ onReport }: { onReport?: (message: UpdaterText
       <SettingRow
         id="update-channel"
         label={t("Update channel")}
-        description={errorFor("channel") ?? t("Stable releases, or beta builds with newer changes.")}
+        description={errorFor("channel") ?? t("Choose which builds to receive.")}
       >
         <Select
-          value={settings?.channel}
+          value={settings?.channel ?? "stable"}
           disabled={!settings}
           onValueChange={(value) => {
             const channel = value as UpdateChannel;
@@ -257,6 +240,32 @@ export function UpdatesSettings({ onReport }: { onReport?: (message: UpdaterText
           </SelectContent>
         </Select>
       </SettingRow>
+      <SettingRow
+        id="auto-update-check"
+        label={t("Update automatically")}
+        description={
+          errorFor("autoCheck") ??
+          (desktopPlatform() === "Windows"
+            ? t("Install downloaded updates when Flare closes.")
+            : t("Check for and download updates in the background."))
+        }
+      >
+        <Switch
+          id="auto-update-check"
+          aria-describedby="auto-update-check-description"
+          checked={settings?.autoCheck ?? true}
+          disabled={!settings}
+          onCheckedChange={(autoCheck) =>
+            settings && change("autoCheck", { ...settings, autoCheck }, () => updates.setAutoCheck(autoCheck))
+          }
+        />
+      </SettingRow>
+      {app.releaseNotes.length > 0 && (
+        <SettingRow id="release-notes" label={t("Release notes")} description={t("Read what changed in this version.")}>
+          <ReleaseNotesLink installed label={t("View release notes")} version={app.version} items={app.releaseNotes} />
+        </SettingRow>
+      )}
+      {children}
     </SettingsGroup>
   );
 }
