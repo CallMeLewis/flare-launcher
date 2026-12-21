@@ -2,6 +2,20 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.0.0 - 2026-12-21
+
+- New Compact view in the server toolbar fits more servers on screen and remembers your choice next time.
+- The redesigned server browser keeps the selected server's details and Play button below the list. Open Details to see its required mods and refresh the server.
+- Sorting large server lists by name or country is much faster.
+- The server panel now tells you when it's using the last known mod list, and the Mods page flags versions it couldn't check.
+- Favourites and Recent still work when the public server list fails to load, and refreshing now checks every saved server, even if you have more than 64.
+- Fixed the 1PP and 3PP filters showing some DayZ 1.30 servers under the wrong perspective.
+- Fixed cancelling a mod download sometimes starting DayZ anyway.
+- Fixed Update all trying to download mods that are no longer available.
+- Fixed joining straight after opening the launcher sometimes saying DayZ couldn't be found.
+- The launcher now stays open if DayZ takes too long to start, even if you normally close or minimise it automatically.
+- Fixed a downloaded update from the previous channel installing after you switched channels.
+
 ## 1.9.0 - 2026-11-30
 
 - New Refresh this server button next to the favourite star in the server panel to recheck ping, players, queue and mods. The panel also checks which mods the server runs when you select it, so joining uses the current list when the server answers.
