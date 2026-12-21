@@ -9,6 +9,7 @@ import { AppMark } from "@/components/app-mark";
 import { AppSidebar, type View } from "@/components/app-sidebar";
 import { GameStartDialog, type GameStart } from "@/components/game-start-dialog";
 import { ServerDetail, DownloadStatus } from "@/components/server-detail";
+import { useServerActivity } from "@/components/server-activity";
 import { ServerTable } from "@/components/server-table";
 import { ServerToolbar } from "@/components/server-toolbar";
 import { Message } from "@/components/message";
@@ -711,6 +712,8 @@ export function App() {
         : null,
     [install, subscribedMods],
   );
+  const rememberOnline = useCallback((found: ServerRow[]) => setAskedRows((rows) => replaceRows(rows, found)), []);
+  const activity = useServerActivity(pings, unlisted, rememberOnline);
   async function importFavourites() {
     try {
       const ids = await backend.importDzsa();
@@ -731,6 +734,7 @@ export function App() {
 
   return (
     <>
+      {activity.dialog}
       <AppShell
         mark={<AppMark className="size-6" />}
         markClassName="text-primary"
@@ -817,6 +821,8 @@ export function App() {
                     selectedId={direct && !selectedRow ? null : (selected?.id ?? null)}
                     onSelect={selectRow}
                     onPlay={playFromList}
+                    onActivity={activity.show}
+                    watching={activity.watches}
                     onSimilar={(row) => {
                       changeView("all");
                       setSelectedId(null);

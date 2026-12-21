@@ -45,6 +45,7 @@ sha1 = "0.11"
 pelite = { version = "0.10.0", default-features = false, features = ["mmap"] }
 tauri-plugin-deep-link = "2.6.2"
 tauri-plugin-single-instance = { version = "2.5.4", features = ["deep-link"] }
+tauri-plugin-notification = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18.2"

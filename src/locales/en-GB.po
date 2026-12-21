@@ -181,14 +181,30 @@ msgstr "1PP"
 msgid "1PP only"
 msgstr "1PP only"
 
+#: src/components/server-activity.tsx
+msgid "24 hours"
+msgstr "24 hours"
+
+#: src/components/server-activity.tsx
+msgid "30 days"
+msgstr "30 days"
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "3PP allowed"
 msgstr "3PP allowed"
 
+#: src/components/server-activity.tsx
+msgid "7 days"
+msgstr "7 days"
+
 #: src/components/first-run-dialog.tsx
 msgid "A few choices before your first game. You can change any of them later in Settings."
 msgstr "A few choices before your first game. You can change any of them later in Settings."
+
+#: src/components/server-activity.tsx
+msgid "A slot is available"
+msgstr "A slot is available"
 
 #: src/components/settings-dialog.tsx
 msgid "About"
@@ -360,6 +376,14 @@ msgstr "Cancel"
 msgid "Cancel download"
 msgstr "Cancel download"
 
+#: src/components/server-activity.tsx
+msgid "Cancel restart alert"
+msgstr "Cancel restart alert"
+
+#: src/components/server-activity.tsx
+msgid "Cancel slot alert"
+msgstr "Cancel slot alert"
+
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "Character name"
@@ -408,6 +432,10 @@ msgstr "Checking…"
 #: src/components/settings-dialog.tsx
 msgid "Choose how Flare behaves when you start the game."
 msgstr "Choose how Flare behaves when you start the game."
+
+#: src/components/server-activity.tsx
+msgid "Choose one alert per server. Alerts stop after firing or when Flare closes."
+msgstr "Choose one alert per server. Alerts stop after firing or when Flare closes."
 
 #: src/components/server-toolbar.tsx
 msgid "Choose one to add it as a filter, or press Enter to search names for “{search}”."
@@ -1093,6 +1121,10 @@ msgstr "Lets your Discord friends see you're using Flare Launcher. It closes whe
 msgid "Light"
 msgstr "Light"
 
+#: src/components/server-activity.tsx
+msgid "Loading population history…"
+msgstr "Loading population history…"
+
 #: src/components/server-table.tsx
 msgid "Loading servers"
 msgstr "Loading servers"
@@ -1243,6 +1275,10 @@ msgstr "No mods match"
 msgid "No new DZSA favourites found"
 msgstr "No new DZSA favourites found"
 
+#: src/components/server-activity.tsx
+msgid "No observations for this period."
+msgstr "No observations for this period."
+
 #: src/App.tsx
 msgid "No other servers match your filters"
 msgstr "No other servers match your filters"
@@ -1296,6 +1332,14 @@ msgstr "Not on the Workshop"
 #: src/components/settings-dialog.tsx
 msgid "Nothing extra"
 msgstr "Nothing extra"
+
+#: src/components/server-activity.tsx
+msgid "Notify when a slot is available"
+msgstr "Notify when a slot is available"
+
+#: src/components/server-activity.tsx
+msgid "Notify when back online"
+msgstr "Notify when back online"
 
 #: src/lib/continents.ts
 msgid "Oceania"
@@ -1370,6 +1414,10 @@ msgstr "Other servers"
 msgid "Password protected"
 msgstr "Password protected"
 
+#: src/components/server-activity.tsx
+msgid "Peak players recorded by Flare every hour. Gaps mean no data."
+msgstr "Peak players recorded by Flare every hour. Gaps mean no data."
+
 #: src/components/filter-menu.tsx
 #: src/components/server-detail.tsx
 msgid "Perspective"
@@ -1400,6 +1448,15 @@ msgstr "players"
 #: src/components/server-table.tsx
 msgid "Players"
 msgstr "Players"
+
+#: src/components/server-activity.tsx
+#: src/components/server-table.tsx
+msgid "Population and alerts"
+msgstr "Population and alerts"
+
+#: src/components/server-activity.tsx
+msgid "Population history is unavailable."
+msgstr "Population history is unavailable."
 
 #: src/components/report-dialog.tsx
 #: src/components/settings-dialog.tsx
@@ -1614,6 +1671,10 @@ msgstr "Server"
 #: src/components/join-address-dialog.tsx
 msgid "Server address"
 msgstr "Server address"
+
+#: src/components/server-activity.tsx
+msgid "Server back online"
+msgstr "Server back online"
 
 #: src/components/settings-dialog.tsx
 msgid "Server countries come from IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0."

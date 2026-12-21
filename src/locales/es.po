@@ -181,14 +181,30 @@ msgstr "1PP"
 msgid "1PP only"
 msgstr "Solo 1PP"
 
+#: src/components/server-activity.tsx
+msgid "24 hours"
+msgstr "24 horas"
+
+#: src/components/server-activity.tsx
+msgid "30 days"
+msgstr "30 días"
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "3PP allowed"
 msgstr "Con 3PP"
 
+#: src/components/server-activity.tsx
+msgid "7 days"
+msgstr "7 días"
+
 #: src/components/first-run-dialog.tsx
 msgid "A few choices before your first game. You can change any of them later in Settings."
 msgstr "Unas cuantas opciones antes de tu primera partida. Puedes cambiar cualquiera de ellas más adelante en Ajustes."
+
+#: src/components/server-activity.tsx
+msgid "A slot is available"
+msgstr "Hay una plaza libre"
 
 #: src/components/settings-dialog.tsx
 msgid "About"
@@ -360,6 +376,14 @@ msgstr "Cancelar"
 msgid "Cancel download"
 msgstr "Cancelar descarga"
 
+#: src/components/server-activity.tsx
+msgid "Cancel restart alert"
+msgstr "Cancelar aviso de reinicio"
+
+#: src/components/server-activity.tsx
+msgid "Cancel slot alert"
+msgstr "Cancelar aviso de plaza libre"
+
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "Character name"
@@ -408,6 +432,10 @@ msgstr "Buscando…"
 #: src/components/settings-dialog.tsx
 msgid "Choose how Flare behaves when you start the game."
 msgstr "Elige cómo se comporta Flare al iniciar el juego."
+
+#: src/components/server-activity.tsx
+msgid "Choose one alert per server. Alerts stop after firing or when Flare closes."
+msgstr "Elige un aviso por servidor. Se desactiva al recibirlo o al cerrar Flare."
 
 #: src/components/server-toolbar.tsx
 msgid "Choose one to add it as a filter, or press Enter to search names for “{search}”."
@@ -1093,6 +1121,10 @@ msgstr "Permite que tus amigos de Discord vean que usas Flare Launcher. Se cierr
 msgid "Light"
 msgstr "Claro"
 
+#: src/components/server-activity.tsx
+msgid "Loading population history…"
+msgstr "Cargando historial de jugadores…"
+
 #: src/components/server-table.tsx
 msgid "Loading servers"
 msgstr "Cargando servidores"
@@ -1243,6 +1275,10 @@ msgstr "Ningún mod coincide"
 msgid "No new DZSA favourites found"
 msgstr "No se encontraron nuevos favoritos de DZSA"
 
+#: src/components/server-activity.tsx
+msgid "No observations for this period."
+msgstr "No hay datos para este periodo."
+
 #: src/App.tsx
 msgid "No other servers match your filters"
 msgstr "Ningún otro servidor coincide con tus filtros"
@@ -1296,6 +1332,14 @@ msgstr "No está en el Workshop"
 #: src/components/settings-dialog.tsx
 msgid "Nothing extra"
 msgstr "Nada adicional"
+
+#: src/components/server-activity.tsx
+msgid "Notify when a slot is available"
+msgstr "Avisar cuando haya una plaza libre"
+
+#: src/components/server-activity.tsx
+msgid "Notify when back online"
+msgstr "Avisar cuando vuelva a estar en línea"
 
 #: src/lib/continents.ts
 msgid "Oceania"
@@ -1370,6 +1414,10 @@ msgstr "Otros servidores"
 msgid "Password protected"
 msgstr "Protegido con contraseña"
 
+#: src/components/server-activity.tsx
+msgid "Peak players recorded by Flare every hour. Gaps mean no data."
+msgstr "Máximos de jugadores por hora registrados por Flare. Los huecos indican que faltan datos."
+
 #: src/components/filter-menu.tsx
 #: src/components/server-detail.tsx
 msgid "Perspective"
@@ -1400,6 +1448,15 @@ msgstr "jugadores"
 #: src/components/server-table.tsx
 msgid "Players"
 msgstr "Jugadores"
+
+#: src/components/server-activity.tsx
+#: src/components/server-table.tsx
+msgid "Population and alerts"
+msgstr "Jugadores y avisos"
+
+#: src/components/server-activity.tsx
+msgid "Population history is unavailable."
+msgstr "El historial de jugadores no está disponible."
 
 #: src/components/report-dialog.tsx
 #: src/components/settings-dialog.tsx
@@ -1614,6 +1671,10 @@ msgstr "Servidor"
 #: src/components/join-address-dialog.tsx
 msgid "Server address"
 msgstr "Dirección del servidor"
+
+#: src/components/server-activity.tsx
+msgid "Server back online"
+msgstr "Servidor de nuevo en línea"
 
 #: src/components/settings-dialog.tsx
 msgid "Server countries come from IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0."

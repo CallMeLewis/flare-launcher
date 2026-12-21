@@ -181,14 +181,30 @@ msgstr "1PP"
 msgid "1PP only"
 msgstr "Nur 1PP"
 
+#: src/components/server-activity.tsx
+msgid "24 hours"
+msgstr "24 Stunden"
+
+#: src/components/server-activity.tsx
+msgid "30 days"
+msgstr "30 Tage"
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "3PP allowed"
 msgstr "3PP erlaubt"
 
+#: src/components/server-activity.tsx
+msgid "7 days"
+msgstr "7 Tage"
+
 #: src/components/first-run-dialog.tsx
 msgid "A few choices before your first game. You can change any of them later in Settings."
 msgstr "Ein paar Entscheidungen vor deinem ersten Spiel. Du kannst alles später in den Einstellungen ändern."
+
+#: src/components/server-activity.tsx
+msgid "A slot is available"
+msgstr "Ein Platz ist frei"
 
 #: src/components/settings-dialog.tsx
 msgid "About"
@@ -360,6 +376,14 @@ msgstr "Abbrechen"
 msgid "Cancel download"
 msgstr "Download abbrechen"
 
+#: src/components/server-activity.tsx
+msgid "Cancel restart alert"
+msgstr "Neustartmeldung deaktivieren"
+
+#: src/components/server-activity.tsx
+msgid "Cancel slot alert"
+msgstr "Platzmeldung deaktivieren"
+
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "Character name"
@@ -408,6 +432,10 @@ msgstr "Wird geprüft…"
 #: src/components/settings-dialog.tsx
 msgid "Choose how Flare behaves when you start the game."
 msgstr "Wähle, wie sich Flare beim Spielstart verhält."
+
+#: src/components/server-activity.tsx
+msgid "Choose one alert per server. Alerts stop after firing or when Flare closes."
+msgstr "Wähle eine Meldung pro Server. Sie endet nach der Benachrichtigung oder beim Schließen von Flare."
 
 #: src/components/server-toolbar.tsx
 msgid "Choose one to add it as a filter, or press Enter to search names for “{search}”."
@@ -1093,6 +1121,10 @@ msgstr "Deine Discord-Freunde sehen, dass du Flare Launcher nutzt. Der Launcher 
 msgid "Light"
 msgstr "Hell"
 
+#: src/components/server-activity.tsx
+msgid "Loading population history…"
+msgstr "Spielerverlauf wird geladen…"
+
 #: src/components/server-table.tsx
 msgid "Loading servers"
 msgstr "Server werden geladen"
@@ -1243,6 +1275,10 @@ msgstr "Keine passenden Mods"
 msgid "No new DZSA favourites found"
 msgstr "Keine neuen DZSA-Favoriten gefunden"
 
+#: src/components/server-activity.tsx
+msgid "No observations for this period."
+msgstr "Keine Daten für diesen Zeitraum."
+
 #: src/App.tsx
 msgid "No other servers match your filters"
 msgstr "Keine weiteren Server entsprechen deinen Filtern"
@@ -1296,6 +1332,14 @@ msgstr "Nicht im Workshop"
 #: src/components/settings-dialog.tsx
 msgid "Nothing extra"
 msgstr "Nichts Zusätzliches"
+
+#: src/components/server-activity.tsx
+msgid "Notify when a slot is available"
+msgstr "Bei freiem Platz benachrichtigen"
+
+#: src/components/server-activity.tsx
+msgid "Notify when back online"
+msgstr "Bei Rückkehr benachrichtigen"
 
 #: src/lib/continents.ts
 msgid "Oceania"
@@ -1370,6 +1414,10 @@ msgstr "Andere Server"
 msgid "Password protected"
 msgstr "Passwortgeschützt"
 
+#: src/components/server-activity.tsx
+msgid "Peak players recorded by Flare every hour. Gaps mean no data."
+msgstr "Stündliche Spielerhöchstwerte von Flare. Lücken bedeuten fehlende Daten."
+
 #: src/components/filter-menu.tsx
 #: src/components/server-detail.tsx
 msgid "Perspective"
@@ -1400,6 +1448,15 @@ msgstr "Spieler"
 #: src/components/server-table.tsx
 msgid "Players"
 msgstr "Spieler"
+
+#: src/components/server-activity.tsx
+#: src/components/server-table.tsx
+msgid "Population and alerts"
+msgstr "Spielerzahlen und Meldungen"
+
+#: src/components/server-activity.tsx
+msgid "Population history is unavailable."
+msgstr "Spielerverlauf nicht verfügbar."
 
 #: src/components/report-dialog.tsx
 #: src/components/settings-dialog.tsx
@@ -1614,6 +1671,10 @@ msgstr "Server"
 #: src/components/join-address-dialog.tsx
 msgid "Server address"
 msgstr "Serveradresse"
+
+#: src/components/server-activity.tsx
+msgid "Server back online"
+msgstr "Server wieder online"
 
 #: src/components/settings-dialog.tsx
 msgid "Server countries come from IP Geolocation by DB-IP (db-ip.com), under CC BY 4.0."

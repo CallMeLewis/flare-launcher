@@ -52,6 +52,26 @@
     await wait("saved favourite", () => localStorage.getItem("favourites")?.includes("192.0.2.1"));
     await click("Import DZSA favourites");
     await wait("duplicate skipped", () => document.body.innerText.includes("No new DZSA favourites found"));
+    const row = await wait("server row", () => document.querySelector("[data-server-id]"));
+    row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+    (
+      await wait("activity menu", () =>
+        Array.from(document.querySelectorAll('[role="menuitem"]')).find(
+          (item) => item.textContent.trim() === "Population and alerts",
+        ),
+      )
+    ).click();
+    await click("7 days");
+    await wait("population sample", () =>
+      Array.from(document.querySelectorAll('[role="dialog"] [role="img"]')).some((bar) => bar.textContent === "27"),
+    );
+    if (localStorage.getItem("population")) throw new Error("Local history is still being collected");
+    await click("Notify when back online");
+    await click("Cancel restart alert");
+    await click("Notify when a slot is available");
+    await wait("slot alert", () => document.body.innerText.includes("A slot is available"));
+    document.querySelector('[role="dialog"] [data-slot="dialog-close"]').click();
+    await wait("activity closed", () => !document.querySelector('[role="dialog"]'));
     await wait("cached mod list", () => document.body.innerText.includes("Server mod list unconfirmed"));
     await click("Download 1 mod and play");
     await wait("download progress", () => document.body.innerText.includes("50%"));

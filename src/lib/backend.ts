@@ -35,7 +35,9 @@ export const hasSystemTitleBar = (window as { __systemTitleBar?: boolean }).__sy
 const preview = () => import("./preview-backend");
 
 export const backend = {
+  population: (id: string) => invoke<[number, number][]>("population", { id }),
   importDzsa: () => invoke<string[] | null>("import_dzsa"),
+  serverNotification: (title: string, name: string) => invoke<void>("server_notification", { title, name }),
   fetchServers: (): Promise<ServerList> =>
     isPreview ? preview().then((p) => p.fetchServers()) : invoke("fetch_servers"),
 

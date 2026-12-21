@@ -15,6 +15,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ROW_HEIGHT } from "@/lib/row-height";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  Bell,
+  ChartColumn,
   BadgeCheck,
   Copy,
   Download,
@@ -80,6 +82,8 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onPlay: (row: ServerRow) => void;
+  onActivity: (row: ServerRow) => void;
+  watching: Readonly<Record<string, unknown>>;
   onSimilar: (row: ServerRow) => void;
   /** Downloads a server's mods without starting DayZ. */
   onLoadMods: (row: ServerRow) => void;
@@ -111,6 +115,8 @@ export function ServerTable({
   selectedId,
   onSelect,
   onPlay,
+  onActivity,
+  watching,
   onSimilar,
   onLoadMods,
   favourites,
@@ -380,6 +386,10 @@ export function ServerTable({
           >
             <Search aria-hidden />
             <Trans>Find similar servers</Trans>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => onActivity(menuRow)}>
+            {watching[menuRow.id] ? <Bell aria-hidden /> : <ChartColumn aria-hidden />}
+            <Trans>Population and alerts</Trans>
           </ContextMenuItem>
           <ContextMenuItem onSelect={() => onToggleFavourite(menuRow.id)}>
             {menuFavourite ? <StarOff aria-hidden /> : <Star aria-hidden />}

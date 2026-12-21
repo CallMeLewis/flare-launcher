@@ -2,6 +2,7 @@ use serde_json::Value;
 use std::{collections::BTreeSet, net::SocketAddrV4};
 use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_notification::NotificationExt;
 
 fn endpoint(value: &Value) -> Option<SocketAddrV4> {
   if let Some(text) = value.as_str() {
@@ -56,6 +57,11 @@ pub async fn import_dzsa(app: tauri::AppHandle) -> Result<Option<Vec<String>>, (
   }
   let ids = favourites(&std::fs::read(path).map_err(|_| ())?)?;
   Ok(Some(ids.into_iter().map(|addr| addr.to_string()).collect()))
+}
+
+#[tauri::command]
+pub async fn server_notification(app: tauri::AppHandle, title: String, name: String) -> Result<(), ()> {
+  app.notification().builder().title(title).body(name).show().map_err(|_| ())
 }
 
 #[cfg(test)]

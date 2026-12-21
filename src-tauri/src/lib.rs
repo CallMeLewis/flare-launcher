@@ -10,6 +10,7 @@ mod lan;
 mod launch;
 mod links;
 mod mod_hash;
+mod population;
 mod query;
 mod report;
 mod servers;
@@ -79,6 +80,7 @@ pub fn run() {
     .plugin(tauri_plugin_deep_link::init())
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_notification::init())
     .plugin(tauri_plugin_flare_updater::updater())
     // The feed keeps the launcher's first name, so copies already installed keep finding their updates. Must match the
     // feed in scripts/release.ts.
@@ -94,6 +96,7 @@ pub fn run() {
         .build(),
     )
     .manage(http)
+    .manage(population::PopulationCache::default())
     .manage(servers::ServerCache::default())
     .manage(servers::OwnCache::default())
     .manage(servers::VerifiedCache::default())
@@ -103,7 +106,9 @@ pub fn run() {
       servers::fetch_servers,
       servers::server_mods,
       query::ping_servers,
+      population::population,
       discovery::import_dzsa,
+      discovery::server_notification,
       lan::search_lan,
       lan::query_servers,
       lan::find_server,
