@@ -214,7 +214,20 @@ export function FilterMenu({ filters: initial, onApply, maps, versions, gameVers
           </Popover>
         </Field>
       </div>
+      {filters.similar && (
+        <Button className="max-w-full" variant="outline" onClick={() => onChange({ similar: null })}>
+          <span className="truncate">
+            <Trans>Similar to</Trans> {filters.similar.name} ×
+          </span>
+        </Button>
+      )}
       <div className="signal-checks grid grid-cols-2">
+        <Check
+          label={t`Ready to play`}
+          hint={t`No mod downloads needed`}
+          checked={filters.readyOnly}
+          onChange={(readyOnly) => onChange({ readyOnly })}
+        />
         <Check
           label={t`Hide empty servers`}
           checked={filters.hasPlayers}

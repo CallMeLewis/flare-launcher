@@ -24,7 +24,7 @@ import { backend, errorMessage, hasSystemTitleBar } from "@/lib/backend";
 import { withReportedSizes } from "@/lib/format";
 import { followLanguage } from "@/lib/i18n";
 import { launchArgs } from "@/lib/launch-options";
-import { needsDownload, serverCounts, type ModJob } from "@/lib/mods";
+import { modState, needsDownload, serverCounts, type ModJob } from "@/lib/mods";
 import { createDownloads, waitForStart } from "@/lib/play";
 import { replaceRows, savedLookups } from "@/lib/saved-servers";
 import { reportable, useReportRequest } from "@/lib/report";
@@ -44,6 +44,7 @@ import {
   pickSaved,
   pinFavourites,
   SORT_KEYS,
+  similarityTarget,
   sortServers,
   versionCounts,
   type Filters,
@@ -106,9 +107,14 @@ export function App() {
   const [view, setView] = useState<View>("all");
   // Filters in the smaller lists are independent of the preferences saved for All servers.
   const [listFilters, setListFilters] = useState<Partial<Record<View, Filters>>>({});
-  const filters = view === "all" ? allFilters : (listFilters[view] ?? NO_FILTERS);
+  const [comparison, setComparison] = useState<Filters | null>(null);
+  const filters = view === "all" ? (comparison ?? allFilters) : (listFilters[view] ?? NO_FILTERS);
   const setFilters = (next: Filters) => {
     if (view === "all") {
+      if (comparison) {
+        setComparison(next.similar ? next : null);
+        return;
+      }
       setSessionFilters(next);
       setStoredFilters(pickSaved(next));
     } else {
@@ -338,6 +344,15 @@ export function App() {
     if (view === "mods" && installKnown) void refreshMods();
   }, [view, installKnown, refreshMods]);
 
+  // Steam may have finished a download while the launcher was in the background.
+  useEffect(() => {
+    if (!filters.readyOnly || !install) return;
+    const refreshInventory = () => void refreshMods();
+    refreshInventory();
+    window.addEventListener("focus", refreshInventory);
+    return () => window.removeEventListener("focus", refreshInventory);
+  }, [filters.readyOnly, install, refreshMods]);
+
   const modServers = useMemo(
     () => (view === "mods" && servers.status === "ready" ? serverCounts(servers.rows, servers.modIds) : null),
     [view, servers.status, servers.rows, servers.modIds],
@@ -355,6 +370,13 @@ export function App() {
     return using;
   }, [view, lists.favourites, servers.modIds]);
 
+  const currentMods = useMemo(
+    () =>
+      filters.readyOnly && install && subscribedMods
+        ? new Set(subscribedMods.filter((mod) => modState(mod) === "current").map((mod) => mod.id))
+        : null,
+    [filters.readyOnly, install, subscribedMods],
+  );
   const search = useDeferredValue(filters.search);
   const applied = useMemo<Filters>(() => ({ ...filters, search }), [filters, search]);
   const { get: getPing, request: requestPings } = pings;
@@ -364,10 +386,19 @@ export function App() {
   const filteringByPlayers = filters.hasPlayers || filters.notFull;
   const filterPingVersion = filteringByPing || filteringByPlayers ? pings.version : 0;
   const filtered = useMemo(() => {
-    if (view !== "all") {
-      return filterServers(inView, applied, servers.modNames, getPing, gameVersion, unlisted);
+    if (view !== "all" || applied.similar || applied.readyOnly) {
+      return filterServers(
+        inView,
+        applied,
+        servers.modNames,
+        getPing,
+        gameVersion,
+        unlisted,
+        servers.modIds,
+        currentMods,
+      );
     }
-    // Favourites stay at the top of the full list whatever the filters, so one that empties or goes offline doesn't
+    // Outside discovery filters, favourites stay at the top so one that empties or goes offline doesn't
     // vanish from it; only the search narrows them.
     return [
       ...filterServers(
@@ -385,7 +416,20 @@ export function App() {
     ];
     // filterPingVersion is a dependency so ping filters update as results arrive.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, inView, applied, search, unlisted, favourites, servers.modNames, getPing, filterPingVersion, gameVersion]);
+  }, [
+    view,
+    inView,
+    applied,
+    search,
+    unlisted,
+    favourites,
+    servers.modNames,
+    getPing,
+    filterPingVersion,
+    gameVersion,
+    servers.modIds,
+    currentMods,
+  ]);
 
   const sortingByPing = sort.key === "ping";
   const pingVersion = sortingByPing ? pings.version : 0;
@@ -756,6 +800,15 @@ export function App() {
                     selectedId={direct && !selectedRow ? null : (selected?.id ?? null)}
                     onSelect={selectRow}
                     onPlay={playFromList}
+                    onSimilar={(row) => {
+                      changeView("all");
+                      setSelectedId(null);
+                      setComparison({
+                        ...NO_FILTERS,
+                        readyOnly: filters.readyOnly,
+                        similar: similarityTarget(row, servers.modIds),
+                      });
+                    }}
                     onLoadMods={(server) => void play(server, "", "mods")}
                     favourites={favourites}
                     unlisted={unlisted}

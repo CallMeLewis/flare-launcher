@@ -26,6 +26,18 @@
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await wait("empty search", () => document.body.innerText.includes("No servers match"));
     await click("Clear search");
+    await wait("server with missing mod", () => document.body.innerText.includes("Fixture Island"));
+    await click("Filters");
+    (
+      await wait("ready to play switch", () =>
+        Array.from(document.querySelectorAll("label")).find((label) => label.textContent.includes("Ready to play")),
+      )
+    ).click();
+    await click("Apply filters");
+    await wait("ready filter closed", () => !document.querySelector('[role="dialog"]'));
+    await wait("missing mod excluded", () => document.body.innerText.includes("No servers match"));
+    await click("Clear filters");
+    await wait("server restored", () => document.body.innerText.includes("Fixture Island"));
     await click("Filters");
     (
       await wait("filter", () =>

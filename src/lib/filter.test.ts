@@ -16,6 +16,7 @@ import {
   modCounts,
   pickSaved,
   pinFavourites,
+  similarityTarget,
   sortServers,
   untilDayChange,
   versionCounts,
@@ -23,6 +24,41 @@ import {
   type Reachability,
 } from "./filter";
 import type { ServerRow } from "./types";
+
+describe("server discovery", () => {
+  const source = server({ id: "source", modCount: 2, mods: [0, 1] });
+  const vanilla = server({ id: "vanilla" });
+  it("requires a complete current inventory and excludes known game mismatches", () => {
+    const rows = [source, vanilla, { ...source, id: "partial", mods: [0] }, { ...vanilla, id: "old", version: "1.28" }];
+    const ready = (current: Set<number> | null) =>
+      filterServers(rows, { ...DEFAULT_FILTERS, readyOnly: true }, [], undefined, "1.29", undefined, [10, 20], current);
+    expect(ready(null)).toEqual([]);
+    expect(ready(new Set([10]))).toEqual([vanilla]);
+    expect(ready(new Set([10, 20]))).toEqual([source, vanilla]);
+  });
+  it("matches half of both mod lists by Workshop ID even after a list refresh", () => {
+    const similar = similarityTarget(source, [10, 20]);
+    const match = { ...source, id: "half", mods: [0, 2] };
+    const rows = [
+      source,
+      match,
+      { ...match, id: "other", mods: [0, 1] },
+      { ...match, id: "larger", modCount: 3, mods: [0, 1, 2] },
+      { ...match, id: "map", map: "namalsk" },
+      { ...match, id: "1pp", firstPersonOnly: true },
+      vanilla,
+    ];
+    expect(filterServers(rows, { ...DEFAULT_FILTERS, similar }, [], undefined, null, undefined, [30, 40, 10])).toEqual([
+      match,
+    ]);
+  });
+  it("matches vanilla with other vanilla servers only", () => {
+    const other = { ...vanilla, id: "other" };
+    expect(
+      filterServers([vanilla, source, other], { ...DEFAULT_FILTERS, similar: similarityTarget(vanilla, []) }),
+    ).toEqual([other]);
+  });
+});
 
 function server(overrides: Partial<ServerRow> & { id: string }): ServerRow {
   return {

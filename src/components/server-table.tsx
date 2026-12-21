@@ -14,7 +14,19 @@ import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ROW_HEIGHT } from "@/lib/row-height";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { BadgeCheck, Copy, Download, Link2, Lock, Play, Puzzle, Star, StarOff, TriangleAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  Copy,
+  Download,
+  Search,
+  Link2,
+  Lock,
+  Play,
+  Puzzle,
+  Star,
+  StarOff,
+  TriangleAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/ui/components/button";
 import { Skeleton } from "@/ui/components/skeleton";
@@ -68,6 +80,7 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onPlay: (row: ServerRow) => void;
+  onSimilar: (row: ServerRow) => void;
   /** Downloads a server's mods without starting DayZ. */
   onLoadMods: (row: ServerRow) => void;
   favourites: ReadonlySet<string>;
@@ -98,6 +111,7 @@ export function ServerTable({
   selectedId,
   onSelect,
   onPlay,
+  onSimilar,
   onLoadMods,
   favourites,
   unlisted,
@@ -357,6 +371,16 @@ export function ServerTable({
             <Trans>Download mods only</Trans>
           </ContextMenuItem>
           <ContextMenuSeparator />
+          <ContextMenuItem
+            disabled={!menuRow.map || menuRow.mods.length !== menuRow.modCount || menuRow.mods.some((i) => !modIds[i])}
+            onSelect={() => {
+              scroller.current?.scrollTo({ top: 0 });
+              onSimilar(menuRow);
+            }}
+          >
+            <Search aria-hidden />
+            <Trans>Find similar servers</Trans>
+          </ContextMenuItem>
           <ContextMenuItem onSelect={() => onToggleFavourite(menuRow.id)}>
             {menuFavourite ? <StarOff aria-hidden /> : <Star aria-hidden />}
             {menuFavourite ? <Trans>Remove from favourites</Trans> : <Trans>Add to favourites</Trans>}

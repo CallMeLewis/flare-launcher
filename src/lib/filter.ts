@@ -13,7 +13,21 @@ export type Perspective = "any" | "first" | "third";
 export type TimeOfDay = "any" | "day" | "night";
 export type ServerType = "any" | "official" | "community";
 
+// Store Workshop IDs because positions in the shared mod list change on refresh.
+export function similarityTarget(row: ServerRow, ids: readonly number[]) {
+  return {
+    id: row.id,
+    name: row.name,
+    map: row.map,
+    firstPersonOnly: row.firstPersonOnly,
+    modCount: row.modCount,
+    workshop: new Set(row.mods.map((i) => ids[i]).filter(Boolean)),
+  };
+}
+
 export type Filters = {
+  readyOnly: boolean;
+  similar: ReturnType<typeof similarityTarget> | null;
   search: string;
   /** Map name as shown to the player, or an empty string for any map. */
   map: string;
@@ -37,6 +51,8 @@ export type Filters = {
 };
 
 export const DEFAULT_FILTERS: Filters = {
+  readyOnly: false,
+  similar: null,
   search: "",
   map: "",
   version: "",
@@ -218,12 +234,33 @@ export function filterServers(
   reachability: (id: string) => Reachability | undefined = () => undefined,
   gameVersion: string | null = null,
   unlisted?: ReadonlySet<string>,
+  modIds: readonly number[] = [],
+  currentMods?: ReadonlySet<number> | null,
 ): ServerRow[] {
   const terms = searchTerms(filters.search);
   const modsByTerm = terms.map((term) => modsMatching(modNames, term));
   const required = filters.requiredMods.map((name) => positionsNamed(modNames, name));
   const countries = new Set(filters.countries);
   return rows.filter((row) => {
+    if (filters.readyOnly) {
+      if (!currentMods || unlisted?.has(row.id) || compareGameVersions(row.version, gameVersion)) return false;
+      if (row.mods.length !== row.modCount || !row.mods.every((i) => modIds[i] && currentMods.has(modIds[i])))
+        return false;
+    }
+    const source = filters.similar;
+    if (source) {
+      if (
+        row.id === source.id ||
+        unlisted?.has(row.id) ||
+        row.map !== source.map ||
+        row.firstPersonOnly !== source.firstPersonOnly
+      )
+        return false;
+
+      // At least half of each list must overlap. Two vanilla servers qualify together.
+      const shared = row.mods.reduce((n, i) => n + Number(source.workshop.has(modIds[i])), 0);
+      if (shared * 2 < Math.max(source.modCount, row.modCount)) return false;
+    }
     if (unlisted?.has(row.id) && (filters.hideOffline || filters.hasPlayers || filters.maxPing !== null)) return false;
     if (filters.map && mapName(row.map) !== filters.map) return false;
     if (filters.version === MY_VERSION) {
@@ -376,6 +413,9 @@ const PERSPECTIVE_LABELS: Record<Exclude<Perspective, "any">, MessageDescriptor>
  */
 export function filterChips(filters: Filters, countryName: (code: string) => string = (code) => code): FilterChip[] {
   const chips: FilterChip[] = [];
+  if (filters.similar)
+    chips.push({ key: "similar", prefix: msg`Similar to`, label: filters.similar.name, clear: { similar: null } });
+  if (filters.readyOnly) chips.push({ key: "readyOnly", label: msg`Ready to play`, clear: { readyOnly: false } });
   if (filters.map) chips.push({ key: "map", prefix: msg`Map`, label: filters.map, clear: { map: "" } });
   if (filters.version)
     chips.push({

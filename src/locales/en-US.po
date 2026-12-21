@@ -827,6 +827,10 @@ msgstr ""
 msgid "Find server"
 msgstr ""
 
+#: src/components/server-table.tsx
+msgid "Find similar servers"
+msgstr ""
+
 #: src/App.tsx
 msgid "Finding the server at {address}…"
 msgstr ""
@@ -1215,6 +1219,10 @@ msgstr "No favorites yet"
 msgid "No LAN servers found"
 msgstr ""
 
+#: src/components/filter-menu.tsx
+msgid "No mod downloads needed"
+msgstr ""
+
 #: src/components/mods-page.tsx
 msgid "No mods match"
 msgstr ""
@@ -1384,6 +1392,11 @@ msgstr ""
 
 #: src/lib/shared-messages.ts
 msgid "Read what changed in this version."
+msgstr ""
+
+#: src/components/filter-menu.tsx
+#: src/lib/filter.ts
+msgid "Ready to play"
 msgstr ""
 
 #: src/components/server-detail.tsx
@@ -1659,6 +1672,11 @@ msgstr ""
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "Show when you’re using Flare Launcher."
+msgstr ""
+
+#: src/components/filter-menu.tsx
+#: src/lib/filter.ts
+msgid "Similar to"
 msgstr ""
 
 #: src/components/mods-page.tsx

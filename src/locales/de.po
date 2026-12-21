@@ -827,6 +827,10 @@ msgstr "Stattdessen über Steam finden"
 msgid "Find server"
 msgstr "Server finden"
 
+#: src/components/server-table.tsx
+msgid "Find similar servers"
+msgstr "Ähnliche Server finden"
+
 #: src/App.tsx
 msgid "Finding the server at {address}…"
 msgstr "Server unter {address} wird gesucht…"
@@ -1215,6 +1219,10 @@ msgstr "Noch keine Favoriten"
 msgid "No LAN servers found"
 msgstr "Keine LAN-Server gefunden"
 
+#: src/components/filter-menu.tsx
+msgid "No mod downloads needed"
+msgstr "Keine Mod-Downloads nötig"
+
 #: src/components/mods-page.tsx
 msgid "No mods match"
 msgstr "Keine passenden Mods"
@@ -1385,6 +1393,11 @@ msgstr "Problembericht"
 #: src/lib/shared-messages.ts
 msgid "Read what changed in this version."
 msgstr "Lies nach, was sich in dieser Version geändert hat."
+
+#: src/components/filter-menu.tsx
+#: src/lib/filter.ts
+msgid "Ready to play"
+msgstr "Spielbereit"
 
 #: src/components/server-detail.tsx
 msgid "Real time until day breaks on this server. Some servers speed up the night, so it may come sooner."
@@ -1660,6 +1673,11 @@ msgstr "Zusammenfassung anzeigen"
 #: src/components/settings-dialog.tsx
 msgid "Show when you’re using Flare Launcher."
 msgstr "Anzeigen, wenn du Flare Launcher verwendest."
+
+#: src/components/filter-menu.tsx
+#: src/lib/filter.ts
+msgid "Similar to"
+msgstr "Ähnlich wie"
 
 #: src/components/mods-page.tsx
 msgid "Size"
