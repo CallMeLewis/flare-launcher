@@ -6,6 +6,11 @@ to.
 
 ## The core
 
+**Every feature should make finding a server, preparing to play or joining a server easier.**
+Before adding one, name the problem a player runs into and how they'll know it's fixed. A competitor having a
+feature is no reason on its own to add it. If speeding up an existing action, clarifying a message or removing a
+step solves the same problem, do that first.
+
 Flare Launcher helps a player **find a DayZ server, get its mods and join it**. Everything it does should serve one of
 those three steps:
 
