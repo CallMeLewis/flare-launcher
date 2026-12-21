@@ -536,6 +536,10 @@ msgstr "{host} wurde nicht gefunden. Prüfe die Adresse und versuche es erneut."
 msgid "Couldn't forget the password"
 msgstr "Passwort konnte nicht gelöscht werden"
 
+#: src/App.tsx
+msgid "Couldn't import DZSA favourites. Choose DZSA’s settings.json file."
+msgstr "DZSA-Favoriten konnten nicht importiert werden. Wähle die Datei settings.json von DZSA."
+
 #: src/components/server-detail.tsx
 msgid "Couldn't load this server's mods."
 msgstr "Die Mods dieses Servers konnten nicht geladen werden."
@@ -768,6 +772,10 @@ msgstr "Version {version} wird heruntergeladen… {percent}%"
 msgid "Downloading…"
 msgstr "Wird heruntergeladen…"
 
+#: src/App.tsx
+msgid "DZSA favourites added: {count}"
+msgstr "Hinzugefügte DZSA-Favoriten: {count}"
+
 #: src/components/server-password-dialog.tsx
 msgid "Enter server password"
 msgstr "Serverpasswort eingeben"
@@ -969,6 +977,10 @@ msgstr "Wie der Launcher auf diesem Computer aussieht und sich verhält."
 #: src/components/shared-interface.tsx
 msgid "If DayZ is running, it will keep running."
 msgstr "Wenn DayZ läuft, läuft es weiter."
+
+#: src/components/server-toolbar.tsx
+msgid "Import DZSA favourites"
+msgstr "DZSA-Favoriten importieren"
 
 #: src/components/first-run-dialog.tsx
 #: src/components/settings-dialog.tsx
@@ -1226,6 +1238,10 @@ msgstr "Keine Mod-Downloads nötig"
 #: src/components/mods-page.tsx
 msgid "No mods match"
 msgstr "Keine passenden Mods"
+
+#: src/App.tsx
+msgid "No new DZSA favourites found"
+msgstr "Keine neuen DZSA-Favoriten gefunden"
 
 #: src/App.tsx
 msgid "No other servers match your filters"

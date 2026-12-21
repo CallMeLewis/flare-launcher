@@ -4,6 +4,7 @@ mod credentials;
 #[cfg(target_os = "linux")]
 mod desktop;
 mod discord;
+mod discovery;
 mod error;
 mod lan;
 mod launch;
@@ -102,6 +103,7 @@ pub fn run() {
       servers::fetch_servers,
       servers::server_mods,
       query::ping_servers,
+      discovery::import_dzsa,
       lan::search_lan,
       lan::query_servers,
       lan::find_server,

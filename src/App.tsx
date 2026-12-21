@@ -711,6 +711,22 @@ export function App() {
         : null,
     [install, subscribedMods],
   );
+  async function importFavourites() {
+    try {
+      const ids = await backend.importDzsa();
+      if (!ids) return;
+      const added = ids.filter((id) => !favourites.has(id));
+      if (!added.length) {
+        toast.info(t`No new DZSA favourites found`);
+        return;
+      }
+      setFavouriteIds((prev) => [...new Set([...prev, ...added])]);
+      const count = added.length;
+      toast.success(t`DZSA favourites added: ${count}`);
+    } catch {
+      toast.error(t`Couldn't import DZSA favourites. Choose DZSA’s settings.json file.`);
+    }
+  }
   const selectedPing = selected && pings.get(selected.id);
 
   return (
@@ -787,6 +803,7 @@ export function App() {
                     refreshing={view === "lan" ? lan.searching : servers.refreshing}
                     onRefresh={view === "lan" ? lan.search : servers.refresh}
                     refreshLabel={view === "lan" ? t`Search the network again` : t`Refresh server list`}
+                    onImport={view === "favourites" ? () => void importFavourites() : undefined}
                     onAddServer={() => setJoinOpen(true)}
                   />
                   <ServerTable

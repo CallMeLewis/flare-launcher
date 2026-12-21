@@ -50,6 +50,8 @@
     await click("Add to favourites");
     await click("Favourites");
     await wait("saved favourite", () => localStorage.getItem("favourites")?.includes("192.0.2.1"));
+    await click("Import DZSA favourites");
+    await wait("duplicate skipped", () => document.body.innerText.includes("No new DZSA favourites found"));
     await wait("cached mod list", () => document.body.innerText.includes("Server mod list unconfirmed"));
     await click("Download 1 mod and play");
     await wait("download progress", () => document.body.innerText.includes("50%"));

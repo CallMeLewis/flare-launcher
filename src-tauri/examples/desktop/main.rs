@@ -82,6 +82,7 @@ fn main() {
     }).build())
     .invoke_handler(move |invoke| {
       let answer = match invoke.message.command() {
+        "import_dzsa" => json!([ID]),
         "fetch_servers" => json!({"servers":[{
           "id":ID,"name":"Fixture Island","ip":"192.0.2.1","queryPort":27016,"gamePort":2302,
           "players":12,"maxPlayers":60,"map":"enoch","time":"12:00","timeAcceleration":null,

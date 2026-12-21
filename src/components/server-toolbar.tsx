@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, use
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { ListFilter, Plus, RefreshCw, Rows3, X } from "lucide-react";
+import { Import, ListFilter, Plus, RefreshCw, Rows3, X } from "lucide-react";
 import { Button } from "@/ui/components/button";
 import { Input } from "@/ui/components/input";
 import { Dialog, DialogContent, DialogTrigger } from "@/ui/components/dialog";
@@ -37,6 +37,7 @@ type Props = {
   /** What refreshing does in this list, for the button's label. */
   refreshLabel: string;
   /** Opens Add server, for finding a server by its address. */
+  onImport?: () => void;
   onAddServer: () => void;
 };
 
@@ -57,6 +58,7 @@ export function ServerToolbar({
   refreshing,
   onRefresh,
   refreshLabel,
+  onImport,
   onAddServer,
 }: Props) {
   const { t, i18n } = useLingui();
@@ -94,6 +96,18 @@ export function ServerToolbar({
           onClear={reset}
           onMore={() => setMenuOpen(true)}
         />
+      )}
+      {onImport && (
+        <Button
+          variant="outline"
+          size="icon"
+          className="shrink-0"
+          title={t`Import DZSA favourites`}
+          aria-label={t`Import DZSA favourites`}
+          onClick={onImport}
+        >
+          <Import aria-hidden />
+        </Button>
       )}
       <SmartSearch filters={filters} onChange={set} maps={maps} versions={versions} mods={mods} />
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
