@@ -1,3 +1,4 @@
+import { mapArtwork } from "@/lib/map-artwork";
 import { useEffect } from "react";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -81,7 +82,7 @@ export function GameStartDialog({
           </>
         ) : (
           <>
-            <div className="signal-art" aria-hidden />
+            <div className="signal-art" style={mapArtwork(server.map, "launch")} aria-hidden />
             <p className="signal-start-name font-semibold break-words">{server.name}</p>
             <DialogDescription className="sr-only">
               {server.ip}:{server.gamePort}

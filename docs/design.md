@@ -15,7 +15,7 @@ Use the semantic tokens in `src/ui/theme.css` and the launcher-specific styles i
 | Primary action | #FF6941 | #AD3517 |
 | Selected row | #302621 | #F9E1D4 |
 
-Use bundled Barlow Condensed for section headings, IBM Plex Sans for controls and prose, and JetBrains Mono with tabular figures for data. Keep server names as their owners wrote them. The landscape is decorative and shared across maps. A text label identifies the actual map.
+Use bundled Barlow Condensed for section headings, IBM Plex Sans for controls and prose, and JetBrains Mono with tabular figures for data. Keep server names as their owners wrote them. The launch deck and start dialog use local map artwork, with the shared landscape as a fallback. A text label identifies the actual map.
 
 ## Density
 

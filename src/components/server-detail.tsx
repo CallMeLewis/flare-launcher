@@ -1,3 +1,4 @@
+import { mapArtwork } from "@/lib/map-artwork";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -496,7 +497,11 @@ export function ServerDetail({
         )}
       </div>
       <footer className="signal-deck relative grid items-center">
-        <div className="signal-art row-span-2 self-stretch max-xl:hidden" aria-hidden />
+        <div
+          className="signal-art row-span-2 self-stretch max-xl:hidden"
+          style={mapArtwork(server.map, expanded ? "detail" : "wide")}
+          aria-hidden
+        />
         <div className="signal-identity flex min-w-0 flex-col">
           <div className="flex min-w-0 items-center gap-3">
             <h2 title={server.name} className="truncate font-semibold">
