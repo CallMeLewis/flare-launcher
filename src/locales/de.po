@@ -1665,6 +1665,10 @@ msgstr "Anzeigen, wenn du Flare Launcher verwendest."
 msgid "Size"
 msgstr "Größe"
 
+#: src/components/server-detail.tsx
+msgid "Size unknown"
+msgstr "Größe unbekannt"
+
 #: src/lib/launch-options.ts
 msgid "Skip the intro"
 msgstr "Intro überspringen"

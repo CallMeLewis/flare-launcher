@@ -1665,6 +1665,10 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
+#: src/components/server-detail.tsx
+msgid "Size unknown"
+msgstr ""
+
 #: src/lib/launch-options.ts
 msgid "Skip the intro"
 msgstr ""

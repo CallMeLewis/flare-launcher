@@ -375,7 +375,8 @@ export function ServerDetail({
   ) : (
     (warning ?? (serverCheck === "pending" ? t`Checking mods` : t`All up to date`))
   );
-  const sizeLabel = downloadSize !== null && missing > 0 ? (updating ? t`up to ${downloadSize}` : downloadSize) : null;
+  const sizeLabel =
+    missing === 0 ? null : downloadSize === null ? t`Size unknown` : updating ? t`up to ${downloadSize}` : downloadSize;
   const closeDetails = () => {
     setExpanded(false);
     toggleRef.current?.focus({ preventScroll: true });

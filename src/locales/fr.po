@@ -1665,6 +1665,10 @@ msgstr "Afficher votre activité sur Flare Launcher."
 msgid "Size"
 msgstr "Taille"
 
+#: src/components/server-detail.tsx
+msgid "Size unknown"
+msgstr "Taille inconnue"
+
 #: src/lib/launch-options.ts
 msgid "Skip the intro"
 msgstr "Passer l’intro"
