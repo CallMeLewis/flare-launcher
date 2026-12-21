@@ -15,6 +15,8 @@
     "app": "tauri dev",
     "app:build": "tauri build",
     "test": "vitest run",
+    "test:desktop": "pnpm build && node scripts/test-desktop.ts",
+    "bench:servers": "vitest bench --run --reporter verbose --silent=false src/lib/filter.bench.ts",
     "i18n": "lingui extract --clean",
     "lint": "oxlint --deny-warnings",
     "format": "prettier --write . && cargo fmt --all --manifest-path src-tauri/Cargo.toml",

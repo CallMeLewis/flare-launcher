@@ -107,11 +107,17 @@ export function ServerDetail({
   const measurePreviews = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
     // Reserve room for the remaining count, then budget for a name and size per mod.
+    let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
-      setPreviewLimit(Math.max(1, Math.min(3, Math.floor((entry.contentRect.width - 48) / 210))));
+      const limit = Math.max(1, Math.min(3, Math.floor((entry.contentRect.width - 48) / 210)));
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setPreviewLimit(limit));
     });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
   const detailsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -131,6 +137,9 @@ export function ServerDetail({
   const [modsAttempt, setModsAttempt] = useState(0);
   // Which mods are installed couldn't be checked. Play still works: joining checks the mods again.
   const [checkFailed, setCheckFailed] = useState(false);
+  const [unverified, setUnverified] = useState<ReadonlySet<number>>(new Set());
+  const [unreadable, setUnreadable] = useState<ReadonlySet<number>>(new Set());
+  const [serverCheck, setServerCheck] = useState<"pending" | "confirmed" | "cached">("pending");
   // When this copy of the server arrived, and the time now, to work out how far its clock has moved on since.
   const [receivedAt, setReceivedAt] = useState(Date.now);
   const [now, setNow] = useState(Date.now);
@@ -162,6 +171,9 @@ export function ServerDetail({
   const showMods = useCallback((list: Mod[]) => {
     if (sameMods(shown.current.mods, list)) return;
     shown.current.mods = list;
+    setUnverified(new Set());
+    setUnreadable(new Set());
+    setCheckFailed(false);
     setMods(list);
     setInstalled(null);
     setSizes({});
@@ -182,6 +194,9 @@ export function ServerDetail({
     setDiffering(new Map());
     setModsFailed(false);
     setCheckFailed(false);
+    setUnverified(new Set());
+    setUnreadable(new Set());
+    setServerCheck("pending");
     // Only the server list knows a server's mods.
     if (unlisted) return;
     // Not cancelled when the effect cleans up, which development runs do straight away: an answer counts as long as
@@ -220,7 +235,9 @@ export function ServerDetail({
   const takeAnswer = useCallback(
     (check: number, serverId: string, found: ServerModCheck) => {
       if (check !== latestCheck.current) return;
+      setServerCheck(found.mods ? "confirmed" : "cached");
       if (found.mods) {
+        setModsFailed(false);
         // Different from the list on show when the server changed its mods since the list was made. Showing them
         // checks them again.
         showMods(found.mods);
@@ -231,6 +248,7 @@ export function ServerDetail({
           .then((list) => check === latestCheck.current && showMods(list))
           .catch(() => {});
       }
+      setUnreadable(new Set(found.unreadable));
       setDiffering(new Map(found.differing.map((m) => [m.id, m.updatedAt])));
     },
     [showMods],
@@ -239,11 +257,12 @@ export function ServerDetail({
   const checkMods = useCallback(async () => {
     if (!mods || unlisted || shown.current.id !== server.id || shown.current.mods !== mods) return;
     const check = ++latestCheck.current;
+    setServerCheck("pending");
     // Asks the server, so it can be slow: Play doesn't wait for it.
     const asked = backend
       .checkServerMods(dayzDir, server.id)
-      .then((found) => takeAnswer(check, server.id, found))
-      .catch(() => {});
+      .catch(() => ({ mods: null, differing: [], unreadable: [] }))
+      .then((found) => takeAnswer(check, server.id, found));
     if (!canCheckMods) return asked;
     const found = await backend
       .installedMods(
@@ -253,6 +272,7 @@ export function ServerDetail({
       .catch(() => null);
     if (check === latestCheck.current) {
       setCheckFailed(!found);
+      setUnverified(new Set(found?.unverified));
       if (found) {
         setInstalled(new Set(found.installed));
         setOutdated(new Set(found.outdated));
@@ -290,8 +310,8 @@ export function ServerDetail({
       const check = latestCheck.current;
       backend
         .checkServerMods(dayzDir, server.id)
-        .then((found) => takeAnswer(check, server.id, found))
-        .catch(() => {});
+        .catch(() => ({ mods: null, differing: [], unreadable: [] }))
+        .then((found) => takeAnswer(check, server.id, found));
     }, DIFFERING_RECHECK_MS);
     return () => clearInterval(timer);
   }, [anyDiffering, unlisted, dayzDir, server.id, takeAnswer]);
@@ -326,13 +346,18 @@ export function ServerDetail({
   const modCount = mods?.length ?? server.modCount;
   const installedCount = modCount - missing;
   const vanilla = !unlisted && !modsFailed && mods?.length === 0;
+  const incomplete = unverified.size > 0 || (canCheckMods && unreadable.size > 0);
+  const warning =
+    serverCheck === "cached" ? t`Server mod list unconfirmed` : incomplete ? t`Mod versions unconfirmed` : null;
   const modSummary = checking ? (
     t`Checking mods`
   ) : modsFailed ? (
     t`Couldn't load this server's mods.`
+  ) : mods?.length === 0 && serverCheck !== "confirmed" ? (
+    (warning ?? t`Checking mods`)
   ) : mods?.length === 0 ? (
     t`This is a vanilla server. No mods needed.`
-  ) : checkFailed && !installed ? (
+  ) : checkFailed ? (
     t`Couldn't check your mods`
   ) : !installed || !mods ? (
     t`${plural(modCount, { one: "# mod", other: "# mods" })}`
@@ -347,7 +372,7 @@ export function ServerDetail({
   ) : differingCount ? (
     t`${plural(differingCount, { one: "# differs from the server", other: "# differ from the server" })}`
   ) : (
-    t`All up to date`
+    (warning ?? (serverCheck === "pending" ? t`Checking mods` : t`All up to date`))
   );
   const sizeLabel = downloadSize !== null && missing > 0 ? (updating ? t`up to ${downloadSize}` : downloadSize) : null;
   const closeDetails = () => {
@@ -366,6 +391,7 @@ export function ServerDetail({
       size={modSize(mod.steamWorkshopId)}
       installed={installed ? installed.has(mod.steamWorkshopId) : null}
       differs={differs(mod.steamWorkshopId)}
+      unverified={unverified.has(mod.steamWorkshopId) || unreadable.has(mod.steamWorkshopId)}
       updatedAt={differing.get(mod.steamWorkshopId) ?? null}
       progress={progressById.get(mod.steamWorkshopId)}
     />
@@ -406,6 +432,12 @@ export function ServerDetail({
               : t`This server isn't answering, so it's probably offline or restarting. You can still try to join.`}
           </Notice>
         )}
+        {expanded && !unlisted && !downloading && serverCheck === "cached" && (
+          <Notice>{t`The server didn't confirm its mods. Using the last known list. Refresh this server to try again.`}</Notice>
+        )}
+        {expanded && !unlisted && !downloading && unverified.size > 0 && (
+          <Notice>{t`Some installed versions couldn't be checked against the Workshop. You can still join.`}</Notice>
+        )}
         {versionDiffers === -1 && (
           <Notice>
             {t`This server runs an older version of DayZ (${serverVersion}) than this computer (${gameVersion}). It's likely to turn you away until it updates.`}
@@ -416,7 +448,7 @@ export function ServerDetail({
             {t`This server runs a newer version of DayZ (${serverVersion}) than this computer (${gameVersion}). Update DayZ in Steam, then join.`}
           </Notice>
         )}
-        {differingCount > 0 && !downloading && (
+        {differingCount > 0 && !downloading && !incomplete && (
           <Notice>
             {t`${plural(differingCount, {
               one: "The server doesn't have the latest version of # mod. You can usually still join, but it may not work as it should until the server updates.",
@@ -554,9 +586,10 @@ export function ServerDetail({
         ) : (
           <>
             <div className="signal-recap flex min-w-0 flex-col justify-center">
-              <p className="truncate font-medium" role="status">
+              <p className={cn("truncate font-medium", warning && "text-warning")} role="status">
                 {modSummary}
                 {sizeLabel && <> &nbsp;({sizeLabel})</>}
+                {warning && (missing > 0 || differingCount > 0) && <> · {warning}</>}
               </p>
               {missing > 0 && (
                 <div ref={measurePreviews} inert={expanded} className="signal-download-chips flex min-w-0 gap-3">
@@ -818,6 +851,7 @@ function ModRow({
   size,
   installed,
   differs,
+  unverified,
   updatedAt,
   progress,
 }: {
@@ -827,6 +861,7 @@ function ModRow({
   installed: boolean | null;
   /** Installed, but the server runs a different version. */
   differs: boolean;
+  unverified: boolean;
   /** When a differing mod was updated on the Workshop, if known. */
   updatedAt: number | null;
   progress: ModProgress | undefined;
@@ -842,15 +877,21 @@ function ModRow({
     <li
       className={cn("group flex min-w-0 items-center gap-3 hover:bg-accent/50", status === "missing" && "text-warning")}
     >
-      {status === "installed" ? (
+      {status === "installed" && unverified && !progress ? (
+        <span title={t`Version unconfirmed`}>
+          <CircleAlert className="size-4 shrink-0 text-warning" role="img" aria-label={t`Version unconfirmed`} />
+        </span>
+      ) : status === "installed" ? (
         <Check className="size-4 shrink-0 text-muted-foreground" role="img" aria-label={t`Installed`} />
       ) : status === "differs" ? (
         <span
           className="shrink-0"
           title={
-            updated === null
-              ? t`The server doesn't have the latest version from the Workshop`
-              : t`The server doesn't have the latest version from the Workshop, updated ${updated}`
+            unverified
+              ? t`Different version from the server`
+              : updated === null
+                ? t`The server doesn't have the latest version from the Workshop`
+                : t`The server doesn't have the latest version from the Workshop, updated ${updated}`
           }
         >
           <TriangleAlert

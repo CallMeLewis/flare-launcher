@@ -980,10 +980,6 @@ msgid "Install and restart"
 msgstr "Instalar y reiniciar"
 
 #: src/lib/shared-messages.ts
-msgid "Install downloaded updates when Flare closes."
-msgstr "Instala las actualizaciones descargadas al cerrar Flare."
-
-#: src/lib/shared-messages.ts
 msgid "Install version {version}?"
 msgstr "¿Instalar la versión {version}?"
 
@@ -1143,6 +1139,11 @@ msgstr "Progreso de la actualización de mods"
 #: src/components/mods-page.tsx
 msgid "Mod verify progress"
 msgstr "Progreso de la verificación de mods"
+
+#: src/App.tsx
+#: src/components/server-detail.tsx
+msgid "Mod versions unconfirmed"
+msgstr "Versiones de mods sin confirmar"
 
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
@@ -1601,6 +1602,10 @@ msgstr "Servidor encontrado"
 msgid "Server lists"
 msgstr "Listas de servidores"
 
+#: src/components/server-detail.tsx
+msgid "Server mod list unconfirmed"
+msgstr "Lista de mods del servidor sin confirmar"
+
 #: src/components/server-password-dialog.tsx
 msgid "Server password"
 msgstr "Contraseña del servidor"
@@ -1671,6 +1676,11 @@ msgstr "Saltar la intro y las pantallas de inicio"
 #: src/lib/launch-options.ts
 msgid "Skip the splash screens"
 msgstr "Saltar las pantallas de inicio"
+
+#: src/components/mods-page.tsx
+#: src/components/server-detail.tsx
+msgid "Some installed versions couldn't be checked against the Workshop. You can still join."
+msgstr "No se han podido comparar algunas versiones instaladas con las del Workshop. Puedes unirte igualmente."
 
 #: src/components/crash-screen.tsx
 msgid "Something went wrong"
@@ -1925,6 +1935,10 @@ msgstr "No se pudo enviar el informe: {error}"
 #: src/lib/backend-messages.ts
 msgid "The server answered but didn't send its details. Try again in a moment."
 msgstr "El servidor respondió, pero no envió sus datos. Vuelve a intentarlo en un momento."
+
+#: src/components/server-detail.tsx
+msgid "The server didn't confirm its mods. Using the last known list. Refresh this server to try again."
+msgstr "El servidor no ha confirmado sus mods. Se usa la última lista conocida. Actualiza este servidor para volver a intentarlo."
 
 #: src/components/server-detail.tsx
 msgid "The server doesn't have the latest version from the Workshop"
@@ -2223,6 +2237,11 @@ msgstr "La versión {version} se instalará cuando cierres {app}."
 #: src/lib/shared-messages.ts
 msgid "Version {version} will install when you close {app}. Select to install it now."
 msgstr "La versión {version} se instalará cuando cierres {app}. Selecciona para instalarla ahora."
+
+#: src/components/mods-page.tsx
+#: src/components/server-detail.tsx
+msgid "Version unconfirmed"
+msgstr "Versión sin confirmar"
 
 #: src/components/settings-dialog.tsx
 msgid "Version, updates and release notes."

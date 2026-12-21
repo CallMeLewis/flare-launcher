@@ -1,13 +1,14 @@
 import { t } from "@lingui/core/macro";
 import type { ModProgress, ServerRow, SubscribedMod } from "./types";
 
-/** Where a subscribed mod stands: on this computer and current, needing a download, or gone from the Workshop. */
-export type ModState = "missing" | "outdated" | "removed" | "current";
+/** Unknown timestamps leave installed files usable without claiming their version is current. */
+export type ModState = "missing" | "outdated" | "removed" | "unverified" | "current";
 
 export function modState(mod: SubscribedMod): ModState {
-  if (!mod.installed) return "missing";
-  if (mod.updatedAt !== null && mod.latestUpdatedAt !== null && mod.latestUpdatedAt > mod.updatedAt) return "outdated";
   if (mod.removed) return "removed";
+  if (!mod.installed) return "missing";
+  if (mod.updatedAt === null || mod.latestUpdatedAt === null) return "unverified";
+  if (mod.latestUpdatedAt > mod.updatedAt) return "outdated";
   return "current";
 }
 
@@ -46,15 +47,16 @@ export type ModSort = { key: ModSortKey; descending: boolean };
 export const DEFAULT_MOD_SORT: ModSort = { key: "servers", descending: true };
 
 // What needs doing first.
-const STATE_ORDER: Record<ModState, number> = { missing: 0, outdated: 1, removed: 2, current: 3 };
+const STATE_ORDER: Record<ModState, number> = { missing: 0, outdated: 1, removed: 2, unverified: 3, current: 4 };
+
+const compareNames = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }).compare;
 
 export function sortMods(
   mods: readonly SubscribedMod[],
   sort: ModSort,
   servers: ReadonlyMap<number, number>,
 ): SubscribedMod[] {
-  const byName = (a: SubscribedMod, b: SubscribedMod) =>
-    modName(a).localeCompare(modName(b), undefined, { sensitivity: "base", numeric: true });
+  const byName = (a: SubscribedMod, b: SubscribedMod) => compareNames(modName(a), modName(b));
   const value = (mod: SubscribedMod): number => {
     switch (sort.key) {
       case "servers":

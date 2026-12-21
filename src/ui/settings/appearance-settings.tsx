@@ -1,3 +1,5 @@
+import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { ReactNode } from "react";
 import { desktopPlatform } from "../lib/desktop";
 import { useFlare } from "../lib/flare";
@@ -11,9 +13,7 @@ export const INTERFACE_SCALES = [0.9, 1, 1.1, 1.25, 1.5];
 
 /** Shows the window at a size (from `INTERFACE_SCALES`) by zooming its webview. Needs `core:webview:allow-set-webview-zoom`. */
 export async function setInterfaceScale(scale: number): Promise<void> {
-  const { isTauri } = await import("@tauri-apps/api/core");
   if (!isTauri()) return;
-  const { getCurrentWebview } = await import("@tauri-apps/api/webview");
   await getCurrentWebview().setZoom(scale);
 }
 

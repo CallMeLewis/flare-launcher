@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle, SearchX, ServerCrash, Star } from "lucide-react";
 import { toast } from "sonner";
 import { plural, t as translate } from "@lingui/core/macro";
@@ -7,29 +7,27 @@ import { AppShell } from "@/ui";
 import { ServerPasswordDialog } from "@/components/server-password-dialog";
 import { AppMark } from "@/components/app-mark";
 import { AppSidebar, type View } from "@/components/app-sidebar";
-import { FirstRunDialog } from "@/components/first-run-dialog";
 import { GameStartDialog, type GameStart } from "@/components/game-start-dialog";
-import { JoinAddressDialog } from "@/components/join-address-dialog";
-import { ModsPage } from "@/components/mods-page";
-import { ReportDialog } from "@/components/report-dialog";
 import { ServerDetail, DownloadStatus } from "@/components/server-detail";
 import { ServerTable } from "@/components/server-table";
 import { ServerToolbar } from "@/components/server-toolbar";
-import { SettingsDialog } from "@/components/settings-dialog";
 import { Message } from "@/components/message";
 import { Button } from "@/ui/components/button";
 import { useLan } from "@/hooks/use-lan";
 import { usePings } from "@/hooks/use-pings";
 import { useServers } from "@/hooks/use-servers";
 import { useAppMenuOffer } from "@/hooks/use-app-menu-offer";
-import { useStoredState } from "@/hooks/use-stored-state";
+import { DEFAULT_SETTINGS, restoreSettings } from "@/lib/settings";
+import { storedValue, useStoredState } from "@/hooks/use-stored-state";
 import { useSubscribedMods } from "@/hooks/use-subscribed-mods";
 import { backend, errorMessage, hasSystemTitleBar } from "@/lib/backend";
 import { withReportedSizes } from "@/lib/format";
 import { followLanguage } from "@/lib/i18n";
 import { launchArgs } from "@/lib/launch-options";
 import { needsDownload, serverCounts, type ModJob } from "@/lib/mods";
-import { reportable } from "@/lib/report";
+import { createDownloads, waitForStart } from "@/lib/play";
+import { replaceRows, savedLookups } from "@/lib/saved-servers";
+import { reportable, useReportRequest } from "@/lib/report";
 import { followTheme } from "@/lib/theme";
 import {
   DEFAULT_FILTERS,
@@ -53,24 +51,23 @@ import {
 } from "@/lib/filter";
 import { countryName } from "@/lib/countries";
 
-import type { Install, PlayJob, ServerRow, Settings } from "@/lib/types";
+import type { Install, PlayJob, ServerRow } from "@/lib/types";
 
-const DEFAULT_SETTINGS: Settings = {
-  profileName: "",
-  dayzDir: "",
-  extraArgs: "",
-  uiScale: 1,
-  theme: "system",
-  language: "system",
-  skipIntro: true,
-  noSplash: true,
-  noPause: false,
-  windowed: false,
-  afterLaunch: "keep",
-  discordStatus: true,
-};
+const ModsPage = lazy(() => import("@/components/mods-page").then((module) => ({ default: module.ModsPage })));
+const SettingsDialog = lazy(() =>
+  import("@/components/settings-dialog").then((module) => ({ default: module.SettingsDialog })),
+);
+const FirstRunDialog = lazy(() =>
+  import("@/components/first-run-dialog").then((module) => ({ default: module.FirstRunDialog })),
+);
+const JoinAddressDialog = lazy(() =>
+  import("@/components/join-address-dialog").then((module) => ({ default: module.JoinAddressDialog })),
+);
+const ReportDialog = lazy(() =>
+  import("@/components/report-dialog").then((module) => ({ default: module.ReportDialog })),
+);
+
 const MAX_RECENT = 30;
-const GAME_START_TIMEOUT_SECS = 90;
 
 // Worded when they fire, in the language active then.
 const onRefreshFailed = (message: string) =>
@@ -79,12 +76,6 @@ const onLanSearchFailed = (message: string) =>
   toast.error(translate`Couldn't search the network`, { description: message });
 const onModsRefreshFailed = (message: string) =>
   toast.error(translate`Couldn't check your mods`, { description: message });
-
-/** Adds rows to a list, replacing any with the same id. */
-const withRows = (rows: ServerRow[], added: ServerRow[]) => {
-  const ids = new Set(added.map((row) => row.id));
-  return [...rows.filter((row) => !ids.has(row.id)), ...added];
-};
 
 export function App() {
   const { t, i18n } = useLingui();
@@ -96,14 +87,15 @@ export function App() {
 
   const [storedSettings, setSettings] = useStoredState("settings", DEFAULT_SETTINGS);
   // Settings saved by older versions lack newer fields.
-  const settings = useMemo(() => ({ ...DEFAULT_SETTINGS, ...storedSettings }), [storedSettings]);
+  const settings = useMemo(() => restoreSettings(storedSettings), [storedSettings]);
   const [favouriteIds, setFavouriteIds] = useStoredState<string[]>("favourites", []);
   const [recentIds, setRecentIds] = useStoredState<string[]>("recent", []);
   // The last known details of favourite and recent servers, to keep showing one that drops out of the server list.
   const [savedServers, setSavedServers] = useStoredState<Record<string, ServerRow>>("savedServers", {});
   const [storedSort, setSort] = useStoredState<Sort>("sort", DEFAULT_SORT);
   // A saved sort can name a column that no longer exists.
-  const sort = SORT_KEYS.includes(storedSort.key) ? storedSort : DEFAULT_SORT;
+  const sort =
+    SORT_KEYS.includes(storedSort.key) && typeof storedSort.descending === "boolean" ? storedSort : DEFAULT_SORT;
   // Standing preferences such as ping are remembered between launches; search, map, version and mods start fresh.
   const [storedFilters, setStoredFilters] = useStoredState<Record<string, unknown>>("filters", {});
   const [sessionFilters, setSessionFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -127,8 +119,10 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // A direct address may be absent from the public list or excluded by the current filters.
   const [addressId, setAddressId] = useState<string | null>(null);
+  const asked = useRef<ReturnType<typeof savedLookups> | null>(null);
   const selectAddress = useCallback((server: ServerRow) => {
-    setAskedRows((rows) => withRows(rows, [server]));
+    asked.current?.rememberAddress(server.id);
+    setAskedRows((rows) => replaceRows(rows, [server]));
     setAddressId(server.id);
     setSelectedId(server.id);
   }, []);
@@ -140,30 +134,38 @@ export function App() {
     setAddressId(null);
     setView(next);
   };
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const report = useReportRequest();
+  // Mount on first use, then keep the dialogs mounted for their close animations and focus restoration.
+  const [settingsOpen, setSettingsOpen] = useState<boolean>();
   const [settingsSection, setSettingsSection] = useState("game");
   const openFolderSettings = useCallback(() => {
     setSettingsSection("folders");
     setSettingsOpen(true);
   }, []);
   // First-time setup, shown once. Anyone with saved settings has used the launcher before, so it counts as done.
-  const [setupDone, setSetupDone] = useStoredState("setupDone", localStorage.getItem("settings") !== null);
-  const [setupOpen, setSetupOpen] = useState(!setupDone);
-  const [joinOpen, setJoinOpen] = useState(false);
-  const [install, setInstall] = useState<Install | null | undefined>(undefined);
+  const [setupDone, setSetupDone] = useStoredState("setupDone", storedValue("settings") !== null);
+  const [setupOpen, setSetupOpen] = useState(setupDone ? undefined : true);
+  const [joinOpen, setJoinOpen] = useState<boolean>();
+  const [detected, setDetected] = useState<{ folder: string; install: Install | null }>();
+  const install = detected?.folder === settings.dayzDir ? detected.install : undefined;
   const [job, setJob] = useState<PlayJob | null>(null);
   const [installVersion, setInstallVersion] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    // Kept as it was when nothing changed, so what depends on it isn't checked again.
-    const update = (found: Install | null) =>
-      !cancelled && setInstall((current) => (JSON.stringify(current) === JSON.stringify(found) ? current : found));
-    const detect = () =>
-      backend
-        .detectInstall(settings.dayzDir)
-        .then(update)
-        .catch(() => update(null));
+    let latest = 0;
+    const detect = async () => {
+      const request = ++latest;
+      const folder = settings.dayzDir;
+      const found = await backend.detectInstall(folder).catch(() => null);
+      if (cancelled || request !== latest) return;
+      // Keep the same object on focus unless the install changed.
+      setDetected((current) =>
+        current?.folder === folder && JSON.stringify(current.install) === JSON.stringify(found)
+          ? current
+          : { folder, install: found },
+      );
+    };
     const timer = setTimeout(detect, 300);
     // DayZ can update while the launcher is open, changing its version.
     window.addEventListener("focus", detect);
@@ -245,7 +247,7 @@ export function App() {
   // Servers found by asking them directly that the server list doesn't have.
   const listedIds = useMemo(() => new Set(servers.rows.map((row) => row.id)), [servers.rows]);
   const extraRows = useMemo(
-    () => withRows(askedRows, lan.rows).filter((row) => !listedIds.has(row.id)),
+    () => replaceRows(askedRows, lan.rows).filter((row) => !listedIds.has(row.id)),
     [listedIds, askedRows, lan.rows],
   );
   const byId = useMemo(
@@ -254,7 +256,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (servers.status !== "ready") return;
+    if (servers.status === "loading") return;
     setSavedServers((saved) => {
       const next: Record<string, ServerRow> = {};
       for (const id of new Set([...favouriteIds, ...recentIds])) {
@@ -270,7 +272,7 @@ export function App() {
   // Saved servers missing from the server list, which leaves out servers that are offline.
   const unlistedRows = useMemo(
     () =>
-      servers.status === "ready"
+      servers.status !== "loading"
         ? Object.values(savedServers)
             .filter((row) => !byId.has(row.id) && (favourites.has(row.id) || recents.has(row.id)))
             .map((row) => ({ ...row, players: 0 }))
@@ -281,20 +283,21 @@ export function App() {
 
   // A saved server missing from the list may be on the local network or one added by address, so it's asked
   // directly, once per server list. Servers already asked are asked again, so a refresh updates their players and mods.
-  const asked = useRef<{ rows: ServerRow[]; ids: Set<string> }>({ rows: [], ids: new Set() });
   useEffect(() => {
-    if (servers.status !== "ready") return;
-    if (asked.current.rows !== servers.rows) asked.current = { rows: servers.rows, ids: new Set() };
-    const ids = [...new Set([...favouriteIds, ...recentIds])].filter(
-      (id) => !listedIds.has(id) && !asked.current.ids.has(id),
+    if (servers.refreshing) {
+      asked.current = null;
+      return;
+    }
+    if (servers.status === "loading") return;
+    if (asked.current?.list !== servers.rows) asked.current = savedLookups(servers.rows);
+    const round = asked.current;
+    void round.refresh(
+      [...favouriteIds, ...recentIds],
+      backend.queryServers,
+      (requested, found) => setAskedRows((rows) => replaceRows(rows, found, requested)),
+      () => asked.current === round,
     );
-    if (ids.length === 0) return;
-    for (const id of ids) asked.current.ids.add(id);
-    backend
-      .queryServers(ids)
-      .then((found) => setAskedRows((rows) => withRows(rows, found)))
-      .catch(() => {});
-  }, [servers.status, servers.rows, listedIds, favouriteIds, recentIds]);
+  }, [servers.status, servers.refreshing, servers.rows, favouriteIds, recentIds]);
 
   const { search: searchLan } = lan;
   useEffect(() => {
@@ -361,7 +364,9 @@ export function App() {
   const filteringByPlayers = filters.hasPlayers || filters.notFull;
   const filterPingVersion = filteringByPing || filteringByPlayers ? pings.version : 0;
   const filtered = useMemo(() => {
-    if (view !== "all") return filterServers(inView, applied, servers.modNames, getPing, gameVersion);
+    if (view !== "all") {
+      return filterServers(inView, applied, servers.modNames, getPing, gameVersion, unlisted);
+    }
     // Favourites stay at the top of the full list whatever the filters, so one that empties or goes offline doesn't
     // vanish from it; only the search narrows them.
     return [
@@ -380,7 +385,7 @@ export function App() {
     ];
     // filterPingVersion is a dependency so ping filters update as results arrive.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, inView, applied, search, favourites, servers.modNames, getPing, filterPingVersion, gameVersion]);
+  }, [view, inView, applied, search, unlisted, favourites, servers.modNames, getPing, filterPingVersion, gameVersion]);
 
   const sortingByPing = sort.key === "ping";
   const pingVersion = sortingByPing ? pings.version : 0;
@@ -434,6 +439,7 @@ export function App() {
   // One join at a time: downloads whatever mods are missing, then starts the game,
   // unless the player only asked for the mods.
   const playing = useRef(false);
+  const [downloads] = useState(() => createDownloads(backend));
   const [passwordServer, setPasswordServer] = useState<ServerRow | null>(null);
   // DayZ starting, shown over the app once the mods are ready. The ref says whether the player has hidden it, so a
   // problem afterwards still reaches them as a notification.
@@ -445,7 +451,8 @@ export function App() {
   }, []);
   const hideGameStart = useCallback(() => showGameStart(null), [showGameStart]);
   const play = useCallback(
-    async (server: ServerRow, password = "", startGame = true) => {
+    async (server: ServerRow, password = "", mode: "join" | "list" | "mods" = "join") => {
+      const startGame = mode !== "mods";
       if (playing.current) return;
       // Claimed straight away, as looking up a saved password can wait on the keyring.
       playing.current = true;
@@ -457,6 +464,22 @@ export function App() {
           });
           return;
         }
+        // A quick join from a row can beat the debounced folder check on startup.
+        const detectedInstall = install === undefined ? await backend.detectInstall(settings.dayzDir) : install;
+        if (!detectedInstall) {
+          toast.error(t`DayZ wasn't found`, {
+            description: t`Set the DayZ folder in Settings.`,
+            action: { label: t`Open Settings`, onClick: openFolderSettings },
+          });
+          return;
+        }
+        // Quick joins skip the panel's version warning. Check after detection, even on the first click.
+        if (mode === "list" && compareGameVersions(server.version, detectedInstall.gameVersion)) {
+          toast.info(t`This server runs a different version of DayZ`, {
+            description: t`It's likely to turn you away. Check the warning below before selecting Play anyway.`,
+          });
+          return;
+        }
         // Joining from the list, by double-click or Enter, uses the password the player chose to remember.
         if (startGame && server.password && !password) {
           password = (await backend.savedPassword(server.id).catch(() => null)) ?? "";
@@ -464,13 +487,6 @@ export function App() {
         // Without its password the server turns the player away only after the mods download and DayZ starts.
         if (startGame && server.password && !password) {
           setPasswordServer(server);
-          return;
-        }
-        if (!install) {
-          toast.error(t`DayZ wasn't found`, {
-            description: t`Set the DayZ folder in Settings.`,
-            action: { label: t`Open Settings`, onClick: openFolderSettings },
-          });
           return;
         }
         const job: Omit<PlayJob, "phase"> = {
@@ -488,7 +504,9 @@ export function App() {
         const missing = ids.filter((id) => !installed.has(id));
 
         if (!startGame && missing.length === 0) {
-          toast.info(t`Every mod is already up to date`, { description: server.name });
+          toast.info(check.unverified.length ? t`Mod versions unconfirmed` : t`Every mod is already up to date`, {
+            description: server.name,
+          });
           return;
         }
 
@@ -498,7 +516,7 @@ export function App() {
           const queued = missing.map((id) => ({ id, status: "queued" as const, downloaded: 0, total: 0 }));
           const { sizes, outdated } = check;
           setJob({ ...job, phase: "downloading", progress: queued, sizes, outdated });
-          const finished = await backend.downloadMods(missing, (progress) =>
+          const finished = await downloads.run(missing, (progress) =>
             setJob((current) => current && { ...current, progress, sizes: withReportedSizes(current.sizes, progress) }),
           );
           setInstallVersion((version) => version + 1);
@@ -531,22 +549,22 @@ export function App() {
         });
         setRecentIds((ids) => [server.id, ...ids.filter((id) => id !== server.id)].slice(0, MAX_RECENT));
         // Joining keeps showing DayZ starting until the game is running: on Linux, Steam and Proton take a while first.
-        const started = await backend.waitForGame(GAME_START_TIMEOUT_SECS);
-        if (!started) {
+        const action = await waitForStart(backend, settings.afterLaunch);
+        if (action === "slow") {
           if (gameStartShown.current) showGameStart({ ...start, stage: "slow" });
           else
             toast.info(
               t`DayZ hasn't started yet`,
               reportable("slowStart", null, t`It may still be loading. If it doesn't open, check Steam for a message.`),
             );
-        } else if (settings.afterLaunch === "keep") {
+        } else if (action === "keep") {
           if (gameStartShown.current) showGameStart({ ...start, stage: "running" });
         } else {
           // Out of the way along with the window, so it isn't still there when the launcher comes back.
           showGameStart(null);
         }
-        if (settings.afterLaunch === "minimise") void backend.minimiseWindow();
-        if (settings.afterLaunch === "close") void backend.closeWindow();
+        if (action === "minimise") void backend.minimiseWindow();
+        if (action === "close") void backend.closeWindow();
       } catch (e) {
         setInstallVersion((version) => version + 1);
         if (gameStartShown.current) {
@@ -562,25 +580,10 @@ export function App() {
         setJob(null);
       }
     },
-    [install, settings, setRecentIds, unlisted, showGameStart, t, refreshMods, openFolderSettings],
+    [downloads, install, settings, setRecentIds, unlisted, showGameStart, t, refreshMods, openFolderSettings],
   );
 
-  // Joining from the list, by double-click, Enter or its menu, skips the panel's warnings. A server on another version
-  // of DayZ is likely to turn the player away, so it's only selected, for them to read why and choose Play anyway.
-  const playFromList = useCallback(
-    (server: ServerRow) => {
-      const differs = compareGameVersions(server.version, gameVersion);
-      if (differs === -1 || differs === 1) {
-        setSelectedId(server.id);
-        toast.info(t`This server runs a different version of DayZ`, {
-          description: t`It's likely to turn you away. Check the warning below before selecting Play anyway.`,
-        });
-        return;
-      }
-      void play(server);
-    },
-    [play, gameVersion, t],
-  );
+  const playFromList = useCallback((server: ServerRow) => void play(server, "", "list"), [play]);
 
   // Updates or verifies mods from the mods page. Both are the same request to Steam, which checks an installed mod's
   // files before downloading what's missing. Shares the lock with joining, as both talk to Steam.
@@ -593,9 +596,7 @@ export function App() {
       setModJob({ kind, progress: ids.map((id) => ({ id, status: "queued" as const, downloaded: 0, total: 0 })) });
       try {
         // Progress arriving after the job ended is dropped, so it can't bring the finished job back.
-        const finished = await backend.downloadMods(ids, (progress) =>
-          setModJob((current) => current && { kind, progress }),
-        );
+        const finished = await downloads.run(ids, (progress) => setModJob((current) => current && { kind, progress }));
         if (kind === "verify") {
           if (finished) {
             toast.success(t`Mods verified`, {
@@ -625,7 +626,7 @@ export function App() {
         void refreshMods();
       }
     },
-    [refreshMods, t],
+    [downloads, refreshMods, t],
   );
 
   const updateMods = useCallback((ids: number[]) => void runModJob("update", ids), [runModJob]);
@@ -650,18 +651,19 @@ export function App() {
   function cancelDownload() {
     // The Cancel button disappears with the progress panel.
     document.querySelector<HTMLElement>('main [role="grid"]')?.focus({ preventScroll: true });
-    void backend.cancelModDownload();
+    downloads.cancel();
   }
 
   // Keep the player's choice when it is in this list. A newly opened list has a
   // usable deck immediately and an empty list never inherits another list's deck.
   const selectedRow = useMemo(() => listed.find((row) => row.id === selectedId), [listed, selectedId]);
   const direct = addressId && addressId === selectedId ? byId.get(addressId) : undefined;
-  const selected = selectedRow ?? direct ?? listed[0];
+  const listFailed = servers.status === "error" && view === "all" && !direct;
+  const selected = listFailed ? undefined : (selectedRow ?? direct ?? listed[0]);
   const installedIds = useMemo(
     () =>
       install && subscribedMods
-        ? new Set(subscribedMods.filter((mod) => !needsDownload(mod)).map((mod) => mod.id))
+        ? new Set(subscribedMods.filter((mod) => mod.installed && !needsDownload(mod)).map((mod) => mod.id))
         : null,
     [install, subscribedMods],
   );
@@ -684,25 +686,27 @@ export function App() {
         }
       >
         {view === "mods" ? (
-          <ModsPage
-            state={{ ...subscribed, mods: subscribedMods }}
-            searchingForDayz={install === undefined}
-            servers={modServers}
-            favouritesUsing={favouritesUsing}
-            job={modJob}
-            busy={job !== null || modJob !== null}
-            onUpdate={updateMods}
-            onVerify={verifyMods}
-            onCancelUpdate={cancelDownload}
-            onUnsubscribe={unsubscribeMods}
-            onOpenSettings={openFolderSettings}
-            onBrowseServers={() => setView("all")}
-          />
+          <Suspense fallback={<main aria-busy="true" className="flex-1" />}>
+            <ModsPage
+              state={{ ...subscribed, mods: subscribedMods }}
+              searchingForDayz={install === undefined}
+              servers={modServers}
+              favouritesUsing={favouritesUsing}
+              job={modJob}
+              busy={job !== null || modJob !== null}
+              onUpdate={updateMods}
+              onVerify={verifyMods}
+              onCancelUpdate={cancelDownload}
+              onUnsubscribe={unsubscribeMods}
+              onOpenSettings={openFolderSettings}
+              onBrowseServers={() => setView("all")}
+            />
+          </Suspense>
         ) : (
           <>
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-              {/* The LAN list doesn't need the server list, so it still works without the internet. */}
-              {servers.status === "error" && view !== "lan" ? (
+              {/* Saved servers and LAN can still be queried when the public list fails. */}
+              {listFailed ? (
                 <Message
                   icon={<ServerCrash className="size-6" aria-hidden />}
                   title={t`The server list couldn't be loaded`}
@@ -752,7 +756,7 @@ export function App() {
                     selectedId={direct && !selectedRow ? null : (selected?.id ?? null)}
                     onSelect={selectRow}
                     onPlay={playFromList}
-                    onLoadMods={(server) => void play(server, "", false)}
+                    onLoadMods={(server) => void play(server, "", "mods")}
                     favourites={favourites}
                     unlisted={unlisted}
                     onToggleFavourite={toggleFavourite}
@@ -830,7 +834,7 @@ export function App() {
                 busy={job !== null || modJob !== null}
                 installVersion={installVersion}
                 onPlay={(server) => (server.password ? setPasswordServer(server) : void play(server))}
-                onLoad={(server) => void play(server, "", false)}
+                onLoad={(server) => void play(server, "", "mods")}
                 onCancelDownload={cancelDownload}
                 onOpenSettings={openFolderSettings}
                 onRefreshPlayers={pings.refresh}
@@ -867,44 +871,60 @@ export function App() {
       )}
       <GameStartDialog start={gameStart} onClose={hideGameStart} onOpenFolders={openFolderSettings} />
 
-      <ReportDialog dayzDir={settings.dayzDir} />
+      {report && (
+        <Suspense fallback={null}>
+          <ReportDialog dayzDir={settings.dayzDir} />
+        </Suspense>
+      )}
 
-      <FirstRunDialog
-        open={setupOpen}
-        settings={settings}
-        install={install}
-        onChange={setSettings}
-        onDone={() => {
-          setSetupOpen(false);
-          setSetupDone(true);
-        }}
-      />
+      {setupOpen !== undefined && (
+        <Suspense fallback={null}>
+          <FirstRunDialog
+            open={setupOpen}
+            settings={settings}
+            install={install}
+            onChange={setSettings}
+            onDone={() => {
+              setSetupOpen(false);
+              setSetupDone(true);
+            }}
+          />
+        </Suspense>
+      )}
 
-      <JoinAddressDialog
-        open={joinOpen}
-        onOpenChange={setJoinOpen}
-        onFound={(server) => {
-          selectAddress(server);
-          const name = server.name;
-          toast.success(t`Server found`, {
-            description: t`${name}. Select Play to join.`,
-          });
-        }}
-      />
+      {joinOpen !== undefined && (
+        <Suspense fallback={null}>
+          <JoinAddressDialog
+            open={joinOpen}
+            onOpenChange={setJoinOpen}
+            onFound={(server) => {
+              selectAddress(server);
+              const name = server.name;
+              toast.success(t`Server found`, {
+                description: t`${name}. Select Play to join.`,
+              });
+            }}
+          />
+        </Suspense>
+      )}
 
-      <SettingsDialog
-        section={settingsSection}
-        onSectionChange={setSettingsSection}
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        settings={settings}
-        onChange={setSettings}
-        install={install}
-        onRunSetup={() => {
-          setSettingsOpen(false);
-          setSetupOpen(true);
-        }}
-      />
+      {settingsOpen !== undefined && (
+        <Suspense fallback={null}>
+          <SettingsDialog
+            section={settingsSection}
+            onSectionChange={setSettingsSection}
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            settings={settings}
+            onChange={setSettings}
+            install={install}
+            onRunSetup={() => {
+              setSettingsOpen(false);
+              setSetupOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

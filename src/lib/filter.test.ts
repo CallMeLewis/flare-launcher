@@ -458,3 +458,11 @@ describe("untilDayChange", () => {
     expect(untilDayChange("", 1)).toBeNull();
   });
 });
+
+it("filters offline saved servers even when their previous ping still has players", () => {
+  const stale = () => ({ pingMs: 15, offline: false, players: 20 });
+  for (const flag of [{ hideOffline: true }, { hasPlayers: true }, { maxPing: 50 }]) {
+    const filters = { ...DEFAULT_FILTERS, hasPlayers: false, ...flag };
+    expect(filterServers(rows, filters, [], stale, null, new Set([rows[0].id]))).toEqual(rows.slice(1));
+  }
+});

@@ -8,9 +8,26 @@ export function sameKind(value: unknown, fallback: unknown): boolean {
   return typeof value === typeof fallback;
 }
 
+export function storedValue(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function storeValue(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Storage can be disabled or full.
+  }
+}
+
 function read<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = storedValue(key);
     if (raw === null) return fallback;
     const value: unknown = JSON.parse(raw);
     // A damaged value would otherwise break the launcher on every start.
@@ -29,9 +46,9 @@ export function useStoredState<T>(key: string, fallback: T) {
       setValue((current) => {
         const resolved = typeof next === "function" ? (next as (current: T) => T)(current) : next;
         try {
-          localStorage.setItem(key, JSON.stringify(resolved));
+          storeValue(key, JSON.stringify(resolved));
         } catch {
-          // Storage being full or unavailable only costs persistence.
+          // Keep non-serialisable values in memory.
         }
         return resolved;
       });

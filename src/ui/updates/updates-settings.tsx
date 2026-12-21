@@ -146,7 +146,7 @@ export function UpdatesSettings({
     setSettings(next);
     setSaveError(null);
     save().catch((error: unknown) => {
-      setSettings(previous);
+      setSettings((current) => current && previous && { ...current, [setting]: previous[setting] });
       setSaveError({ setting, message: failure(error, t) });
     });
   }
@@ -243,12 +243,7 @@ export function UpdatesSettings({
       <SettingRow
         id="auto-update-check"
         label={t("Update automatically")}
-        description={
-          errorFor("autoCheck") ??
-          (desktopPlatform() === "Windows"
-            ? t("Install downloaded updates when Flare closes.")
-            : t("Check for and download updates in the background."))
-        }
+        description={errorFor("autoCheck") ?? t("Check for and download updates in the background.")}
       >
         <Switch
           id="auto-update-check"

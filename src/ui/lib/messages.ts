@@ -23,7 +23,6 @@ export const MESSAGES = [
   "Downloading…",
   "Follow {platform} or select a colour scheme.",
   "Install and restart",
-  "Install downloaded updates when Flare closes.",
   "Install version {version}?",
   "Installing…",
   "Interface size",

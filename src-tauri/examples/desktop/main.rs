@@ -1,0 +1,119 @@
+//! Isolated test host. No production commands, Steam client, update feed or single-instance plugin.
+use serde_json::{Value, json};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use tauri::ipc::Channel;
+
+const ID: &str = "192.0.2.1:27016";
+static CANCELLED: AtomicBool = AtomicBool::new(false);
+static ATTEMPTS: AtomicUsize = AtomicUsize::new(0);
+static VERIFIED: AtomicBool = AtomicBool::new(false);
+static CONFIRMED: AtomicBool = AtomicBool::new(false);
+static INSTALLED: AtomicBool = AtomicBool::new(false);
+static LAUNCHES: AtomicUsize = AtomicUsize::new(0);
+
+#[tauri::command]
+async fn download_mods(ids: Vec<u64>, on_progress: Channel<Value>) -> Result<bool, String> {
+  if ids != [42] {
+    return Err(format!("unexpected download {ids:?}"));
+  }
+  let first = ATTEMPTS.fetch_add(1, SeqCst) == 0;
+  on_progress.send(json!([{"id":42,"status":"downloading","downloaded":50,"total":100}])).unwrap();
+  if first {
+    while !CANCELLED.load(SeqCst) {
+      tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    // Simulate Steam finishing just as the cancel command arrives.
+    return Ok(true);
+  }
+  INSTALLED.store(true, SeqCst);
+  Ok(true)
+}
+
+#[tauri::command]
+fn cancel_mod_download() {
+  CANCELLED.store(true, SeqCst);
+}
+
+#[tauri::command]
+fn launch(request: Value) -> Result<(), String> {
+  let previous = LAUNCHES.fetch_add(1, SeqCst);
+  if previous == 1 && request["profileName"] != "Fixture Player" {
+    return Err("profile not restored after reload".into());
+  }
+  if request["serverId"] != ID || !INSTALLED.load(SeqCst) {
+    return Err(format!("unexpected launch {request}"));
+  }
+  Ok(())
+}
+
+#[tauri::command]
+fn step(label: String) {
+  println!("Checking {label}");
+}
+
+#[tauri::command]
+fn finish(error: Option<String>) {
+  if let Some(message) = error {
+    eprintln!("Desktop fixture failed: {message}");
+    std::process::exit(1);
+  }
+  if LAUNCHES.load(SeqCst) != 2 || ATTEMPTS.load(SeqCst) != 2 || !CANCELLED.load(SeqCst) {
+    eprintln!("Unexpected launch or download count");
+    std::process::exit(1);
+  }
+  println!("Desktop fixture passed");
+  std::process::exit(0);
+}
+
+fn main() {
+  let context = tauri::generate_context!();
+  assert_eq!(context.config().identifier, "dev.flare.desktop-fixture", "Run pnpm test:desktop");
+  assert!(context.config().build.dev_url.is_none());
+  std::thread::spawn(|| {
+    std::thread::sleep(std::time::Duration::from_secs(45));
+    finish(Some("window timed out".into()));
+  });
+  let commands: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> =
+    Box::new(tauri::generate_handler![download_mods, cancel_mod_download, launch, step, finish]);
+  tauri::Builder::default()
+    .plugin(tauri::plugin::Builder::<tauri::Wry>::new("flare-updater").invoke_handler(|invoke| {
+      invoke.resolver.resolve(json!({"state":"unsupported"}));
+      true
+    }).build())
+    .invoke_handler(move |invoke| {
+      let answer = match invoke.message.command() {
+        "fetch_servers" => json!({"servers":[{
+          "id":ID,"name":"Fixture Island","ip":"192.0.2.1","queryPort":27016,"gamePort":2302,
+          "players":12,"maxPlayers":60,"map":"enoch","time":"12:00","timeAcceleration":null,
+          "password":false,"firstPersonOnly":false,"official":false,"verified":false,"battlEye":true,
+          "country":"GB","version":"1.30","modCount":1,"mods":[0]
+        }],"modNames":["Fixture Gear"],"modIds":[42]}),
+        "server_mods" => json!([{"name":"Fixture Gear","steamWorkshopId":42}]),
+        "check_server_mods" if CONFIRMED.load(SeqCst) => json!({"mods":[{"name":"Fixture Gear","steamWorkshopId":42}],"differing":[],"unreadable":[]}),
+        "check_server_mods" => json!({"mods":null,"differing":[],"unreadable":[]}),
+        "verify_versions" => { VERIFIED.store(true, SeqCst); Value::Null },
+        "confirm_server" => { CONFIRMED.store(true, SeqCst); Value::Null },
+        "installed_mods" => json!({"installed":if INSTALLED.load(SeqCst) {vec![42]} else {vec![]},
+          "outdated":[],"sizes":{"42":100},"unverified":if INSTALLED.load(SeqCst) && !VERIFIED.load(SeqCst) {vec![42]} else {vec![]}}),
+        "detect_install" => json!({"dayzDir":"fixture","workshopDir":"fixture","gameVersion":"1.30"}),
+        "subscribed_mods" => json!([{"id":42,"name":"Fixture Gear","installed":INSTALLED.load(SeqCst),
+          "size":100,"updatedAt":1,"latestUpdatedAt":null,"removed":false}]),
+        "ping_servers" => json!([{"id":ID,"estimated":false,"samples":1,"cached":false,"pingMs":35,"players":12,"maxPlayers":60,"queue":0}]),
+        "wait_for_game" => json!(LAUNCHES.load(SeqCst) == 1),
+        "app_menu_status" => json!({"supported":false}),
+        "set_window_theme" | "take_join_link" | "set_discord_presence" | "low_map_count" => Value::Null,
+        "log_interface_error" => { finish(Some(format!("{:?}", invoke.message.payload()))); return true; }
+        _ => return commands(invoke),
+      };
+      invoke.resolver.resolve(answer);
+      true
+    })
+    .setup(|app| {
+      tauri::WebviewWindowBuilder::new(app,"main",tauri::WebviewUrl::default())
+        .inner_size(1440.,860.).visible(false).incognito(true)
+        .initialization_script(include_str!("scenario.js")).build()?;
+      Ok(())
+    })
+    .run(context).expect("desktop fixture");
+  std::process::exit(1);
+}

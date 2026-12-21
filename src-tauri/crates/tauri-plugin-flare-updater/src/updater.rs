@@ -3,9 +3,8 @@
 //! it (see `install_on_exit`), except the .deb and .rpm, which ask for a password to install and so wait for the user.
 //! Installing straight away is always there, through a confirmation in the window.
 //!
-//! If the feed offers a different version while a downloaded one is waiting to be installed (a newer release, or the
-//! user switched channel), that one replaces it, so an outdated version or one from the channel the user left is never
-//! installed.
+//! Switching channels discards any pending installer immediately. On the same channel a newer download can
+//! replace a pending installer.
 //!
 //! Every installer is signed by the app's release script, and Tauri's updater refuses one whose signature doesn't
 //! match the public key in the app's tauri.conf.json, or whose signed version differs from the one the feed announces,
@@ -127,6 +126,21 @@ struct Inner {
   downloaded: Option<(Update, Vec<u8>)>,
   /// Counts checks started, so only the latest one reports what it found.
   latest_check: u64,
+  channel_revision: u64,
+}
+
+impl Inner {
+  // A failed check on the new channel must never leave the previous channel's
+  // installer armed for exit. Ignore its in-flight downloads as well.
+  fn change_channel(&mut self) {
+    self.channel_revision += 1;
+    self.latest_check += 1;
+    self.offered = None;
+    self.downloaded = None;
+    if self.status != UpdateStatus::Unsupported {
+      self.status = UpdateStatus::Idle;
+    }
+  }
 }
 
 pub struct Updater {
@@ -154,7 +168,14 @@ impl Updater {
       product,
       feed,
       before_exit,
-      inner: Mutex::new(Inner { status, settings: None, offered: None, downloaded: None, latest_check: 0 }),
+      inner: Mutex::new(Inner {
+        status,
+        settings: None,
+        offered: None,
+        downloaded: None,
+        latest_check: 0,
+        channel_revision: 0,
+      }),
     }
   }
 
@@ -229,8 +250,12 @@ impl Updater {
     // Held throughout, so two changes at once can't both start from the old settings and lose one.
     let mut inner = self.inner.lock().unwrap();
     let mut settings = *inner.settings.get_or_insert_with(|| load_settings(app));
+    let previous = settings.channel;
     change(&mut settings);
     save_settings(app, settings)?;
+    if previous != settings.channel {
+      inner.change_channel();
+    }
     inner.settings = Some(settings);
     Ok(())
   }
@@ -247,14 +272,6 @@ impl Updater {
     channel: UpdateChannel,
   ) -> Result<UpdateStatus, Text> {
     self.change_settings(app, |settings| settings.channel = channel)?;
-    {
-      let mut inner = self.inner.lock().unwrap();
-      // An update found on the other channel may not be on this one, whatever is showing now.
-      inner.offered = None;
-      if matches!(inner.status, UpdateStatus::Available { .. }) {
-        inner.status = UpdateStatus::Idle;
-      }
-    }
     Ok(self.check_and_download(app).await)
   }
 
@@ -312,10 +329,10 @@ impl Updater {
     status
   }
 
-  /// Behind a downloaded update: checks the feed still offers that version. If it offers another one (a newer
-  /// release, or the user switched channel), that is downloaded in its place; if it offers nothing, the waiting one
-  /// is dropped. Failing to reach the feed leaves it as it is.
+  /// Checks for a newer release on the same channel. If the offer is withdrawn, drop the waiting installer.
+  /// Failing to reach the feed leaves it as it is.
   async fn replace_downloaded<R: Runtime>(&self, app: &AppHandle<R>, ready_version: &str) -> UpdateStatus {
+    let revision = self.inner.lock().unwrap().channel_revision;
     let replacement = match self.fetch(app).await {
       Ok(Some(update)) if update.version == ready_version => return self.status(),
       Ok(update) => update,
@@ -327,7 +344,7 @@ impl Updater {
     };
     {
       let mut inner = self.inner.lock().unwrap();
-      if !matches!(inner.status, UpdateStatus::Ready { .. }) {
+      if inner.channel_revision != revision || !matches!(inner.status, UpdateStatus::Ready { .. }) {
         return inner.status.clone();
       }
       // The waiting update stays until its replacement has downloaded, in case that fails.
@@ -335,16 +352,16 @@ impl Updater {
         inner.downloaded = None;
       }
       inner.offered = replacement;
+      inner.status = status.clone();
     }
-    self.set(app, status);
+    let _ = app.emit(STATUS_EVENT, status);
     self.download(app).await;
     self.status()
   }
 
   pub async fn download<R: Runtime>(&self, app: &AppHandle<R>) {
-    let channel = self.channel(app);
     // Taken under one lock, so a second request while this one runs does nothing.
-    let (update, status) = {
+    let (update, status, revision) = {
       let mut inner = self.inner.lock().unwrap();
       if matches!(inner.status, UpdateStatus::Downloading { .. }) {
         return;
@@ -356,7 +373,7 @@ impl Updater {
         notes: notes_text(update.body.as_deref()),
       };
       inner.status = status.clone();
-      (update, status)
+      (update, status, inner.channel_revision)
     };
     let _ = app.emit(STATUS_EVENT, status);
     let notes = notes_text(update.body.as_deref());
@@ -374,37 +391,49 @@ impl Updater {
           {
             last_report = Instant::now();
             let percent = (received as f64 / total as f64 * 100.0).min(100.0);
-            self.set(app, UpdateStatus::Downloading { version: version.clone(), percent, notes: notes.clone() });
+            let status = UpdateStatus::Downloading { version: version.clone(), percent, notes: notes.clone() };
+            {
+              let mut inner = self.inner.lock().unwrap();
+              if inner.channel_revision != revision {
+                return;
+              }
+              inner.status = status.clone();
+            }
+            let _ = app.emit(STATUS_EVENT, status);
           }
         },
         || {},
       )
       .await;
 
-    match result {
-      Ok(bytes) => {
-        {
-          let mut inner = self.inner.lock().unwrap();
+    let status = {
+      let mut inner = self.inner.lock().unwrap();
+      if inner.channel_revision != revision {
+        return;
+      }
+      inner.status = match result {
+        Ok(bytes) => {
           inner.offered = None;
           inner.downloaded = Some((update, bytes));
+          UpdateStatus::Ready { version, notes, installs_on_close: installs_on_close() }
         }
-        self.set(app, UpdateStatus::Ready { version, notes, installs_on_close: installs_on_close() });
-        // The user switched channel while this downloaded: make sure the new channel offers it too.
-        if self.channel(app) != channel {
-          Box::pin(self.check(app)).await;
+        Err(error) => {
+          // A failed replacement can keep a previous download from the same channel.
+          if let Some((update, _)) = inner.downloaded.as_ref() {
+            UpdateStatus::Ready {
+              version: update.version.clone(),
+              notes: notes_text(update.body.as_deref()),
+              installs_on_close: installs_on_close(),
+            }
+          } else {
+            let settings = *inner.settings.get_or_insert_with(|| load_settings(app));
+            UpdateStatus::Error { message: friendly_error(&error, settings.channel) }
+          }
         }
-      }
-      Err(error) => {
-        // A replacement that failed leaves the update downloaded before it ready to install.
-        let kept = self.inner.lock().unwrap().downloaded.as_ref().map(|(update, _)| UpdateStatus::Ready {
-          version: update.version.clone(),
-          notes: notes_text(update.body.as_deref()),
-          installs_on_close: installs_on_close(),
-        });
-        let failed = UpdateStatus::Error { message: friendly_error(&error, self.channel(app)) };
-        self.set(app, kept.unwrap_or(failed));
-      }
-    }
+      };
+      inner.status.clone()
+    };
+    let _ = app.emit(STATUS_EVENT, status);
   }
 
   /// Runs the downloaded installer, which installs silently in the background and reopens the app; the app closes
@@ -544,6 +573,19 @@ fn save_settings<R: Runtime>(app: &AppHandle<R>, settings: UpdateSettings) -> Re
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn channel_switch_invalidates_pending_checks_and_downloads() {
+    let updater = Updater::new("fixture", "https://example.invalid/", None);
+    let mut inner = updater.inner.lock().unwrap();
+    let revision = inner.channel_revision;
+    let check = inner.latest_check;
+    inner.status = UpdateStatus::Ready { version: "2.0.0-beta".into(), notes: None, installs_on_close: true };
+    inner.change_channel();
+    assert_eq!(inner.status, UpdateStatus::Idle);
+    assert_ne!(inner.channel_revision, revision);
+    assert_ne!(inner.latest_check, check);
+  }
 
   #[test]
   fn beta_builds_start_on_the_beta_channel() {

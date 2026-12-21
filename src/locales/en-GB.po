@@ -980,10 +980,6 @@ msgid "Install and restart"
 msgstr "Install and restart"
 
 #: src/lib/shared-messages.ts
-msgid "Install downloaded updates when Flare closes."
-msgstr "Install downloaded updates when Flare closes."
-
-#: src/lib/shared-messages.ts
 msgid "Install version {version}?"
 msgstr "Install version {version}?"
 
@@ -1143,6 +1139,11 @@ msgstr "Mod update progress"
 #: src/components/mods-page.tsx
 msgid "Mod verify progress"
 msgstr "Mod verify progress"
+
+#: src/App.tsx
+#: src/components/server-detail.tsx
+msgid "Mod versions unconfirmed"
+msgstr "Mod versions unconfirmed"
 
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
@@ -1601,6 +1602,10 @@ msgstr "Server found"
 msgid "Server lists"
 msgstr "Server lists"
 
+#: src/components/server-detail.tsx
+msgid "Server mod list unconfirmed"
+msgstr "Server mod list unconfirmed"
+
 #: src/components/server-password-dialog.tsx
 msgid "Server password"
 msgstr "Server password"
@@ -1671,6 +1676,11 @@ msgstr "Skip the intro and splash screens"
 #: src/lib/launch-options.ts
 msgid "Skip the splash screens"
 msgstr "Skip the splash screens"
+
+#: src/components/mods-page.tsx
+#: src/components/server-detail.tsx
+msgid "Some installed versions couldn't be checked against the Workshop. You can still join."
+msgstr "Some installed versions couldn't be checked against the Workshop. You can still join."
 
 #: src/components/crash-screen.tsx
 msgid "Something went wrong"
@@ -1925,6 +1935,10 @@ msgstr "The report couldn't be sent: {error}"
 #: src/lib/backend-messages.ts
 msgid "The server answered but didn't send its details. Try again in a moment."
 msgstr "The server answered but didn't send its details. Try again in a moment."
+
+#: src/components/server-detail.tsx
+msgid "The server didn't confirm its mods. Using the last known list. Refresh this server to try again."
+msgstr "The server didn't confirm its mods. Using the last known list. Refresh this server to try again."
 
 #: src/components/server-detail.tsx
 msgid "The server doesn't have the latest version from the Workshop"
@@ -2223,6 +2237,11 @@ msgstr "Version {version} will install when you close {app}."
 #: src/lib/shared-messages.ts
 msgid "Version {version} will install when you close {app}. Select to install it now."
 msgstr "Version {version} will install when you close {app}. Select to install it now."
+
+#: src/components/mods-page.tsx
+#: src/components/server-detail.tsx
+msgid "Version unconfirmed"
+msgstr "Version unconfirmed"
 
 #: src/components/settings-dialog.tsx
 msgid "Version, updates and release notes."

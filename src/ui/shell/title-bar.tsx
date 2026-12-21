@@ -1,11 +1,11 @@
+import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "cn";
 import { useFlare } from "../lib/flare";
 
 async function appWindow() {
-  const { isTauri } = await import("@tauri-apps/api/core");
   if (!isTauri()) return null;
-  const { getCurrentWindow } = await import("@tauri-apps/api/window");
   return getCurrentWindow();
 }
 

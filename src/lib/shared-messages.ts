@@ -24,7 +24,6 @@ export const SHARED_MESSAGES = [
   msg({ message: "Downloading…" }),
   msg({ message: "Follow {platform} or select a colour scheme." }),
   msg({ message: "Install and restart" }),
-  msg({ message: "Install downloaded updates when Flare closes." }),
   msg({ message: "Install version {version}?" }),
   msg({ message: "Installing…" }),
   msg({ message: "Interface size" }),

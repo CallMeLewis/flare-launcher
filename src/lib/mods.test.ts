@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canVerify, filterMods, modName, modState, serverCounts, sortMods } from "./mods";
+import { canVerify, filterMods, modName, modState, needsDownload, serverCounts, sortMods } from "./mods";
 import type { ServerRow, SubscribedMod } from "./types";
 
 const mod = (patch: Partial<SubscribedMod>): SubscribedMod => ({
@@ -23,8 +23,18 @@ describe("modState", () => {
     expect(modState(mod({ latestUpdatedAt: 1000 }))).toBe("current");
   });
 
-  it("counts as current when the Workshop couldn't be reached", () => {
-    expect(modState(mod({ latestUpdatedAt: null }))).toBe("current");
+  it("keeps local files usable without claiming their versions were verified", () => {
+    for (const item of [mod({ latestUpdatedAt: null }), mod({ updatedAt: null })]) {
+      expect(modState(item)).toBe("unverified");
+      expect(needsDownload(item)).toBe(false);
+    }
+  });
+
+  it("excludes a removed mod without local files from Update all", () => {
+    const gone = mod({ installed: false, latestUpdatedAt: null, removed: true });
+    expect(modState(gone)).toBe("removed");
+    expect(needsDownload(gone)).toBe(false);
+    expect(canVerify(gone)).toBe(false);
   });
 
   it("notes a mod the Workshop no longer has", () => {

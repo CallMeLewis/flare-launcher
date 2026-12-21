@@ -4,6 +4,10 @@ import { CONTINENT_NAMES, CONTINENTS } from "./continents";
 import { mapName } from "./maps";
 import type { ServerRow } from "./types";
 
+// Reuse the comparison functions across the thousands of comparisons in a list sort.
+const alphabetical = new Intl.Collator(undefined, { sensitivity: "base" }).compare;
+const numeric = new Intl.Collator(undefined, { numeric: true }).compare;
+
 export type ModsFilter = "any" | "vanilla" | "modded";
 export type Perspective = "any" | "first" | "third";
 export type TimeOfDay = "any" | "day" | "night";
@@ -213,12 +217,14 @@ export function filterServers(
   modNames: readonly string[] = [],
   reachability: (id: string) => Reachability | undefined = () => undefined,
   gameVersion: string | null = null,
+  unlisted?: ReadonlySet<string>,
 ): ServerRow[] {
   const terms = searchTerms(filters.search);
   const modsByTerm = terms.map((term) => modsMatching(modNames, term));
   const required = filters.requiredMods.map((name) => positionsNamed(modNames, name));
   const countries = new Set(filters.countries);
   return rows.filter((row) => {
+    if (unlisted?.has(row.id) && (filters.hideOffline || filters.hasPlayers || filters.maxPing !== null)) return false;
     if (filters.map && mapName(row.map) !== filters.map) return false;
     if (filters.version === MY_VERSION) {
       if (compareGameVersions(row.version, gameVersion) ?? 0) return false;
@@ -297,13 +303,13 @@ export function sortServers(
   const compare = (a: ServerRow, b: ServerRow): number => {
     switch (sort.key) {
       case "name":
-        return direction * a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+        return direction * alphabetical(a.name, b.name);
       case "map":
         return direction * mapName(a.map).localeCompare(mapName(b.map));
       case "country":
         // Servers with no country sink to the bottom either way.
         if (!a.country || !b.country) return (a.country ? 0 : 1) - (b.country ? 0 : 1);
-        return direction * nameOf(a.country).localeCompare(nameOf(b.country), undefined, { sensitivity: "base" });
+        return direction * alphabetical(nameOf(a.country), nameOf(b.country));
       case "players":
         return direction * (playersIn(a) - playersIn(b));
       case "mods":
@@ -335,23 +341,17 @@ function countBy(rows: ServerRow[], key: (row: ServerRow) => string): Option[] {
 
 /** Maps in the list by player-facing name, A to Z. Variants of one map are merged. */
 export function mapCounts(rows: ServerRow[]): Option[] {
-  return countBy(rows, (row) => (row.map ? mapName(row.map) : "")).sort((a, b) =>
-    a.value.localeCompare(b.value, undefined, { sensitivity: "base" }),
-  );
+  return countBy(rows, (row) => (row.map ? mapName(row.map) : "")).sort((a, b) => alphabetical(a.value, b.value));
 }
 
 /** Game versions in the list, newest first. */
 export function versionCounts(rows: ServerRow[]): Option[] {
-  return countBy(rows, (row) => row.version).sort((a, b) =>
-    b.value.localeCompare(a.value, undefined, { numeric: true }),
-  );
+  return countBy(rows, (row) => row.version).sort((a, b) => numeric(b.value, a.value));
 }
 
 /** Countries in the list by code, in the order of `name`, the name shown for each. */
 export function countryCounts(rows: ServerRow[], name: (code: string) => string): Option[] {
-  return countBy(rows, (row) => row.country ?? "").sort((a, b) =>
-    name(a.value).localeCompare(name(b.value), undefined, { sensitivity: "base" }),
-  );
+  return countBy(rows, (row) => row.country ?? "").sort((a, b) => alphabetical(name(a.value), name(b.value)));
 }
 
 /**

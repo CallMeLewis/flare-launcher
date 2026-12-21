@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { sameKind } from "./use-stored-state";
+import { describe, expect, it, vi } from "vitest";
+import { sameKind, storedValue, storeValue } from "./use-stored-state";
 
 describe("sameKind", () => {
   it("accepts a value of the fallback's kind", () => {
@@ -15,4 +15,18 @@ describe("sameKind", () => {
     expect(sameKind([], {})).toBe(false);
     expect(sameKind("yes", false)).toBe(false);
   });
+});
+
+it("can start and change settings when the webview denies access to storage", () => {
+  const denied = () => {
+    throw new Error("Storage unavailable");
+  };
+  vi.stubGlobal("localStorage", { getItem: denied, setItem: denied, removeItem: denied });
+  try {
+    expect(storedValue("settings")).toBeNull();
+    expect(() => storeValue("settings", "{}")).not.toThrow();
+    expect(() => storeValue("flag", null)).not.toThrow();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

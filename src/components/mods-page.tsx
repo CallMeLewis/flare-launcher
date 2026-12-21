@@ -771,7 +771,16 @@ function ModStatus({ mod, progress }: { mod: SubscribedMod; progress: ModProgres
         <CircleX className="size-3.5 shrink-0" aria-hidden />,
         t`Not on the Workshop`,
         "text-muted-foreground",
-        t`It was removed from the Workshop or made private. Your copy still works, but it won't get updates.`,
+        mod.installed
+          ? t`It was removed from the Workshop or made private. Your copy still works, but it won't get updates.`
+          : undefined,
+      );
+    case "unverified":
+      return line(
+        <CircleAlert className="size-3.5 shrink-0" aria-hidden />,
+        t`Version unconfirmed`,
+        "text-warning",
+        t`Some installed versions couldn't be checked against the Workshop. You can still join.`,
       );
     case "current":
       return line(<span aria-hidden>✓</span>, t`Installed`, "text-success");

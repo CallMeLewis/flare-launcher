@@ -215,10 +215,11 @@ export const PREVIEW_INSTALL: Install = {
 
 /** Preview the same Workshop inventory in the list, launch deck and mod library. */
 export async function installedMods(ids: number[]): Promise<ModCheck> {
-  const ready = new Set(subscribed.filter((mod) => !needsDownload(mod)).map((mod) => mod.id));
+  const ready = new Set(subscribed.filter((mod) => mod.installed && !needsDownload(mod)).map((mod) => mod.id));
   const missing = ids.filter((id) => !ready.has(id));
   return {
     installed: ids.filter((id) => !missing.includes(id)),
+    unverified: [],
     outdated: [],
     sizes: Object.fromEntries(missing.map((id) => [id, Math.round(2e6 + hash(`${id}s`) * 6e8)])),
   };

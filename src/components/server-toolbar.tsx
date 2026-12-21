@@ -1,9 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { ListFilter, Plus, RefreshCw, Rows3, X } from "lucide-react";
-import { FilterMenu } from "@/components/filter-menu";
 import { Button } from "@/ui/components/button";
 import { Input } from "@/ui/components/input";
 import { Dialog, DialogContent, DialogTrigger } from "@/ui/components/dialog";
@@ -12,6 +11,8 @@ import { useActiveOption } from "@/hooks/use-active-option";
 import { NO_FILTERS, filterChips, type FilterChip, type Filters, type Option } from "@/lib/filter";
 import { countryName } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+
+const FilterMenu = lazy(() => import("@/components/filter-menu").then((module) => ({ default: module.FilterMenu })));
 
 type Props = {
   title: string;
@@ -109,20 +110,22 @@ export function ServerToolbar({
             )}
           </Button>
         </DialogTrigger>
-        <DialogContent className="signal-dialog signal-filters" aria-describedby={undefined}>
-          <FilterMenu
-            filters={filters}
-            onApply={(next) => {
-              onChange(next);
-              setMenuOpen(false);
-            }}
-            maps={maps}
-            versions={versions}
-            gameVersion={gameVersion}
-            countries={countries}
-            mods={mods}
-          />
-        </DialogContent>
+        <Suspense fallback={null}>
+          <DialogContent className="signal-dialog signal-filters" aria-describedby={undefined}>
+            <FilterMenu
+              filters={filters}
+              onApply={(next) => {
+                onChange(next);
+                setMenuOpen(false);
+              }}
+              maps={maps}
+              versions={versions}
+              gameVersion={gameVersion}
+              countries={countries}
+              mods={mods}
+            />
+          </DialogContent>
+        </Suspense>
       </Dialog>
       <Button variant="outline" className="signal-control" onClick={onAddServer} title={t`Join by IP`}>
         <Plus aria-hidden className="lg:hidden" />

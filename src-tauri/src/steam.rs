@@ -466,8 +466,9 @@ pub fn open_folder(app: tauri::AppHandle, dayz_dir: Option<String>, folder: Fold
 #[derive(Serialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ModCheck {
-  /// Installed and up to date.
+  /// Installed and usable, including copies whose versions could not be verified.
   pub installed: Vec<u64>,
+  pub unverified: Vec<u64>,
   /// Installed, but older than the Workshop's copy. Updating one downloads only what changed.
   pub outdated: Vec<u64>,
   /// Each mod's size on the Workshop in bytes, where it said.
@@ -476,7 +477,7 @@ pub struct ModCheck {
 
 /// Checks which of the given Workshop mods are installed and up to date. A mod updated on the Workshop since Steam
 /// last downloaded it counts as outdated, so it is downloaded again before joining: a server kicks a player whose copy
-/// is older than its own. When the Workshop can't be reached, every installed mod counts as up to date and no sizes
+/// is older than its own. When the Workshop can't be reached, installed mods remain usable but unverified, and no sizes
 /// are known.
 #[tauri::command]
 pub async fn installed_mods(
@@ -493,11 +494,7 @@ pub async fn installed_mods(
   let mut check = ModCheck::default();
   for id in ids.into_iter().filter(|&id| install.is_mod_installed(id)) {
     let latest = workshop.get(&id).and_then(|item| item.time_updated);
-    if up_to_date(local.get(&id), latest.as_ref()) {
-      check.installed.push(id);
-    } else {
-      check.outdated.push(id);
-    }
+    check.record(id, local.get(&id).copied(), latest);
   }
   check.sizes = workshop.into_iter().filter_map(|(id, item)| Some((id, item.size?))).collect();
   Ok(check)
@@ -575,11 +572,17 @@ fn subscribed_ids(record: &WorkshopRecord, account: Option<u32>) -> Vec<u64> {
   ids
 }
 
-/// Whether a mod is current. Unknown on either side counts as current, so a missing record never blocks joining.
-fn up_to_date(installed: Option<&u64>, latest: Option<&u64>) -> bool {
-  match (installed, latest) {
-    (Some(installed), Some(latest)) => installed >= latest,
-    _ => true,
+impl ModCheck {
+  fn record(&mut self, id: u64, local: Option<u64>, latest: Option<u64>) {
+    match (local, latest) {
+      (Some(local), Some(latest)) if local < latest => self.outdated.push(id),
+      (Some(_), Some(_)) => self.installed.push(id),
+      _ => {
+        // Missing timestamps never force a download or prevent joining.
+        self.installed.push(id);
+        self.unverified.push(id);
+      }
+    }
   }
 }
 
@@ -749,10 +752,14 @@ timestamp = 5250757174595880000;
 
   #[test]
   fn a_mod_updated_on_the_workshop_since_its_download_is_out_of_date() {
-    assert!(!up_to_date(Some(&100), Some(&200)));
-    assert!(up_to_date(Some(&200), Some(&200)));
-    assert!(up_to_date(None, Some(&200)));
-    assert!(up_to_date(Some(&100), None));
+    let mut check = ModCheck::default();
+    check.record(1, Some(100), Some(200));
+    check.record(2, Some(200), Some(200));
+    check.record(3, None, Some(200));
+    check.record(4, Some(100), None);
+    assert_eq!(check.outdated, [1]);
+    assert_eq!(check.installed, [2, 3, 4]);
+    assert_eq!(check.unverified, [3, 4]);
   }
 
   #[test]

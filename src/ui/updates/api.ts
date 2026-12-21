@@ -1,26 +1,22 @@
 // Talks to tauri-plugin-flare-updater. The browser preview can't update itself, so it reports `unsupported` and the
 // update controls stay hidden. Development builds pretend to update instead (see `fake`).
+import { isTauri, invoke as tauriInvoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { UpdateChannel, UpdateSettings, UpdateStatus } from "./types";
 
 const STATUS_EVENT = "update:status";
 
-async function isTauri(): Promise<boolean> {
-  const { isTauri } = await import("@tauri-apps/api/core");
-  return isTauri();
-}
-
-async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  const { invoke } = await import("@tauri-apps/api/core");
-  return invoke<T>(`plugin:flare-updater|${command}`, args);
+function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return tauriInvoke<T>(`plugin:flare-updater|${command}`, args);
 }
 
 const real = {
-  status: async (): Promise<UpdateStatus> => ((await isTauri()) ? invoke("status") : { state: "unsupported" }),
+  status: async (): Promise<UpdateStatus> => (isTauri() ? invoke("status") : { state: "unsupported" }),
   check: () => invoke<UpdateStatus>("check"),
   download: () => invoke<void>("download"),
   install: () => invoke<void>("install"),
   settings: async (): Promise<UpdateSettings> =>
-    (await isTauri()) ? invoke("settings") : { channel: "stable", autoCheck: true },
+    isTauri() ? invoke("settings") : { channel: "stable", autoCheck: true },
   setAutoCheck: (enabled: boolean) => invoke<UpdateStatus>("set_auto_check", { enabled }),
   setChannel: (channel: UpdateChannel) => invoke<UpdateStatus>("set_channel", { channel }),
 };
@@ -112,7 +108,6 @@ export async function onUpdateStatus(handler: (status: UpdateStatus) => void): P
       fakeListeners.delete(handler);
     };
   }
-  if (!(await isTauri())) return () => {};
-  const { listen } = await import("@tauri-apps/api/event");
+  if (!isTauri()) return () => {};
   return listen<UpdateStatus>(STATUS_EVENT, (event) => handler(event.payload));
 }

@@ -100,8 +100,9 @@ export type PlayJob = {
 
 /** Which of a server's mods are ready, and how big the rest are to download. */
 export type ModCheck = {
-  /** Installed and up to date. */
+  /** Usable local copies, including those with unknown versions. */
   installed: number[];
+  unverified: number[];
   /** Installed, but older than the Workshop's copy. Updating one downloads only what changed. */
   outdated: number[];
   /** Each mod's size on the Workshop in bytes, by id, where it said. */
@@ -197,4 +198,5 @@ export type ServerModCheck = {
   /** The mods it runs now, in its load order, or `null` when it didn't answer. */
   mods: Mod[] | null;
   differing: DifferingMod[];
+  unreadable: number[];
 };

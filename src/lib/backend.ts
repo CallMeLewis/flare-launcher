@@ -74,7 +74,7 @@ export const backend = {
    */
   checkServerMods: (dayzDir: string, serverId: string): Promise<ServerModCheck> =>
     isPreview
-      ? Promise.resolve({ mods: null, differing: [] })
+      ? Promise.resolve({ mods: null, differing: [], unreadable: [] })
       : invoke("check_server_mods", { dayzDir: dayzDir || null, serverId }),
 
   /** The mods the player is subscribed to. Resolves to `null` when DayZ isn't found. */

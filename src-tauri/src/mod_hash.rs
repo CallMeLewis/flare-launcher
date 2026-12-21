@@ -113,6 +113,8 @@ pub struct ServerModCheck {
   pub mods: Option<Vec<Mod>>,
   /// Of its mods installed on this computer, those the server runs a different version of.
   pub differing: Vec<DifferingMod>,
+  /// Installed mods whose files could not be compared with the server.
+  pub unreadable: Vec<u64>,
 }
 
 /// Asks a server which mods it runs, and which of those installed here it runs a different version of, in one query.
@@ -132,41 +134,54 @@ pub async fn check_server_mods(
   let hashes: HashMap<u64, u32> = answer.iter().map(|(m, hash)| (m.steam_workshop_id, *hash)).collect();
   let mods: Vec<Mod> = answer.into_iter().map(|(m, _)| m).collect();
   cache.set_mods(&server_id, &mods);
-  let differing = differing_ids(dayz_dir, hashes).await;
+  let (differing, unreadable) = compare_installed(dayz_dir, hashes).await;
   let updated = if differing.is_empty() {
     HashMap::new()
   } else {
     crate::workshop::latest_update_times(&http, &differing).await.unwrap_or_default()
   };
   let differing = differing.into_iter().map(|id| DifferingMod { id, updated_at: updated.get(&id).copied() }).collect();
-  Ok(ServerModCheck { mods: Some(mods), differing })
+  Ok(ServerModCheck { mods: Some(mods), differing, unreadable })
 }
 
-/// The mods installed here whose hash isn't the one the server gave for its copy.
-async fn differing_ids(dayz_dir: Option<String>, server: HashMap<u64, u32>) -> Vec<u64> {
-  let Some(install) = crate::steam::locate(dayz_dir.as_deref()) else { return Vec::new() };
-  let ids: Vec<u64> = server.keys().copied().collect();
-  let local = tokio::task::spawn_blocking(move || {
-    ids
-      .into_iter()
-      .filter(|&id| install.is_mod_installed(id))
-      .filter_map(|id| Some((id, pbo_hashes(&install.mod_dir(id))?)))
-      .collect::<HashMap<u64, Vec<[u8; 20]>>>()
+/// A read error is neither a match nor evidence that the versions differ.
+async fn compare_installed(dayz_dir: Option<String>, server: HashMap<u64, u32>) -> (Vec<u64>, Vec<u64>) {
+  let ids: Vec<_> = server.keys().copied().collect();
+  tokio::task::spawn_blocking(move || {
+    let Some(install) = crate::steam::locate(dayz_dir.as_deref()) else {
+      return (vec![], server.into_keys().collect());
+    };
+    let mut differing = Vec::new();
+    let mut unreadable = Vec::new();
+    for (id, theirs) in server {
+      if !install.is_mod_installed(id) {
+        continue;
+      }
+      match pbo_hashes(&install.mod_dir(id)) {
+        None => unreadable.push(id),
+        Some(pbos) if !same_version(&pbos, theirs) => differing.push(id),
+        Some(_) => {}
+      }
+    }
+    differing.sort_unstable();
+    (differing, unreadable)
   })
-  .await;
-  let Ok(local) = local else { return Vec::new() };
-  let mut differing: Vec<u64> = local
-    .into_iter()
-    .filter(|(id, pbos)| server.get(id).is_some_and(|&theirs| !same_version(pbos, theirs)))
-    .map(|(id, _)| id)
-    .collect();
-  differing.sort_unstable();
-  differing
+  .await
+  .unwrap_or_else(|_| (vec![], ids))
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[tokio::test]
+  async fn missing_install_cannot_confirm_a_version() {
+    let missing = std::env::temp_dir().join("flare-missing-install-fixture");
+    let (differing, unreadable) =
+      compare_installed(Some(missing.to_string_lossy().into_owned()), HashMap::from([(42, 1)])).await;
+    assert!(differing.is_empty());
+    assert_eq!(unreadable, [42]);
+  }
 
   /// The hash of the mod in `mod_dir`, as a server reports it.
   fn mod_hash(mod_dir: &Path) -> Option<u32> {

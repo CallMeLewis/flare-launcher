@@ -1,3 +1,4 @@
+import { storedValue, storeValue } from "./use-stored-state";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { t } from "@lingui/core/macro";
@@ -18,7 +19,7 @@ const added = () =>
 
 /** Records that the player has answered the offer, so it isn't made again. */
 export function markAppMenuOffered() {
-  localStorage.setItem(OFFERED, "1");
+  storeValue(OFFERED, "1");
 }
 
 /**
@@ -26,16 +27,16 @@ export function markAppMenuOffered() {
  * new window confirms it; otherwise this one does. Resolves to whether it worked.
  */
 export async function addToAppMenu(): Promise<boolean> {
-  localStorage.setItem(JUST_ADDED, "1");
+  storeValue(JUST_ADDED, "1");
   try {
     const reopening = await backend.addToAppMenu();
     if (!reopening) {
-      localStorage.removeItem(JUST_ADDED);
+      storeValue(JUST_ADDED, null);
       added();
     }
     return true;
   } catch (error) {
-    localStorage.removeItem(JUST_ADDED);
+    storeValue(JUST_ADDED, null);
     toast.error(t`Couldn't add Flare Launcher to the app menu`, { description: errorMessage(error) });
     return false;
   }
@@ -48,12 +49,12 @@ export async function addToAppMenu(): Promise<boolean> {
 export function useAppMenuOffer(enabled: boolean) {
   const { t } = useLingui();
   useEffect(() => {
-    if (localStorage.getItem(JUST_ADDED)) {
-      localStorage.removeItem(JUST_ADDED);
+    if (storedValue(JUST_ADDED)) {
+      storeValue(JUST_ADDED, null);
       added();
       return;
     }
-    if (!enabled || localStorage.getItem(OFFERED)) return;
+    if (!enabled || storedValue(OFFERED)) return;
     let cancelled = false;
     backend
       .appMenuStatus()
