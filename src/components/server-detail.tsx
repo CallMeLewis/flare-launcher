@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Link2,
   Loader2,
+  Play,
   RefreshCw,
   TriangleAlert,
   X,
@@ -630,7 +631,7 @@ export function ServerDetail({
             <div className="signal-actions flex items-center">
               <Button
                 ref={toggleRef}
-                variant="outline"
+                variant="secondary"
                 className="signal-control"
                 aria-expanded={expanded}
                 aria-controls="server-details"
@@ -642,12 +643,19 @@ export function ServerDetail({
                 </span>
               </Button>
               <Button
-                variant={wrongVersion ? "secondary" : "default"}
-                className={cn("signal-control", job && "disabled:opacity-100")}
+                variant={wrongVersion ? "warning" : "default"}
+                className="signal-control"
+                aria-busy={!!job || checking}
                 disabled={!canPlay}
                 onClick={() => onPlay(server)}
               >
-                {(job || checking) && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />}
+                {job || checking ? (
+                  <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                ) : wrongVersion ? (
+                  <TriangleAlert aria-hidden />
+                ) : (
+                  <Play aria-hidden />
+                )}
                 {job?.phase === "starting"
                   ? t`Starting DayZ…`
                   : job || checking
@@ -779,9 +787,8 @@ export function ServerDetail({
                       )}
                       {!downloading && (missing > 0 || checkFailed) && (
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="text-muted-foreground hover:text-foreground"
                           disabled={busy || !canCheckMods || checking || modsFailed}
                           onClick={() => onLoad(server)}
                         >
@@ -809,7 +816,7 @@ export function ServerDetail({
                       <Trans>The mods show again once the server is back in the list.</Trans>
                     </p>
                   ) : modsFailed ? (
-                    <Button variant="outline" className="signal-control" onClick={() => setModsAttempt((n) => n + 1)}>
+                    <Button variant="secondary" className="signal-control" onClick={() => setModsAttempt((n) => n + 1)}>
                       <Trans>Try again</Trans>
                     </Button>
                   ) : orderedMods === null ? (
@@ -940,7 +947,7 @@ function ModRow({
               .openWorkshopPage(mod.steamWorkshopId)
               .catch((e) => toast.error(t`Couldn't open the Workshop page`, { description: errorMessage(e) }))
           }
-          className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-foreground/70 hover:text-foreground [&_svg]:size-4"
+          className="shrink-0 text-muted-foreground hover:text-foreground [&_svg]:size-4"
         >
           <ExternalLink aria-hidden />
         </Button>
@@ -1049,7 +1056,7 @@ export function DownloadStatus({
           <Trans>Start DayZ when ready</Trans>
         </span>
       )}
-      <Button className="signal-control" variant="outline" onClick={onCancel}>
+      <Button className="signal-control" variant="ghost" onClick={onCancel}>
         <Trans>Cancel download</Trans>
       </Button>
     </div>

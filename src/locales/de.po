@@ -320,6 +320,7 @@ msgstr "Alle Versionen"
 msgid "App menu"
 msgstr "App-Menü"
 
+#: src/components/settings-dialog.tsx
 #: src/lib/shared-messages.ts
 msgid "Appearance"
 msgstr "Darstellung"
@@ -461,6 +462,7 @@ msgstr "Alle Filter entfernen"
 
 #: src/components/mods-page.tsx
 #: src/components/server-toolbar.tsx
+#: src/components/settings-dialog.tsx
 msgid "Clear search"
 msgstr "Suche leeren"
 
@@ -491,7 +493,7 @@ msgstr "Launcher schließen"
 msgid "Community"
 msgstr "Community"
 
-#: src/components/server-toolbar.tsx
+#: src/components/settings-dialog.tsx
 msgid "Compact view"
 msgstr "Kompaktansicht"
 
@@ -990,6 +992,14 @@ msgstr "Startlogos ausblenden."
 msgid "How DayZ starts when you join a server."
 msgstr "Wie DayZ startet, wenn du einem Server beitrittst."
 
+#: src/components/settings-dialog.tsx
+msgid "How Flare behaves on this computer."
+msgstr "Wie sich Flare auf diesem Computer verhält."
+
+#: src/components/settings-dialog.tsx
+msgid "How Flare looks."
+msgstr "Das Aussehen von Flare."
+
 #: src/components/server-table.tsx
 msgid "How long it takes to reach the server and back, in milliseconds. Servers that don't answer pings show an estimate, marked est."
 msgstr "Zeit für den Weg zum Server und zurück, in Millisekunden. Bei Servern, die nicht auf Pings antworten, wird ein Schätzwert angezeigt, gekennzeichnet mit ca."
@@ -997,10 +1007,6 @@ msgstr "Zeit für den Weg zum Server und zurück, in Millisekunden. Bei Servern,
 #: src/components/mods-page.tsx
 msgid "How many servers in the server list run this mod."
 msgstr "Wie viele Server in der Serverliste diese Mod nutzen."
-
-#: src/components/settings-dialog.tsx
-msgid "How the launcher looks and behaves on this computer."
-msgstr "Wie der Launcher auf diesem Computer aussieht und sich verhält."
 
 #: src/components/shared-interface.tsx
 msgid "If DayZ is running, it will keep running."
@@ -1262,6 +1268,10 @@ msgstr "Noch keine Favoriten"
 #: src/App.tsx
 msgid "No LAN servers found"
 msgstr "Keine LAN-Server gefunden"
+
+#: src/components/settings-dialog.tsx
+msgid "No matching settings"
+msgstr "Keine passenden Einstellungen"
 
 #: src/components/filter-menu.tsx
 msgid "No mod downloads needed"
@@ -1624,6 +1634,10 @@ msgstr "Server suchen"
 msgid "Search servers, maps or mods"
 msgstr "Server, Karten oder Mods suchen"
 
+#: src/components/settings-dialog.tsx
+msgid "Search settings"
+msgstr "Einstellungen durchsuchen"
+
 #: src/App.tsx
 msgid "Search the network again"
 msgstr "Netzwerk erneut durchsuchen"
@@ -1687,6 +1701,10 @@ msgstr "Serverdetails"
 #: src/App.tsx
 msgid "Server found"
 msgstr "Server gefunden"
+
+#: src/components/settings-dialog.tsx
+msgid "Server list"
+msgstr "Serverliste"
 
 #: src/components/app-sidebar.tsx
 msgid "Server lists"
@@ -1796,10 +1814,6 @@ msgstr "Südamerika"
 #: src/lib/shared-messages.ts
 msgid "Stable"
 msgstr "Stabil"
-
-#: src/components/server-toolbar.tsx
-msgid "Standard view"
-msgstr "Standardansicht"
 
 #: src/App.tsx
 msgid "Star a server to keep it here."
@@ -2275,6 +2289,10 @@ msgstr "Mods werden aktualisiert"
 #: src/lib/backend-messages.ts
 msgid "Use Add or remove programs to take Flare Launcher off this computer."
 msgstr "Nutze „Programme hinzufügen oder entfernen“, um Flare Launcher von diesem Computer zu entfernen."
+
+#: src/components/settings-dialog.tsx
+msgid "Use shorter rows to show more servers at once."
+msgstr "Mit schmaleren Zeilen mehr Server auf einmal anzeigen."
 
 #: src/components/settings-dialog.tsx
 msgid "Use your preferred language in Flare."

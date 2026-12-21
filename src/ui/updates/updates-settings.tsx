@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Download, LoaderCircle, RotateCcw } from "luc
 import { cn } from "cn";
 import { desktopPlatform } from "../lib/desktop";
 import { useFlare, type Translate } from "../lib/flare";
-import { SettingRow, SettingsGroup } from "../settings/settings-group";
+import { SettingMatch, SettingRow, SettingsGroup } from "../settings/settings-group";
 import { Button } from "../components/button";
 import { Progress } from "../components/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/select";
@@ -92,8 +92,9 @@ function UpdateAction({ status, onRestart }: { status: UpdateStatus; onRestart: 
   }
   return (
     <Button
-      variant={primary ? "default" : "outline"}
-      className="signal-control aria-disabled:cursor-default aria-disabled:opacity-60"
+      variant={primary ? "default" : "secondary"}
+      className="signal-control aria-disabled:cursor-default"
+      aria-busy={busy}
       aria-disabled={busy || undefined}
       onClick={() => {
         if (!busy) action();
@@ -158,67 +159,70 @@ export function UpdatesSettings({
   }
 
   return (
-    <SettingsGroup title={t("Updates")}>
-      <div className="relative">
-        <div className="signal-about-header flex items-center gap-4 border-b">
-          <img src={icon} alt="" className="size-12 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <div className="text-xl font-semibold">{app.name}</div>
-            <p className="text-sm">{tagline}</p>
-            <p
-              className={cn("mt-1 text-[13px]", status.state === "error" ? "text-danger" : "text-muted-foreground")}
-              aria-live="polite"
-            >
-              {status.state === "error" && <CircleAlert className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />}
-              {t("Version")} {app.version} &nbsp;·&nbsp; {desktopPlatform()}
-              {status.state !== "idle" && <> · {describeUpdate(status, t, app.name, locale)}</>}
-              {status.state === "error" && onReport && (
-                <>
-                  {" "}
-                  <Button
-                    variant="link"
-                    className="h-auto p-0 text-xs font-normal"
-                    onClick={() => onReport(status.message)}
-                  >
-                    {t("Send report")}
-                  </Button>
-                </>
+    <SettingsGroup showTitle title={t("Updates")}>
+      <SettingMatch terms={[t("Version"), app.version, t("Check for updates")]}>
+        <div className="relative">
+          <div className="signal-about-header flex items-center gap-4 border-b">
+            <img src={icon} alt="" className="size-12 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="text-xl font-semibold">{app.name}</div>
+              <p className="text-sm">{tagline}</p>
+              <p
+                className={cn("mt-1 text-[13px]", status.state === "error" ? "text-danger" : "text-muted-foreground")}
+                aria-live="polite"
+              >
+                {status.state === "error" && <CircleAlert className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />}
+                {t("Version")} {app.version} &nbsp;·&nbsp; {desktopPlatform()}
+                {status.state !== "idle" && <> · {describeUpdate(status, t, app.name, locale)}</>}
+                {status.state === "error" && onReport && (
+                  <>
+                    {" "}
+                    <Button
+                      variant="link"
+                      className="h-auto p-0 text-xs font-normal"
+                      onClick={() => onReport(status.message)}
+                    >
+                      {t("Send report")}
+                    </Button>
+                  </>
+                )}
+                {updateVersion && updateNotes.length > 0 && (
+                  <>
+                    {" "}
+                    <ReleaseNotesLink
+                      label={t("See what's new")}
+                      version={updateVersion}
+                      items={updateNotes}
+                      description={t("The changes in the update waiting for you.")}
+                    />
+                  </>
+                )}
+              </p>
+            </div>
+            <div className="signal-about-action shrink-0 empty:hidden">
+              <UpdateAction status={status} onRestart={() => updateVersion && setConfirmFor(updateVersion)} />
+              {status.state === "ready" && (
+                <InstallUpdateDialog
+                  version={status.version}
+                  open={confirmFor === status.version}
+                  onOpenChange={(open) => setConfirmFor(open ? status.version : null)}
+                />
               )}
-              {updateVersion && updateNotes.length > 0 && (
-                <>
-                  {" "}
-                  <ReleaseNotesLink
-                    label={t("See what's new")}
-                    version={updateVersion}
-                    items={updateNotes}
-                    description={t("The changes in the update waiting for you.")}
-                  />
-                </>
-              )}
-            </p>
+            </div>
           </div>
-          <div className="signal-about-action shrink-0 empty:hidden">
-            <UpdateAction status={status} onRestart={() => updateVersion && setConfirmFor(updateVersion)} />
-            {status.state === "ready" && (
-              <InstallUpdateDialog
-                version={status.version}
-                open={confirmFor === status.version}
-                onOpenChange={(open) => setConfirmFor(open ? status.version : null)}
-              />
-            )}
-          </div>
+          {status.state === "downloading" && (
+            <Progress
+              value={status.percent}
+              className="absolute inset-x-0 bottom-0 h-1 [&>*]:duration-1000 [&>*]:ease-linear motion-reduce:[&>*]:transition-none"
+              aria-label={t("Update download progress")}
+            />
+          )}
         </div>
-        {status.state === "downloading" && (
-          <Progress
-            value={status.percent}
-            className="absolute inset-x-0 bottom-0 h-1 [&>*]:duration-1000 [&>*]:ease-linear motion-reduce:[&>*]:transition-none"
-            aria-label={t("Update download progress")}
-          />
-        )}
-      </div>
+      </SettingMatch>
 
       <SettingRow
         id="update-channel"
+        keywords={[t("Stable"), t("Beta")]}
         label={t("Update channel")}
         description={errorFor("channel") ?? t("Choose which builds to receive.")}
       >

@@ -45,7 +45,7 @@ export function InstallUpdateDialog({
   });
   return (
     <AlertDialog open={open} onOpenChange={(next) => !installing && onOpenChange(next)}>
-      <AlertDialogContent>
+      <AlertDialogContent className="signal-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>{t("Install version {version}?", { version })}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -58,13 +58,14 @@ export function InstallUpdateDialog({
           <AlertDialogAction
             variant={notice?.destructive ? "destructive" : "default"}
             disabled={installing}
+            aria-busy={installing}
             onClick={(event) => {
               // Stays open with a spinner until the app closes.
               event.preventDefault();
               install();
             }}
           >
-            {installing && <LoaderCircle className="animate-spin" aria-hidden />}
+            {installing && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />}
             {installing ? t("Installing…") : (notice?.confirmLabel ?? t("Install and restart"))}
           </AlertDialogAction>
         </AlertDialogFooter>

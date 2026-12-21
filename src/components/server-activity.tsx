@@ -118,16 +118,10 @@ function Activity({
         <DialogTitle>
           <Trans>Population and alerts</Trans>
         </DialogTitle>
-        <DialogDescription className="break-words">{server.name}</DialogDescription>
-        <div className="mt-5 flex gap-2">
+        <DialogDescription className="mt-2 break-words">{server.name}</DialogDescription>
+        <div className="mt-5 flex flex-wrap gap-2">
           {([24, 168, 720] as const).map((n) => (
-            <Button
-              key={n}
-              size="sm"
-              variant={hours === n ? "default" : "outline"}
-              aria-pressed={hours === n}
-              onClick={() => setHours(n)}
-            >
+            <Button key={n} size="sm" variant="toggle" aria-pressed={hours === n} onClick={() => setHours(n)}>
               {n === 24 ? t`24 hours` : n === 168 ? t`7 days` : t`30 days`}
             </Button>
           ))}
@@ -157,7 +151,7 @@ function Activity({
           <span>{date(data[0].at)}</span>
           <span>{date(now)}</span>
         </div>
-        <p className="my-4 text-sm text-muted-foreground">
+        <p role="status" className="my-4 text-sm text-muted-foreground">
           {samples === undefined
             ? t`Loading population history…`
             : samples === null
@@ -167,10 +161,10 @@ function Activity({
                 : t`Peak players recorded by Flare every hour. Gaps mean no data.`}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" aria-pressed={watch?.kind === "slot"} onClick={() => toggle("slot")}>
+          <Button variant="toggle" aria-pressed={watch?.kind === "slot"} onClick={() => toggle("slot")}>
             {watch?.kind === "slot" ? t`Cancel slot alert` : t`Notify when a slot is available`}
           </Button>
-          <Button variant="outline" aria-pressed={watch?.kind === "online"} onClick={() => toggle("online")}>
+          <Button variant="toggle" aria-pressed={watch?.kind === "online"} onClick={() => toggle("online")}>
             {watch?.kind === "online" ? t`Cancel restart alert` : t`Notify when back online`}
           </Button>
         </div>

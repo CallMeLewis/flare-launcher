@@ -53,7 +53,7 @@ export function MapCountDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-xl"
+        className="signal-dialog"
         // Not Don't show again: pressing Enter shouldn't turn the warning off for good.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -61,7 +61,7 @@ export function MapCountDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-base">
+          <DialogTitle>
             <Trans>Stop DayZ freezing</Trans>
           </DialogTitle>
           <DialogDescription className="text-[13px]">
@@ -71,7 +71,7 @@ export function MapCountDialog({
             </Trans>
           </DialogDescription>
         </DialogHeader>
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="mt-4 flex min-w-0 flex-col gap-2">
           <p className="text-[13px]">
             <Trans>
               Run these commands in a terminal. The first keeps the new limit after a restart, the second applies it

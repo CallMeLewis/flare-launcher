@@ -41,6 +41,7 @@ export function AppearanceSettings({
       {children}
       <SettingRow
         id="theme"
+        keywords={Object.values(names)}
         label={t("Theme")}
         description={t("Follow {platform} or select a colour scheme.", { platform: desktopPlatform() })}
       >
@@ -57,7 +58,12 @@ export function AppearanceSettings({
           </SelectContent>
         </Select>
       </SettingRow>
-      <SettingRow id="ui-scale" label={t("Interface size")} description={t("Scale text, controls and server rows.")}>
+      <SettingRow
+        id="ui-scale"
+        keywords={["zoom", ...INTERFACE_SCALES.map((n) => Math.round(n * 100) + "%")]}
+        label={t("Interface size")}
+        description={t("Scale text, controls and server rows.")}
+      >
         <Select value={String(scale)} onValueChange={(value) => onScaleChange(Number(value))}>
           <SelectTrigger id="ui-scale" aria-describedby="ui-scale-description">
             <SelectValue />

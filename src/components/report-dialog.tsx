@@ -142,7 +142,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
             </p>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-2" aria-busy={!report && !error}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium" id="report-details-label" title={privacy}>
                 <Trans>Details to send</Trans>
@@ -150,7 +150,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
               {report && (
                 <button
                   type="button"
-                  className="rounded text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2"
+                  className="min-h-6 rounded text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2"
                   aria-controls="report-preview"
                   onClick={() => setShowRaw(!showRaw)}
                 >
@@ -169,7 +169,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
                 {showRaw ? JSON.stringify(report, null, 2) : summary(report)}
               </pre>
             ) : (
-              !error && <Skeleton className="h-48 w-full" />
+              !error && <Skeleton className="signal-report-loading w-full" />
             )}
           </div>
 
@@ -180,10 +180,10 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
           )}
 
           <DialogFooter>
-            <Button className="signal-control" type="button" variant="outline" disabled={sending} onClick={closeReport}>
+            <Button className="signal-control" type="button" variant="ghost" disabled={sending} onClick={closeReport}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button className="signal-control" type="submit" disabled={!report || sending}>
+            <Button className="signal-control" type="submit" aria-busy={sending} disabled={!report || sending}>
               {sending ? (
                 <>
                   <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />

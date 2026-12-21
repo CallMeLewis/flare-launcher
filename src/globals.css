@@ -31,8 +31,6 @@
   --label-size: 14px;
   --number-size: 13px;
   --title-size: 30px;
-  --control-fill: var(--card);
-  --control-edge: var(--input);
   --field-fill: var(--background);
   --field-edge: var(--input);
   --table-heading: var(--secondary);
@@ -40,10 +38,8 @@
   --favourite: #975400;
 }
 .dark {
-  --control-fill: #252825;
-  --control-edge: #616560;
   --field-fill: #191b19;
-  --field-edge: #616660;
+  --field-edge: #7d8179;
   --table-heading: #1b1e1b;
   --row-edge: #2c302c;
   --favourite: #f4d39b;
@@ -125,7 +121,8 @@ body:has(.signal-background-download) {
 }
 .signal-settings > button:not(.signal-update) {
   font-size: inherit;
-  height: 2.07em;
+  height: var(--tool-height);
+  min-width: var(--tool-height);
   color: inherit;
   padding: 0.4em;
   gap: 0.667em;
@@ -154,38 +151,26 @@ body:has(.signal-background-download) {
   border-radius: 6px;
   line-height: 1.25;
 }
-.signal-control {
+.signal-chips .signal-control:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+.signal-chips .signal-control {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 0.5em;
   white-space: nowrap;
-  padding-inline: clamp(12px, 1.1vw, 28px);
-  font-weight: 500;
-  transition: background-color 0.15s;
-}
-.signal-control:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-.signal-control:not([data-variant="default"]):not([data-variant="destructive"]) {
-  border: 1px solid var(--control-edge);
-  background: var(--control-fill);
-  color: var(--foreground);
-}
-.signal-control:not([data-variant="default"]):not([data-variant="destructive"]):hover {
-  background: var(--accent);
-  border-color: var(--input);
-}
-.signal-control[data-variant="default"] {
-  font-weight: 600;
+  border: 1px solid var(--border);
 }
 .signal-field {
   padding-inline: clamp(10px, 0.625vw, 16px);
   border: 1px solid var(--field-edge);
   background-color: var(--field-fill);
   color: var(--foreground);
+}
+.signal-field[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 .signal-field::placeholder {
   color: var(--muted-foreground);
@@ -207,7 +192,6 @@ body:has(.signal-background-download) {
   margin-right: calc(var(--tool-gap) / 2);
 }
 .signal-total {
-  padding-top: 2px;
   font-size: var(--number-size);
   white-space: nowrap;
   color: var(--muted-foreground);
@@ -222,18 +206,51 @@ body:has(.signal-background-download) {
   padding-right: 32px;
   padding-block: 0 2px;
 }
-.signal-tools > .signal-control {
-  padding-inline: var(--tool-gap);
-  min-width: clamp(88px, 5.625vw, 144px);
+.signal-find {
+  margin-left: auto;
+  flex: 0 1 calc(clamp(360px, 34vw, 600px) + 112px);
+  min-width: 0;
+  gap: var(--tool-gap);
 }
-.signal-tools > .signal-control:nth-last-child(2) {
-  min-width: clamp(110px, 6.64vw, 170px);
+.signal-find .signal-search {
+  flex: 1;
+  min-width: 0;
 }
-.signal-tools > .signal-control:last-child {
-  min-width: clamp(132px, 7.5vw, 192px);
+.signal-find .signal-field {
+  padding-left: 36px;
+}
+.signal-filter-button[data-state="open"] {
+  background: var(--button-lift);
+}
+.signal-filter-count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: 5px;
+  background: var(--button-tint);
+  color: var(--foreground);
+  font-size: 12px;
+}
+.signal-tools .signal-chips .signal-control {
+  height: 28px;
+  padding-inline: 9px;
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--number-size);
+}
+.signal-tools .signal-chips .signal-control:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.signal-chips .signal-control.signal-clear-filters:not(:hover) {
+  border-color: transparent;
+  background: none;
 }
 .signal-chips {
-  margin-left: min(2vw, 52px);
+  margin-left: 4px;
   min-width: 0;
   flex: 1 4 0;
 }
@@ -244,28 +261,20 @@ body:has(.signal-background-download) {
   max-width: min(24vw, 360px);
   gap: 0.3em;
 }
-@media (min-width: 1536px) {
-  .signal-total:has(+ .signal-chips) {
-    margin-left: min(0.9375vw, 24px);
-  }
-  .signal-chips {
-    margin-left: min(2.19vw, 56px);
-  }
-}
-@media (max-width: 1279px) {
+@media (max-width: 1099px) {
   .signal-chips {
     display: none;
-  }
-  .signal-tools > .signal-control {
-    padding-inline: 10px;
   }
   .signal-search {
     flex: 1;
   }
 }
 @media (max-width: 1023px) {
-  .signal-tools > .signal-control:nth-last-child(-n + 3) {
-    min-width: 36px;
+  .signal-server-tools .signal-find {
+    flex: 1;
+  }
+  .signal-find .signal-filter-button,
+  .signal-server-actions .signal-join-button {
     padding-inline: 8px;
   }
   .signal-tools h1 {
@@ -323,7 +332,7 @@ body:has(.signal-background-download) {
 }
 .signal-lan {
   margin-block: auto;
-  padding: 24px 24px min(21.1vh, 304px);
+  padding: 24px 24px min(10vh, 96px);
 }
 .signal-lan .signal-art {
   width: min(50vw, 560px);

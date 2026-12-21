@@ -17,7 +17,7 @@ export function Message({
   quiet?: boolean;
 }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
       {/* The icon stands on its own, without a tile, and a thinner stroke keeps it as light as the text beside it. */}
       <span
         className={cn(
@@ -28,8 +28,10 @@ export function Message({
         {icon}
       </span>
       <div className="flex flex-col gap-1.5">
-        <p className={cn(quiet ? "text-sm font-medium text-muted-foreground" : "text-[15px] font-semibold")}>{title}</p>
-        <p className="max-w-xs text-[13px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className={cn(quiet ? "text-sm font-medium text-muted-foreground" : "font-display text-2xl font-bold")}>
+          {title}
+        </p>
+        <p className="max-w-sm text-sm leading-normal text-muted-foreground">{description}</p>
       </div>
       {action}
     </div>

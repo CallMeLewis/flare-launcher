@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, use
 import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { Import, ListFilter, Plus, RefreshCw, Rows3, X } from "lucide-react";
+import { Import, SlidersHorizontal, LogIn, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/ui/components/button";
 import { Input } from "@/ui/components/input";
 import { Dialog, DialogContent, DialogTrigger } from "@/ui/components/dialog";
@@ -18,8 +18,6 @@ type Props = {
   title: string;
   total: number;
   players: number;
-  compact: boolean;
-  onCompact: () => void;
   filters: Filters;
   onChange: (filters: Filters) => void;
   maps: Option[];
@@ -36,8 +34,8 @@ type Props = {
   onRefresh: () => void;
   /** What refreshing does in this list, for the button's label. */
   refreshLabel: string;
-  /** Opens Add server, for finding a server by its address. */
   onImport?: () => void;
+  /** Opens Add server, for finding a server by its address. */
   onAddServer: () => void;
 };
 
@@ -45,8 +43,6 @@ export function ServerToolbar({
   title,
   total,
   players,
-  compact,
-  onCompact,
   filters,
   onChange,
   maps,
@@ -79,7 +75,7 @@ export function ServerToolbar({
   }, [refreshing, onRefresh]);
 
   return (
-    <div className="signal-tools">
+    <div className="signal-tools signal-server-tools">
       <h1 className="font-display max-sm:sr-only">{title}</h1>
       <ServerListStatus
         shown={shown}
@@ -97,69 +93,58 @@ export function ServerToolbar({
           onMore={() => setMenuOpen(true)}
         />
       )}
-      {onImport && (
-        <Button
-          variant="outline"
-          size="icon"
-          className="shrink-0"
-          title={t`Import DZSA favourites`}
-          aria-label={t`Import DZSA favourites`}
-          onClick={onImport}
-        >
-          <Import aria-hidden />
-        </Button>
-      )}
-      <SmartSearch filters={filters} onChange={set} maps={maps} versions={versions} mods={mods} />
-      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="signal-control" title={t`Filters`} aria-label={t`Filters`}>
-            <ListFilter className="lg:hidden" aria-hidden />
-            <span className="max-lg:sr-only">
-              <Trans>Filters</Trans>
-            </span>
-            {chips.length > 0 && (
-              <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground xl:sr-only">
-                {chips.length}
+      <div className="signal-find flex items-center">
+        <SmartSearch filters={filters} onChange={set} maps={maps} versions={versions} mods={mods} />
+        <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+          <DialogTrigger asChild>
+            <Button variant="secondary" className="signal-filter-button" aria-label={t`Filters`}>
+              <SlidersHorizontal aria-hidden />
+              <span>
+                <Trans>Filters</Trans>
               </span>
-            )}
-          </Button>
-        </DialogTrigger>
-        <Suspense fallback={null}>
-          <DialogContent className="signal-dialog signal-filters" aria-describedby={undefined}>
-            <FilterMenu
-              filters={filters}
-              onApply={(next) => {
-                onChange(next);
-                setMenuOpen(false);
-              }}
-              maps={maps}
-              versions={versions}
-              gameVersion={gameVersion}
-              countries={countries}
-              mods={mods}
-            />
-          </DialogContent>
-        </Suspense>
-      </Dialog>
-      <Button variant="outline" className="signal-control" onClick={onAddServer} title={t`Join by IP`}>
-        <Plus aria-hidden className="lg:hidden" />
-        <span aria-hidden className="max-lg:hidden">
-          ＋
-        </span>
-        <span className="max-lg:sr-only">
+              {chips.length > 0 && <span className="signal-filter-count data">{chips.length}</span>}
+            </Button>
+          </DialogTrigger>
+          <Suspense fallback={null}>
+            <DialogContent className="signal-dialog signal-filters" aria-describedby={undefined}>
+              <FilterMenu
+                filters={filters}
+                onApply={(next) => {
+                  onChange(next);
+                  setMenuOpen(false);
+                }}
+                maps={maps}
+                versions={versions}
+                gameVersion={gameVersion}
+                countries={countries}
+                mods={mods}
+              />
+            </DialogContent>
+          </Suspense>
+        </Dialog>
+      </div>
+      <div className="signal-server-actions flex items-center gap-2">
+        {onImport && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+
+                aria-label={t`Import DZSA favourites`}
+                onClick={onImport}
+              >
+                <Import aria-hidden className="size-[18px]" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t`Import DZSA favourites`}</TooltipContent>
+          </Tooltip>
+        )}
+        <Button variant="outline" className="signal-join-button" onClick={onAddServer}>
+          <LogIn aria-hidden />
           <Trans>Join by IP</Trans>
-        </span>
-      </Button>
-      <Button
-        variant="outline"
-        className="signal-control"
-        aria-pressed={compact}
-        onClick={onCompact}
-        title={compact ? t`Standard view` : t`Compact view`}
-      >
-        <Rows3 className="lg:hidden" aria-hidden />
-        <span className="max-lg:sr-only">{compact ? t`Standard view` : t`Compact view`}</span>
-      </Button>
+        </Button>
+      </div>
     </div>
   );
 }
@@ -281,7 +266,7 @@ function Chip({ chip, onRemove }: { chip: FilterChip; onRemove: () => void }) {
         type="button"
         aria-label={prefix ? t`Remove filter: ${prefix} ${label}` : t`Remove filter: ${label}`}
         onClick={onRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2"
+        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2"
       >
         <X className="size-3" aria-hidden />
       </button>
@@ -291,7 +276,7 @@ function Chip({ chip, onRemove }: { chip: FilterChip; onRemove: () => void }) {
 
 function ClearAll({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="signal-control">
+    <button type="button" onClick={onClick} className="signal-control signal-clear-filters">
       <Trans>Clear filters</Trans>
     </button>
   );
@@ -372,6 +357,10 @@ function SmartSearch({
 
   return (
     <div className="signal-search">
+      <Search
+        aria-hidden
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      />
       <Input
         type="search"
         role="combobox"
@@ -471,22 +460,15 @@ function ServerListStatus({
         <TooltipTrigger asChild>
           <button
             type="button"
-            className="group relative flex h-9 items-center rounded-sm hover:text-foreground focus-visible:outline-2"
+            className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-md px-1.5 transition-colors hover:bg-(--button-lift) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
             aria-label={refreshLabel}
             aria-keyshortcuts="F5"
             aria-disabled={refreshing}
+            aria-busy={refreshing}
             onClick={() => !refreshing && onRefresh()}
           >
             <span className="data max-lg:sr-only">{count}</span>
-            <RefreshCw
-              className={cn(
-                "size-4 lg:absolute lg:left-full lg:ml-1",
-                refreshing
-                  ? "animate-spin motion-reduce:animate-none"
-                  : "lg:opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
-              )}
-              aria-hidden
-            />
+            <RefreshCw className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")} aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent>

@@ -2,6 +2,15 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.2 - 2026-12-21
+
+- Search Settings to find an option and change it directly in the results. Related options are grouped together on each page.
+- Compact view has moved from the server toolbar to Settings > Appearance > Server list.
+- The server toolbar gives search more space, makes Join by IP and Refresh easier to find and shows the number of active filters.
+- On the Mods page, update all available mods in one click. The selection box at the top of the list is always visible, and Unsubscribe appears below the list when you select mods.
+- Buttons, text and spacing are more consistent across light and dark themes, with clearer keyboard focus and larger click targets.
+- First-time setup and the extra parameters preview in Settings > Game now fit better in smaller windows.
+
 ## 2.1.0-beta.1 - 2026-12-21
 
 - New Ready to play option in Filters shows servers whose listed mods are already installed and up to date.

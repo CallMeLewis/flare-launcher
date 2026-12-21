@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   AboutSection,
   AppearanceSettings,
@@ -6,7 +6,8 @@ import {
   SettingsDialog as FlareSettingsDialog,
   SettingsGroup,
 } from "@/ui";
-import { ChevronDown, CircleAlert, FolderOpen, Info, Gamepad2, SlidersHorizontal } from "lucide-react";
+import { SettingsSearch, SettingMatch } from "@/ui/settings/settings-group";
+import { Palette, ChevronDown, CircleAlert, FolderOpen, Info, Gamepad2, SlidersHorizontal } from "lucide-react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -33,6 +34,8 @@ export const THEMES: { value: Theme; label: MessageDescriptor }[] = [
 ];
 
 type Props = {
+  compact: boolean;
+  onCompactChange: (compact: boolean) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   settings: Settings;
@@ -45,8 +48,9 @@ type Props = {
   onSectionChange: (section: string) => void;
 };
 
-/** Settings, in the dialog every Flare app shares. Its sections are sorted by one question: does it change DayZ, or the launcher? */
 export function SettingsDialog({
+  compact,
+  onCompactChange,
   open,
   onOpenChange,
   settings,
@@ -65,6 +69,7 @@ export function SettingsDialog({
       onOpenChange={onOpenChange}
       section={section}
       onSectionChange={onSectionChange}
+      search={{ placeholder: t`Search settings`, clear: t`Clear search`, empty: t`No matching settings` }}
       sections={[
         {
           id: "game",
@@ -73,7 +78,7 @@ export function SettingsDialog({
           description: t`How DayZ starts when you join a server.`,
           content: (
             <>
-              <SettingsGroup title={t`In game`}>
+              <SettingsGroup showTitle title={t`In game`}>
                 <SettingRow
                   id="profile-name"
                   label={t`Character name`}
@@ -91,10 +96,11 @@ export function SettingsDialog({
                   />
                 </SettingRow>
               </SettingsGroup>
-              <SettingsGroup title={t`Startup`}>
+              <SettingsGroup showTitle title={t`Startup`}>
                 {LAUNCH_OPTIONS.map((option) => (
                   <SettingRow
                     key={option.key}
+                    keywords={[option.flag, i18n._(option.description)]}
                     id={`option-${option.key}`}
                     label={i18n._(option.label)}
                     description={
@@ -113,48 +119,52 @@ export function SettingsDialog({
                   </SettingRow>
                 ))}
               </SettingsGroup>
-              <div className="signal-params flex flex-col">
-                <Label htmlFor="extra-args">
-                  <Trans>Extra parameters</Trans>
-                </Label>
-                <Input
-                  id="extra-args"
-                  placeholder={t`Additional DayZ launch arguments`}
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={settings.extraArgs}
-                  onChange={(event) => set({ extraArgs: event.target.value })}
-                  className="signal-field"
-                  aria-describedby="extra-args-hint"
-                />
-                <details className="signal-arguments group text-muted-foreground">
-                  <summary
-                    className="flex w-fit cursor-pointer items-center gap-2 rounded-sm hover:text-foreground focus-visible:outline-2"
-                    title={t`Added to the command line`}
-                  >
-                    <span id="extra-args-hint">
-                      <Trans>Flare adds your character name, the server address and its mods automatically.</Trans>
-                    </span>
-                    <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
-                  </summary>
-                  <div className="signal-command">
-                    <span>
-                      <Trans>Added to the command line</Trans>
-                    </span>
-                    <code className="data selectable text-foreground">
-                      {launchArgs(settings) || <Trans>Nothing extra</Trans>}
-                    </code>
-                  </div>
-                </details>
-              </div>
+              <SettingMatch
+                terms={[t`Extra parameters`, t`Additional DayZ launch arguments`, t`Added to the command line`]}
+              >
+                <div className="signal-params flex flex-col">
+                  <Label htmlFor="extra-args">
+                    <Trans>Extra parameters</Trans>
+                  </Label>
+                  <Input
+                    id="extra-args"
+                    placeholder={t`Additional DayZ launch arguments`}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={settings.extraArgs}
+                    onChange={(event) => set({ extraArgs: event.target.value })}
+                    className="signal-field"
+                    aria-describedby="extra-args-hint"
+                  />
+                  <details className="signal-arguments group text-muted-foreground">
+                    <summary
+                      className="flex min-h-6 w-fit cursor-pointer items-center gap-2 rounded-sm hover:text-foreground focus-visible:outline-2"
+                      title={t`Added to the command line`}
+                    >
+                      <span id="extra-args-hint">
+                        <Trans>Flare adds your character name, the server address and its mods automatically.</Trans>
+                      </span>
+                      <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <div className="signal-command">
+                      <span>
+                        <Trans>Added to the command line</Trans>
+                      </span>
+                      <code className="data selectable text-foreground">
+                        {launchArgs(settings) || <Trans>Nothing extra</Trans>}
+                      </code>
+                    </div>
+                  </details>
+                </div>
+              </SettingMatch>
             </>
           ),
         },
         {
-          id: "launcher",
-          label: t`Launcher`,
-          icon: SlidersHorizontal,
-          description: t`How the launcher looks and behaves on this computer.`,
+          id: "appearance",
+          label: t`Appearance`,
+          icon: Palette,
+          description: t`How Flare looks.`,
           content: (
             <>
               <AppearanceSettings
@@ -163,7 +173,12 @@ export function SettingsDialog({
                 scale={settings.uiScale}
                 onScaleChange={(uiScale) => set({ uiScale })}
               >
-                <SettingRow id="language" label={t`Language`} description={t`Use your preferred language in Flare.`}>
+                <SettingRow
+                  id="language"
+                  keywords={LOCALES.map((locale) => locale.name)}
+                  label={t`Language`}
+                  description={t`Use your preferred language in Flare.`}
+                >
                   <Select value={settings.language} onValueChange={(value) => set({ language: value as Language })}>
                     <SelectTrigger id="language" aria-describedby="language-description" className="w-60 shrink-0">
                       <SelectValue />
@@ -181,9 +196,34 @@ export function SettingsDialog({
                   </Select>
                 </SettingRow>
               </AppearanceSettings>
-              <SettingsGroup title={t`Behaviour`}>
+              <SettingsGroup showTitle title={t`Server list`}>
+                <SettingRow
+                  id="compact-servers"
+                  label={t`Compact view`}
+                  description={t`Use shorter rows to show more servers at once.`}
+                >
+                  <Switch
+                    id="compact-servers"
+                    checked={compact}
+                    onCheckedChange={onCompactChange}
+                    aria-describedby="compact-servers-description"
+                  />
+                </SettingRow>
+              </SettingsGroup>
+            </>
+          ),
+        },
+        {
+          id: "launcher",
+          label: t`Launcher`,
+          icon: SlidersHorizontal,
+          description: t`How Flare behaves on this computer.`,
+          content: (
+            <>
+              <SettingsGroup showTitle title={t`Behaviour`}>
                 <SettingRow
                   id="after-launch"
+                  keywords={[t`Keep the launcher open`, t`Minimise the launcher`, t`Close the launcher`]}
                   label={t`When DayZ starts`}
                   description={t`Choose how Flare behaves when you start the game.`}
                 >
@@ -229,7 +269,7 @@ export function SettingsDialog({
                 </SettingRow>
                 <AppMenuRow />
               </SettingsGroup>
-              <SettingsGroup title={t`Setup`}>
+              <SettingsGroup showTitle title={t`Setup`}>
                 <SettingRow
                   id="run-setup"
                   label={t`First-time setup`}
@@ -238,7 +278,7 @@ export function SettingsDialog({
                   <Button
                     id="run-setup"
                     aria-label={t`Run setup again`}
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     aria-describedby="run-setup-description"
                     onClick={onRunSetup}
@@ -282,10 +322,11 @@ function FoldersSection({
   install: Install | null | undefined;
 }) {
   const { t } = useLingui();
+  const searching = !!useContext(SettingsSearch).query;
   const [modCount, setModCount] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!open || !install) {
+    if (!open || !install || searching) {
       setModCount(null);
       return;
     }
@@ -297,7 +338,7 @@ function FoldersSection({
     return () => {
       cancelled = true;
     };
-  }, [open, install, settings.dayzDir]);
+  }, [open, install, settings.dayzDir, searching]);
 
   function reveal(folder: "game" | "workshop") {
     backend
@@ -319,7 +360,7 @@ function FoldersSection({
             <Button
               aria-label={t`Open DayZ folder`}
               id="reveal-dayz"
-              variant="outline"
+              variant="secondary"
               aria-describedby="reveal-dayz-description"
               onClick={() => reveal("game")}
             >
@@ -328,20 +369,21 @@ function FoldersSection({
           </SettingRow>
           <SettingRow
             id="workshop-dir"
+            keywords={[t`Open mods folder`, "Steam"]}
             label={t`Workshop mods`}
             description={<span className="selectable break-all">{install.workshopDir}</span>}
           >
             <Button
               aria-label={t`Open mods folder`}
               id="workshop-dir"
-              variant="outline"
+              variant="secondary"
               aria-describedby="workshop-dir-description"
               onClick={() => reveal("workshop")}
             >
               <Trans>Open mods folder</Trans>
             </Button>
           </SettingRow>
-          {modCount !== null && (
+          {!searching && modCount !== null && (
             <p className="signal-folder-count text-muted-foreground">
               <Plural value={modCount} one="# mod" other="# mods" />{" "}
               <Trans>downloaded. Steam keeps the ones you're subscribed to up to date.</Trans>
@@ -379,6 +421,7 @@ export function DayzFolderField({
   return (
     <SettingRow
       id={id}
+      keywords={["Steam", t`Browse`]}
       label={t`DayZ folder`}
       description={
         <>
@@ -412,7 +455,8 @@ export function DayzFolderField({
         </>
       }
     >
-      <Button variant="outline" onClick={browse} disabled={isPreview}>
+      <Button variant="secondary" onClick={browse} disabled={isPreview}>
+        <FolderOpen aria-hidden />
         <Trans>Browse</Trans>
       </Button>
     </SettingRow>
@@ -442,8 +486,13 @@ function About() {
         </p>
       }
     >
-      <SettingRow id="report" label={t`Problem report`} description={t`Review diagnostic information before sending.`}>
-        <Button id="report" aria-label={t`Send report`} variant="outline" onClick={() => openReport(null)}>
+      <SettingRow
+        id="report"
+        keywords={[t`Send report`]}
+        label={t`Problem report`}
+        description={t`Review diagnostic information before sending.`}
+      >
+        <Button id="report" aria-label={t`Send report`} variant="secondary" onClick={() => openReport(null)}>
           <Trans>Send report</Trans>
         </Button>
       </SettingRow>
@@ -495,7 +544,7 @@ function AppMenuRow() {
       {!menu.added ? (
         <Button
           id="app-menu"
-          variant="outline"
+          variant="secondary"
           size="sm"
           aria-describedby="app-menu-description"
           disabled={busy}
@@ -506,7 +555,7 @@ function AppMenuRow() {
       ) : menu.ours ? (
         <Button
           id="app-menu"
-          variant="outline"
+          variant="secondary"
           size="sm"
           aria-describedby="app-menu-description"
           disabled={busy}

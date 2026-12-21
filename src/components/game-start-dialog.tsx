@@ -66,7 +66,7 @@ export function GameStartDialog({
               <Trans>Your selected server and downloaded mods are still available.</Trans>
             </p>
             <DialogFooter>
-              <Button className="signal-control mr-auto" variant="outline" onClick={report}>
+              <Button className="signal-control mr-auto" variant="secondary" onClick={report}>
                 <Trans>Send report</Trans>
               </Button>
               <Button
@@ -115,7 +115,7 @@ export function GameStartDialog({
             </div>
             <DialogFooter>
               {stage === "slow" && (
-                <Button className="signal-control mr-auto" variant="outline" onClick={report}>
+                <Button className="signal-control mr-auto" variant="secondary" onClick={report}>
                   <Trans>Send report</Trans>
                 </Button>
               )}
@@ -124,7 +124,7 @@ export function GameStartDialog({
                   <Trans>Joining continues inside DayZ.</Trans>
                 </p>
               )}
-              <Button className="signal-control" variant={running ? "default" : "outline"} onClick={onClose}>
+              <Button className="signal-control" variant={running ? "default" : "ghost"} onClick={onClose}>
                 {stage === "starting" ? t`Hide` : t`Close`}
               </Button>
             </DialogFooter>

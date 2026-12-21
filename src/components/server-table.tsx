@@ -550,6 +550,7 @@ const Row = memo(function Row({
           appears. Out of the Tab order like the star: Enter on the list plays the selected server.
         */}
         <Button
+          variant="secondary"
           size="xs"
           tabIndex={-1}
           onClick={(event) => {

@@ -8,7 +8,7 @@
 }
 .signal-preferences > [data-slot="dialog-title"] {
   flex-shrink: 0;
-  height: calc(104 * var(--unit) - 1px);
+  height: 80px;
   padding-top: calc(var(--panel-top) - 1px);
   padding-left: calc(var(--panel-padding) - 1px);
   border-bottom: 1px solid var(--border);
@@ -23,9 +23,14 @@
   padding: calc(20 * var(--unit)) calc(24 * var(--unit));
 }
 .signal-preferences-nav [data-slot="tabs-trigger"] {
-  height: calc(56 * var(--unit));
+  min-height: 44px;
+  height: auto;
+  gap: 10px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
   padding-inline: calc(24 * var(--unit));
-  font-size: calc(20 * var(--unit));
+  font-size: 15px;
   justify-content: flex-start;
   border-radius: 6px;
 }
@@ -40,10 +45,15 @@
   font-size: var(--number-size);
 }
 .signal-pane {
-  padding: calc(28 * var(--unit)) calc(59 * var(--unit)) var(--panel-padding) calc(56 * var(--unit));
+  padding: 24px 36px;
+}
+/* Reserve space for the command preview without moving the controls when it opens. */
+.signal-pane[role="tabpanel"]:has(.signal-params) {
+  --row-height: clamp(52px, 7.5vh, 62px);
+  padding-block-end: 16px;
 }
 .signal-pane h3 {
-  font-size: calc(36 * var(--unit));
+  font-size: 26px;
   line-height: 1.3;
   margin-bottom: calc(4 * var(--unit));
 }
@@ -52,7 +62,7 @@
 }
 .signal-setting {
   min-height: var(--row-height);
-  padding-block: calc(14 * var(--unit)) calc(10 * var(--unit));
+  padding-block: 8px;
   line-height: 1.35;
 }
 .signal-setting > div:first-child {
@@ -60,16 +70,16 @@
 }
 .signal-setting [data-slot="label"],
 .signal-params [data-slot="label"] {
-  font-size: calc(20 * var(--unit));
+  font-size: 15px;
   line-height: 1.3;
 }
 .signal-setting p,
 .signal-params p,
 .signal-arguments,
 .signal-folder-count {
-  font-size: calc(16 * var(--unit));
+  font-size: var(--number-size);
   line-height: 1.4;
-  margin-top: calc(8 * var(--unit));
+  margin-top: 4px;
 }
 .signal-setting code {
   font: inherit;
@@ -84,9 +94,6 @@
   background: var(--field-fill);
   border: 1px solid var(--field-edge);
   border-radius: 6px;
-  color: var(--muted-foreground);
-}
-.signal-setting > :is([data-slot="input"], [data-slot="select-trigger"]):focus {
   color: var(--foreground);
 }
 .signal-preferences .signal-setting > :is([data-slot="button"], .signal-control),
@@ -96,13 +103,6 @@
 .signal-setting > [data-slot="button"] {
   height: var(--tool-height);
   font-size: var(--label-size);
-}
-.signal-setting > [data-slot="button"]:not([data-variant="default"]) {
-  background-color: var(--control-fill);
-  border: 1px solid var(--control-edge);
-}
-.signal-setting > [data-slot="button"]:not([data-variant="default"]):hover {
-  background-color: var(--accent);
 }
 .signal-setting .signal-path {
   display: block;
@@ -119,8 +119,8 @@
   background: var(--field-fill);
 }
 .signal-params {
-  margin-top: 18px;
-  gap: 10px;
+  margin-top: 16px;
+  gap: 8px;
 }
 .signal-params .signal-arguments {
   margin-top: 0;
@@ -132,8 +132,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  margin-top: 10px;
-  padding: 9px 12px;
+  margin-top: 6px;
+  padding: 8px 12px;
   border-radius: 6px;
   background: var(--field-fill);
   overflow-wrap: anywhere;
@@ -143,17 +143,17 @@
 }
 .signal-setup {
   --dialog-width: 1020;
-  --dialog-height: 982;
-  --row-height: calc(92 * var(--unit));
+  --row-height: 64px;
   --panel-bottom: calc(38 * var(--unit));
 }
 .signal-setup .signal-art {
-  height: min(22vh, calc(228 * var(--unit)));
+  height: clamp(72px, 100dvh - 602px, 178px);
+  border-radius: 8px;
   flex-shrink: 0;
-  margin-block: calc(26 * var(--unit)) calc(24 * var(--unit));
+  margin-block: 16px;
 }
 .signal-setup .signal-detected {
-  margin-bottom: calc(27 * var(--unit));
+  margin-bottom: 12px;
 }
 .signal-setting [data-slot="select-trigger"] > svg {
   color: var(--foreground);
@@ -197,12 +197,10 @@
   .signal-preferences .signal-pane {
     padding-block: 10px;
   }
-  .signal-preferences .signal-setting {
+  :is(.signal-preferences, .signal-setup) .signal-setting {
     padding-block: 6px;
   }
-  .signal-preferences .signal-setting p {
-    margin-top: 4px;
-  }
+
   .signal-preferences-nav p {
     padding: 12px;
   }
@@ -229,15 +227,66 @@
   }
 }
 @media (max-height: 650px) {
+  .signal-setup {
+    --row-height: 56px;
+    --panel-bottom: 20px;
+  }
   .signal-preferences {
     --row-height: 56px;
   }
+  .signal-preferences .signal-pane .signal-group-title {
+    margin-top: 8px;
+  }
   .signal-params {
     margin-top: 12px;
-    gap: 8px;
+    gap: 6px;
   }
   .signal-about-header {
     padding-block: 8px;
     row-gap: 8px;
+  }
+}
+
+.signal-settings-search {
+  position: absolute;
+  right: calc(100 * var(--unit));
+  top: calc(var(--panel-top) - 1px);
+  width: min(46%, calc(450 * var(--unit)));
+}
+.signal-settings-search input {
+  height: var(--tool-height);
+  border-color: var(--field-edge);
+  background: var(--field-fill);
+  font-size: var(--label-size);
+}
+.signal-settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.signal-preferences-nav [data-state="active"] svg {
+  color: var(--primary);
+}
+.signal-pane .signal-group-title {
+  margin-top: clamp(10px, 2vh, 16px);
+  font-size: var(--number-size);
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.signal-results > section:not(:has(.signal-match)),
+.signal-results .signal-group:not(:has(.signal-match)),
+.signal-results:has(.signal-match) > [role="status"] {
+  display: none;
+}
+.signal-results > section:has(.signal-match) ~ section {
+  margin-top: 24px;
+}
+.signal-results .signal-group-title {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .signal-preferences-nav [data-slot="tabs-trigger"] svg {
+    display: none;
+  }
+  .signal-preferences-nav {
+    width: 28%;
   }
 }

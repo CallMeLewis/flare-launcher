@@ -1,4 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { Search, X } from "lucide-react";
+import { Input } from "../components/input";
+import { SettingsSearch } from "./settings-group";
+import { useRef, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useFlare } from "../lib/flare";
 import { Dialog, DialogContent, DialogTitle } from "../components/dialog";
@@ -29,6 +32,7 @@ export function SettingsDialog({
   section,
   onSectionChange,
   footer,
+  search,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -37,32 +41,87 @@ export function SettingsDialog({
   section?: string;
   onSectionChange?: (section: string) => void;
   footer?: ReactNode;
+  search?: { placeholder: string; clear: string; empty: string };
 }) {
   const { app, t } = useFlare();
   const [chosen, setChosen] = useState(sections[0]?.id ?? "");
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  const searching = !!query.trim();
   const current = section ?? chosen;
   const change = (next: string) => {
+    setQuery("");
     setChosen(next);
     onSectionChange?.(next);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setQuery("");
+        onOpenChange(next);
+      }}
+    >
       <DialogContent
+        onEscapeKeyDown={(event) => {
+          if (query && document.activeElement === input.current) {
+            event.preventDefault();
+            setQuery("");
+          }
+        }}
         aria-describedby={undefined}
         overlayClassName="signal-preferences-overlay"
         className="signal-dialog signal-preferences"
       >
         <DialogTitle>{t("Settings")}</DialogTitle>
-        <Tabs value={current} onValueChange={change} orientation="vertical" className="min-h-0 flex-1 gap-0">
+        {search && (
+          <div className="signal-settings-search flex items-center">
+            <Search aria-hidden className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
+            <Input
+              ref={input}
+              type="search"
+              className="px-9"
+              placeholder={search.placeholder}
+              aria-label={search.placeholder}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                results.current?.scrollTo(0, 0);
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label={search.clear}
+                className="absolute right-1 rounded p-2 hover:bg-accent focus-visible:outline-2"
+                onClick={() => {
+                  setQuery("");
+                  input.current?.focus();
+                }}
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            )}
+          </div>
+        )}
+        <Tabs
+          value={searching ? "" : current}
+          onValueChange={change}
+          activationMode={searching ? "manual" : "automatic"}
+          orientation="vertical"
+          className="min-h-0 flex-1 gap-0"
+        >
           <div className="signal-preferences-nav flex shrink-0 flex-col bg-muted dark:bg-[#191c19]">
             <TabsList aria-label={t("Settings")} className="w-full items-stretch justify-start bg-transparent">
-              {sections.map(({ id, label, attention }) => (
+              {sections.map(({ id, label, attention, icon: Icon }) => (
                 <TabsTrigger
                   key={id}
                   value={id}
                   className="flex-none justify-start border-0 text-muted-foreground shadow-none after:hidden hover:text-foreground data-[state=active]:text-foreground"
                 >
+                  <Icon className="size-4 shrink-0" aria-hidden />
                   {label}
                   {attention && (
                     <>
@@ -78,13 +137,27 @@ export function SettingsDialog({
             </p>
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
-            {sections.map(({ id, label, description, content }) => (
-              <TabsContent key={id} value={id} className="signal-pane min-h-0 flex-1 overflow-auto">
-                <h3 className="font-display">{label}</h3>
-                <p className="sr-only">{description}</p>
-                {content}
-              </TabsContent>
-            ))}
+            {searching ? (
+              <div className="signal-pane signal-results min-h-0 flex-1 overflow-auto" ref={results}>
+                {sections.map(({ id, label, content }) => (
+                  <section key={id}>
+                    <h3 className="font-display">{label}</h3>
+                    <SettingsSearch.Provider value={{ query, category: label }}>{content}</SettingsSearch.Provider>
+                  </section>
+                ))}
+                <p role="status" className="text-muted-foreground">
+                  {search?.empty}
+                </p>
+              </div>
+            ) : (
+              sections.map(({ id, label, description, content }) => (
+                <TabsContent key={id} value={id} className="signal-pane min-h-0 flex-1 overflow-auto">
+                  <h3 className="font-display">{label}</h3>
+                  <p className="sr-only">{description}</p>
+                  {content}
+                </TabsContent>
+              ))
+            )}
             {footer && <div className="flex shrink-0 items-center justify-end gap-2 border-t px-6 py-3">{footer}</div>}
           </div>
         </Tabs>

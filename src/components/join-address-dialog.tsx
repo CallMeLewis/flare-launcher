@@ -95,10 +95,10 @@ export function JoinAddressDialog({
             </p>
           </div>
           <DialogFooter>
-            <Button className="signal-control" type="button" variant="outline" onClick={close}>
+            <Button className="signal-control" type="button" variant="ghost" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button className="signal-control" type="submit" disabled={finding || !address.trim()}>
+            <Button className="signal-control" type="submit" aria-busy={finding} disabled={finding || !address.trim()}>
               {finding ? (
                 <>
                   <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />

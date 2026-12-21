@@ -4,11 +4,15 @@
   grid-template-columns: 2.421875vw 36.40625vw 10.9375vw 14.0625vw 16.015625vw 14.84375vw minmax(0, 1fr);
 }
 .signal-mod-columns [data-slot="checkbox"] {
-  width: calc(22 * var(--unit));
-  height: calc(22 * var(--unit));
+  width: 24px;
+  height: 24px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 7px;
 }
 .signal-mod-columns [data-slot="checkbox"][data-state="unchecked"] {
-  background: var(--card);
+  background-color: var(--card);
+  box-shadow: inset 0 0 0 1px var(--input);
 }
 .signal-mod-columns.signal-row[aria-selected] {
   box-shadow: inset 0 -1px var(--border);
@@ -45,12 +49,10 @@
 }
 .signal-unsubscribe.signal-dialog {
   --dialog-width: 856;
-  --dialog-height: 474;
-  --panel-bottom: calc(50 * var(--unit));
-  font-size: calc(19 * var(--unit));
+  font-size: var(--label-size);
 }
 .signal-unsubscribe [data-slot="alert-dialog-header"] {
-  gap: calc(42 * var(--unit));
+  gap: 12px;
 }
 .signal-unsubscribe [data-slot="alert-dialog-description"] {
   font-size: inherit;
@@ -59,7 +61,7 @@
   margin-top: calc(22 * var(--unit));
 }
 .signal-unsubscribe-list {
-  margin-top: calc(54 * var(--unit));
+  margin-top: 20px;
 }
 .signal-unsubscribe [data-slot="alert-dialog-action"] {
   min-width: calc(226 * var(--unit));

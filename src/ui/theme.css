@@ -12,6 +12,21 @@
 
 :root {
   color-scheme: light;
+  --button-hover: #962e12;
+  --button-pressed: #80250c;
+  --button-secondary: #e4e6de;
+  --button-lift: #d5dad0;
+  --button-down: #c5ccc1;
+  --button-edge: #ae4627;
+  --button-tint: #fce6da;
+  --button-deep: #f6d2c1;
+  --button-quiet: #484f47;
+  --button-danger: #972417;
+  --button-confirm: #ae2d23;
+  --button-confirm-hover: #97241b;
+  --button-confirm-pressed: #801d13;
+  --button-warning: #794900;
+  --button-disabled: #686e65;
   --radius: 0.5rem;
 
   --background: #f5f4ef;
@@ -49,6 +64,21 @@
 
 .dark {
   color-scheme: dark;
+  --button-hover: #ff835f;
+  --button-pressed: #ea5931;
+  --button-secondary: #353a35;
+  --button-lift: #454b44;
+  --button-down: #2c302c;
+  --button-edge: #d77755;
+  --button-tint: #402b23;
+  --button-deep: #583223;
+  --button-quiet: #c2c7bd;
+  --button-danger: #ffa99f;
+  --button-confirm: #ff877c;
+  --button-confirm-hover: #ff9c92;
+  --button-confirm-pressed: #f27469;
+  --button-warning: #f6c471;
+  --button-disabled: #979e95;
 
   --background: #151716;
   --foreground: #f5f1e7;
@@ -140,7 +170,7 @@
   .selectable {
     user-select: text;
   }
-  button:not(:disabled),
+  button:not(:disabled, [aria-disabled="true"]),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }

@@ -18,10 +18,10 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
 .signal-dialog {
   --dialog-width: 820;
   --dialog-height: 0;
-  --panel-padding: calc(40 * var(--unit));
-  --panel-top: calc(30 * var(--unit));
+  --panel-padding: 32px;
+  --panel-top: 24px;
   --panel-bottom: var(--panel-padding);
-  --dialog-gap: calc(20 * var(--unit));
+  --dialog-gap: 16px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -42,10 +42,11 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   font-size: var(--title-size);
   font-weight: 700;
   line-height: 1.3;
-  padding-right: calc(56 * var(--unit));
+  overflow-wrap: anywhere;
+  padding-right: 48px;
 }
 .signal-dialog [data-slot="dialog-description"] {
-  font-size: calc(19 * var(--unit));
+  font-size: var(--label-size);
   line-height: 1.4;
 }
 .signal-dialog > [data-slot="dialog-close"],
@@ -55,26 +56,29 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   align-items: center;
   justify-content: center;
   top: calc(var(--panel-top) - 1px);
-  right: calc(38 * var(--unit) - 1px);
-  width: calc(40 * var(--unit));
-  height: calc(40 * var(--unit));
-  background: var(--control-fill);
-  border: 1px solid var(--control-edge);
+  right: calc(var(--panel-padding) - 1px);
+  width: 36px;
+  height: 36px;
+  color: var(--button-quiet);
   border-radius: 6px;
   opacity: 1;
 }
 .signal-dialog > [data-slot="dialog-close"]:hover,
 .signal-close-button:hover {
-  background-color: var(--accent);
+  background-color: var(--button-lift);
+}
+.signal-dialog > [data-slot="dialog-close"]:active,
+.signal-close-button:active {
+  background-color: var(--button-down);
 }
 .signal-dialog > [data-slot="dialog-close"] svg {
-  width: 0.85em;
-  height: 0.85em;
+  width: 16px;
+  height: 16px;
 }
 .signal-dialog :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
   margin-top: auto;
   gap: var(--tool-gap);
-  padding-top: var(--dialog-gap);
+  padding-top: 24px;
   align-items: center;
 }
 .signal-dialog [data-slot="dialog-footer"] .signal-control {
@@ -84,28 +88,30 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   min-width: calc(226 * var(--unit));
 }
 .signal-dialog [data-slot="switch"] {
-  width: calc(52 * var(--unit));
-  height: calc(28 * var(--unit));
+  width: 44px;
+  height: 24px;
+  padding: 3px;
   border: none;
-  padding: calc(3 * var(--unit));
 }
 .signal-dialog [data-slot="switch-thumb"] {
-  width: calc(22 * var(--unit));
-  height: calc(22 * var(--unit));
+  width: 18px;
+  height: 18px;
 }
-.dark .signal-dialog [data-slot="switch"][data-state="unchecked"] {
-  background-color: #555a54;
+.signal-dialog [data-slot="switch"][data-state="unchecked"] {
+  background-color: var(--input);
 }
 .signal-dialog [data-slot="switch-thumb"][data-state="checked"] {
-  translate: calc(24 * var(--unit)) 0;
+  translate: 20px 0;
 }
 .signal-filters {
   --dialog-width: 824;
-  --dialog-height: 834;
-  --panel-bottom: calc(42 * var(--unit));
-  inset: min(96px, max(16px, calc(100dvh - var(--dialog-height) * var(--unit) - 16px))) var(--gutter) auto auto;
+  --panel-bottom: 24px;
+  /* Align with the toolbar, lifting the panel when the window is short. */
+  --filter-top: clamp(16px, 100dvh - 620px, 96px);
+  inset: var(--filter-top) var(--gutter) auto auto;
   translate: none;
   max-width: calc(100vw - 2 * var(--gutter));
+  max-height: calc(100dvh - var(--filter-top) - 16px);
 }
 .signal-filter-fields {
   margin-top: calc(30 * var(--unit));
@@ -139,12 +145,11 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
 }
 .signal-join {
   --dialog-width: 740;
-  --dialog-height: 376;
   --panel-bottom: calc(38 * var(--unit));
 }
 .signal-join [data-slot="dialog-header"] {
-  gap: calc(23 * var(--unit));
-  margin-bottom: calc(32 * var(--unit));
+  gap: 8px;
+  margin-bottom: 20px;
 }
 .signal-join label {
   margin-bottom: calc(4 * var(--unit));
@@ -153,17 +158,16 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   min-width: calc(166 * var(--unit));
 }
 .signal-password {
-  --dialog-height: 476;
-  --panel-bottom: calc(50 * var(--unit));
+  --dialog-width: 740;
 }
 .signal-password [data-slot="dialog-description"] {
-  margin-block: calc(32 * var(--unit)) calc(41 * var(--unit));
+  margin-block: 8px 20px;
 }
 .signal-password input {
   padding-right: 44px;
 }
 .signal-password label {
-  margin-top: var(--panel-padding);
+  margin-top: 16px;
 }
 @media (max-height: 650px) {
   .signal-filter-fields,
@@ -220,7 +224,6 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   min-width: calc(184 * var(--unit));
 }
 .signal-start[data-stage="failed"] {
-  --dialog-height: 408;
   --dialog-width: 780;
   --panel-bottom: calc(44 * var(--unit));
 }
@@ -238,11 +241,10 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
 
 .signal-release {
   --dialog-width: 900;
-  --dialog-height: 666;
   --panel-bottom: calc(48 * var(--unit));
 }
 .signal-release [data-slot="dialog-header"] {
-  gap: var(--panel-top);
+  gap: 8px;
 }
 .signal-release [data-slot="dialog-description"] {
   font-size: var(--label-size);
@@ -253,8 +255,8 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
 .signal-highlights {
   display: flex;
   flex-direction: column;
-  gap: calc(52 * var(--unit));
-  margin-top: calc(52 * var(--unit));
+  gap: 20px;
+  margin-top: 24px;
 }
 .signal-highlights h3 {
   font-size: calc(22 * var(--unit));
@@ -267,7 +269,6 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
 }
 .signal-report {
   --dialog-width: 940;
-  --dialog-height: 772;
   --panel-bottom: calc(44 * var(--unit));
 }
 .signal-report form > .signal-field {
@@ -275,7 +276,7 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   flex-shrink: 0;
 }
 .signal-report-note {
-  margin-block: calc(38 * var(--unit)) calc(49 * var(--unit));
+  margin-block: 20px;
 }
 .signal-report .signal-field + .signal-report-note {
   margin-block: var(--dialog-gap);
@@ -286,22 +287,23 @@ body:has(.signal-release, .signal-report) :is(.signal-preferences, .signal-prefe
   line-height: 1.35;
 }
 .signal-report textarea {
-  height: calc(144 * var(--unit));
+  height: clamp(76px, 15vh, 112px);
   font: inherit;
-  margin-block: var(--dialog-gap) calc(16 * var(--unit));
+  margin-block: 8px;
   padding: 1em;
-  border-color: transparent;
+  border-color: var(--field-edge);
   background: var(--background);
 }
 #report-note-hint {
   font-size: var(--number-size);
 }
+.signal-report :is(pre, .signal-report-loading) {
+  height: clamp(88px, 18vh, 128px);
+}
 .signal-report pre {
-  height: calc(164 * var(--unit));
-  padding: 1.3em;
+  padding: 16px;
   font-size: var(--number-size);
   line-height: 1.3;
-  margin-top: calc(10 * var(--unit));
   background: var(--background);
 }
 .dark .signal-report pre {

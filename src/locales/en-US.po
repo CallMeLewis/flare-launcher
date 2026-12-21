@@ -320,6 +320,7 @@ msgstr ""
 msgid "App menu"
 msgstr ""
 
+#: src/components/settings-dialog.tsx
 #: src/lib/shared-messages.ts
 msgid "Appearance"
 msgstr ""
@@ -461,6 +462,7 @@ msgstr ""
 
 #: src/components/mods-page.tsx
 #: src/components/server-toolbar.tsx
+#: src/components/settings-dialog.tsx
 msgid "Clear search"
 msgstr ""
 
@@ -491,7 +493,7 @@ msgstr ""
 msgid "Community"
 msgstr ""
 
-#: src/components/server-toolbar.tsx
+#: src/components/settings-dialog.tsx
 msgid "Compact view"
 msgstr ""
 
@@ -990,16 +992,20 @@ msgstr ""
 msgid "How DayZ starts when you join a server."
 msgstr ""
 
+#: src/components/settings-dialog.tsx
+msgid "How Flare behaves on this computer."
+msgstr ""
+
+#: src/components/settings-dialog.tsx
+msgid "How Flare looks."
+msgstr ""
+
 #: src/components/server-table.tsx
 msgid "How long it takes to reach the server and back, in milliseconds. Servers that don't answer pings show an estimate, marked est."
 msgstr ""
 
 #: src/components/mods-page.tsx
 msgid "How many servers in the server list run this mod."
-msgstr ""
-
-#: src/components/settings-dialog.tsx
-msgid "How the launcher looks and behaves on this computer."
 msgstr ""
 
 #: src/components/shared-interface.tsx
@@ -1261,6 +1267,10 @@ msgstr "No favorites yet"
 
 #: src/App.tsx
 msgid "No LAN servers found"
+msgstr ""
+
+#: src/components/settings-dialog.tsx
+msgid "No matching settings"
 msgstr ""
 
 #: src/components/filter-menu.tsx
@@ -1624,6 +1634,10 @@ msgstr ""
 msgid "Search servers, maps or mods"
 msgstr ""
 
+#: src/components/settings-dialog.tsx
+msgid "Search settings"
+msgstr ""
+
 #: src/App.tsx
 msgid "Search the network again"
 msgstr ""
@@ -1686,6 +1700,10 @@ msgstr ""
 
 #: src/App.tsx
 msgid "Server found"
+msgstr ""
+
+#: src/components/settings-dialog.tsx
+msgid "Server list"
 msgstr ""
 
 #: src/components/app-sidebar.tsx
@@ -1795,10 +1813,6 @@ msgstr ""
 
 #: src/lib/shared-messages.ts
 msgid "Stable"
-msgstr ""
-
-#: src/components/server-toolbar.tsx
-msgid "Standard view"
 msgstr ""
 
 #: src/App.tsx
@@ -2274,6 +2288,10 @@ msgstr ""
 
 #: src/lib/backend-messages.ts
 msgid "Use Add or remove programs to take Flare Launcher off this computer."
+msgstr ""
+
+#: src/components/settings-dialog.tsx
+msgid "Use shorter rows to show more servers at once."
 msgstr ""
 
 #: src/components/settings-dialog.tsx

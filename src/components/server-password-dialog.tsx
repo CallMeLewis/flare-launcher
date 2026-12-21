@@ -131,7 +131,7 @@ export function ServerPasswordDialog({ server, onClose, onContinue }: Props) {
             </p>
           )}
           <DialogFooter>
-            <Button className="signal-control" variant="outline" type="button" onClick={onClose}>
+            <Button className="signal-control" variant="ghost" type="button" onClick={onClose}>
               <Trans>Cancel</Trans>
             </Button>
             <Button className="signal-control" type="submit">

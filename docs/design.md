@@ -23,11 +23,17 @@ At 2560 × 1440 with normal interface scaling, allow 80px for the title bar, 88p
 
 Server and mod rows are 44px high. Compact server rows are 36px high. Keep the virtualiser and rendered rows at the same height. Interface scaling changes the effective viewport. Below 1024px navigation uses icons and the table omits Time. The deck hides its artwork below 1280px.
 
+## Buttons
+
+Use the [Flare button family](https://www.figma.com/design/lF2hVgdcqT68DG43cHpbzC?node-id=6-233) through the shared Button component. Give the current task one primary action, such as Play or Apply filters. Settings rows can have none. Use secondary for Details and Browse, outline for Join by IP and Download mods only, and ghost for Cancel and familiar utilities. Use danger for Unsubscribe and destructive for the final confirmation. Use warning when continuing carries a risk.
+
+Standard buttons are 36px high with 6px corners. Use 30px for compact controls. Keep Play and Details at the same 36px height and use the solid fill to distinguish Play. Keep the visible keyboard focus ring distinct from selection. Label icon-only actions, expose toggles with aria-pressed and mark ongoing operations aria-busy while preventing repeat activation.
+
 ## Server browser
 
 - Keep the selected server when it remains in the list. Otherwise show the first available server. An address lookup may select a server outside the current filters. Leave empty lists clear of launch controls.
 - Each list has its own search and filters. Apply commits the choices and Escape discards them. Standing preferences for All servers persist between sessions. Pinned favourites in All servers still follow the search and stay above the filtered results.
-- The server count doubles as a refresh button. F5 also refreshes the current list. The compact view preference persists.
+- The server count doubles as a refresh button. F5 also refreshes the current list. Settings > Appearance > Server list holds the Compact view switch. The preference persists.
 - Up and Down select rows, Home and End jump, Enter plays and Shift+F10 opens the row menu. Keep focus distinct from selection.
 - Details grows the launch bar upward from its fixed bottom edge. The image fills the bar's height. The server name, copyable address and Play move up together, revealing settings and required mods beneath them. Show missing mods first, then any version differences. Respect reduced motion. Escape returns focus to Details.
 

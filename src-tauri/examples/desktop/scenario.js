@@ -27,6 +27,19 @@
     await wait("empty search", () => document.body.innerText.includes("No servers match"));
     await click("Clear search");
     await wait("server with missing mod", () => document.body.innerText.includes("Fixture Island"));
+    const actions = await wait("launch actions", () => document.querySelector(".signal-actions"));
+    const [detailsAction, playAction] = actions.querySelectorAll("button");
+    if (detailsAction.offsetHeight !== playAction.offsetHeight) throw new Error("Launch actions are misaligned");
+    const refresh = document.querySelector('[aria-keyshortcuts="F5"]');
+    if (!refresh || refresh.offsetWidth < 24 || refresh.offsetHeight < 24) throw new Error("Refresh target too small");
+    await click("Join by IP");
+    const address = await wait("direct join address", () => document.querySelector(".signal-join input"));
+    await wait("disabled lookup", () => document.querySelector('.signal-join button[type="submit"]:disabled'));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(address, "192.0.2.1:2302");
+    address.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait("enabled lookup", () => document.querySelector('.signal-join button[type="submit"]:enabled'));
+    await click("Cancel");
+    await wait("direct join closed", () => !document.querySelector('[role="dialog"]'));
     await click("Filters");
     (
       await wait("ready to play switch", () =>
@@ -99,13 +112,69 @@
     await click("Mods");
     await wait("workshop warning", () => document.body.innerText.includes("Workshop couldn't be reached"));
     await wait("per-mod warning", () => document.body.innerText.includes("Version unconfirmed"));
+    if (document.querySelector('.signal-tools [title="Compact view"]'))
+      throw new Error("Compact view still in toolbar");
     await click("Settings");
+    const search = await wait("settings search", () => document.querySelector('input[aria-label="Search settings"]'));
+    function findSetting(query) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(search, query);
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    findSetting("  COMPACT  view ");
+    (await wait("compact result", () => document.querySelector("#compact-servers"))).click();
+    await wait("saved row height", () => localStorage.getItem("compactServers") === "true");
+    findSetting("-noPause");
+    await wait(
+      "launch flag",
+      () => document.querySelector("#option-noPause") && !document.querySelector("#compact-servers"),
+    );
+    findSetting("beta");
+    await wait("channel", () => document.querySelector("#update-channel"));
+    findSetting("unlikely-setting");
+    await wait("no matching settings", () => document.body.innerText.includes("No matching settings"));
+    async function chooseSection(name) {
+      const tab = await wait(name, () =>
+        Array.from(document.querySelectorAll('[role="tab"]')).find((tab) => tab.textContent.trim() === name),
+      );
+      tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    }
+    await chooseSection("Appearance");
+    await wait(
+      "appearance tab",
+      () =>
+        !search.value &&
+        document.querySelector("#theme") &&
+        document.querySelector("#compact-servers")?.getAttribute("aria-checked") === "true",
+    );
+    findSetting("discord");
+    await wait("discord result", () => document.querySelector("#discord-status"));
+    document.querySelector('[role="dialog"] [aria-label="Clear search"]').click();
+    await wait(
+      "restored appearance",
+      () => document.querySelector("#compact-servers") && !document.querySelector("#discord-status"),
+    );
+    await chooseSection("Game");
     const profile = await wait("profile", () => document.querySelector("#profile-name"));
+    const pane = profile.closest('[role="tabpanel"]');
+    const summary = pane.querySelector(".signal-arguments summary");
+    const before = summary.offsetTop;
+    summary.click();
+    await wait("expanded command line", () => pane.querySelector(".signal-command").getBoundingClientRect().height > 0);
+    if (pane.scrollHeight > pane.clientHeight || summary.offsetTop !== before) {
+      throw new Error(
+        `Expanded command line shifted or overflowed the Game pane (${pane.scrollHeight}/${pane.clientHeight})`,
+      );
+    }
+    summary.click();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(profile, "Fixture Player");
     profile.dispatchEvent(new Event("input", { bubbles: true }));
     await wait("saved profile", () => JSON.parse(localStorage.getItem("settings")).profileName === "Fixture Player");
   }
   async function afterReload() {
+    await wait(
+      "persisted compact rows",
+      () => document.querySelector("[data-server-id]")?.getBoundingClientRect().height === 36,
+    );
     await wait("restored favourite", () => document.querySelector('[aria-label="Remove from favourites"]'));
     await wait("restored recent", () => document.querySelector('button[title="Recent (1)"]'));
     (

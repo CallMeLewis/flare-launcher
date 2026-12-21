@@ -6,7 +6,6 @@
   --detail-gap: min(1.1vw, calc(24 * var(--unit)));
 }
 .signal-deck {
-  --action-height: 40px;
   grid-template-rows: var(--deck-height) auto;
   --art-width: 15.3125vw;
   --server-width: min(26vw, 480px);
@@ -34,7 +33,7 @@
 }
 .signal-identity {
   padding-inline: var(--detail-gap);
-  gap: min(0.4em, 7px);
+  gap: 4px;
   line-height: 1.35;
 }
 .signal-deck-star .signal-icon {
@@ -82,6 +81,7 @@
 }
 .signal-stats > button:first-child {
   flex-shrink: 1;
+  min-height: 24px;
 }
 /* Anchor the divider to the mod column, even when the artwork is hidden. */
 .signal-deck::after {
@@ -128,7 +128,6 @@
 }
 .signal-actions .signal-control,
 .signal-deck .signal-download .signal-control {
-  height: var(--action-height);
   padding-inline: max(12px, 0.8vw);
 }
 @media (min-width: 1024px) {

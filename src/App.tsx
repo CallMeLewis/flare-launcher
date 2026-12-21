@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { LoaderCircle, SearchX, ServerCrash, Star } from "lucide-react";
+import { Clock, LoaderCircle, SearchX, ServerCrash, Star } from "lucide-react";
 import { toast } from "sonner";
 import { plural, t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -776,7 +776,7 @@ export function App() {
                   title={t`The server list couldn't be loaded`}
                   description={servers.error}
                   action={
-                    <Button onClick={servers.refresh} disabled={servers.refreshing}>
+                    <Button onClick={servers.refresh} aria-busy={servers.refreshing} disabled={servers.refreshing}>
                       {servers.refreshing ? (
                         <>
                           <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />
@@ -794,8 +794,6 @@ export function App() {
                     title={{ all: t`All servers`, favourites: t`Favourites`, recent: t`Recent`, lan: t`LAN` }[view]}
                     total={inView.length}
                     players={playersShown}
-                    compact={compact}
-                    onCompact={() => setCompact(!compact)}
                     filters={filters}
                     onChange={setFilters}
                     maps={maps}
@@ -851,7 +849,12 @@ export function App() {
                           <p className="text-muted-foreground">
                             <Trans>Check that the server is running on your local network.</Trans>
                           </p>
-                          <Button className="signal-control" onClick={lan.search} disabled={lan.searching}>
+                          <Button
+                            className="signal-control"
+                            onClick={lan.search}
+                            aria-busy={lan.searching}
+                            disabled={lan.searching}
+                          >
                             {lan.searching ? (
                               <>
                                 <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />
@@ -864,7 +867,7 @@ export function App() {
                         </div>
                       ) : inView.length === 0 && view !== "all" ? (
                         <Message
-                          icon={<Star className="size-6" aria-hidden />}
+                          icon={view === "favourites" ? <Star aria-hidden /> : <Clock aria-hidden />}
                           title={view === "favourites" ? t`No favourites yet` : t`No recent servers`}
                           description={
                             view === "favourites"
@@ -987,6 +990,8 @@ export function App() {
       {settingsOpen !== undefined && (
         <Suspense fallback={null}>
           <SettingsDialog
+            compact={compact}
+            onCompactChange={setCompact}
             section={settingsSection}
             onSectionChange={setSettingsSection}
             open={settingsOpen}

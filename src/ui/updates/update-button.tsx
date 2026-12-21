@@ -90,6 +90,7 @@ export function UpdateButton() {
             data-phase={status.state}
             aria-label={caption}
             aria-description={text}
+            aria-busy={busy}
             aria-disabled={busy || undefined}
             onClick={onClick}
           >

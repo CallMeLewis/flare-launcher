@@ -45,7 +45,7 @@ export function AppSidebar<Id extends string>({
         title={badge === undefined ? label : `${label} (${badge})`}
         onClick={() => onSelect(id)}
         className={cn(
-          "signal-tab relative flex h-full shrink-0 items-center justify-center gap-2 font-medium transition-colors focus-visible:-outline-offset-2",
+          "signal-tab relative flex h-full shrink-0 items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
           current
             ? "text-foreground before:absolute before:bottom-0 before:bg-primary"
             : "text-muted-foreground hover:text-foreground",

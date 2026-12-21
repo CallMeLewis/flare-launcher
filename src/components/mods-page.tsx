@@ -292,44 +292,36 @@ export function ModsPage({
           )}
         </div>
         <Button
-          variant="outline"
+          variant="secondary"
           className="signal-control"
           disabled={busy || toVerify.length === 0}
           onClick={() => onVerify(toVerify.map((mod) => mod.id))}
           title={t`Have Steam check your mods' files and download again any that are missing`}
         >
-          <ShieldCheck className="lg:hidden" aria-hidden />
+          <ShieldCheck aria-hidden />
           <span className="max-lg:sr-only">
             <Trans>Verify mods</Trans>
           </span>
         </Button>
         <Button
-          variant="outline"
-          className="signal-control"
+          variant="ghost"
+          size="icon"
           title={t`Check your mods again`}
+          aria-busy={state.refreshing}
           disabled={state.refreshing || searchingForDayz}
           onClick={() => void state.refresh()}
         >
-          <RefreshCw
-            className={state.refreshing ? "animate-spin motion-reduce:animate-none" : "lg:hidden"}
-            aria-hidden
-          />
-          <span className="max-lg:sr-only">
+          <RefreshCw className={state.refreshing ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden />
+          <span className="sr-only">
             <Trans>Check again</Trans>
           </span>
         </Button>
-        <Button
-          variant="outline"
-          className="signal-control"
-          disabled={busy || selectedMods.length === 0}
-          title={t`Unsubscribe`}
-          onClick={() => setConfirming({ mods: selectedMods, open: true })}
-        >
-          <Trash2 className="lg:hidden" aria-hidden />
-          <span className="max-lg:sr-only">
-            <Trans>Unsubscribe</Trans>
-          </span>
-        </Button>
+        {updates.ids.length > 0 && (
+          <Button className="signal-control" disabled={busy} onClick={() => updates.run(updates.ids)}>
+            <Download aria-hidden />
+            <Plural value={updates.ids.length} one="Update # mod" other="Update # mods" />
+          </Button>
+        )}
       </div>
       {listed && workshopUnreachable && !job && (
         <p className="flex items-center gap-2 border-t px-4 py-2 text-xs text-muted-foreground">
@@ -349,15 +341,16 @@ export function ModsPage({
               {selection}
             </p>
           </div>
-          <Button className="signal-control" variant="outline" onClick={() => setSelected(new Set())}>
+          <Button className="signal-control" variant="ghost" onClick={() => setSelected(new Set())}>
             <Trans>Clear selection</Trans>
           </Button>
           <Button
             className="signal-control"
-            variant="outline"
+            variant="danger"
             disabled={busy}
             onClick={() => setConfirming({ mods: selectedMods, open: true })}
           >
+            <Trash2 aria-hidden />
             <Trans>Unsubscribe</Trans>
           </Button>
         </footer>
@@ -480,7 +473,6 @@ function ModTable({
         <div role="row" className={cn(COLUMNS, "signal-head font-medium text-muted-foreground")}>
           <div role="columnheader" className="flex">
             <Checkbox
-              className="opacity-0 hover:opacity-100 focus-visible:opacity-100"
               aria-label={allShownSelected ? t`Deselect every mod shown` : t`Select every mod shown`}
               checked={allShownSelected ? true : someShownSelected ? "indeterminate" : false}
               onCheckedChange={onToggleAllShown}
@@ -658,7 +650,7 @@ const ModRow = memo(function ModRow({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="min-w-0 max-w-full rounded text-left hover:underline focus-visible:outline-2"
+                className="min-h-6 min-w-0 max-w-full rounded text-left hover:underline focus-visible:outline-2"
                 disabled={updates.busy}
                 onClick={stop}
               >
@@ -824,7 +816,7 @@ function JobStatus({ job: { kind, progress }, onCancel }: { job: ModJob; onCance
           )}
         </p>
       </div>
-      <Button className="signal-control" variant="outline" onClick={onCancel}>
+      <Button className="signal-control" variant="ghost" onClick={onCancel}>
         <Trans>Cancel</Trans>
       </Button>
     </footer>
@@ -922,6 +914,8 @@ function UnsubscribeDialog({
             <Trans>Cancel</Trans>
           </AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
+            aria-busy={working}
             className="signal-control"
             disabled={working}
             onClick={(event) => {

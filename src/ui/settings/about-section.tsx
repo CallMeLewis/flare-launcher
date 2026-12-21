@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useFlare } from "../lib/flare";
 import { Button } from "../components/button";
 import type { UpdaterText } from "../updates/types";
+import { SettingMatch } from "./settings-group";
 import { UpdatesSettings } from "../updates/updates-settings";
 
 /**
@@ -34,18 +35,19 @@ export function AboutSection({
   const { t } = useFlare();
   return (
     <>
-      <UpdatesSettings icon={icon} tagline={tagline} onReport={onReport}>
-        {children}
-      </UpdatesSettings>
-      <div className="signal-credits flex flex-wrap items-center justify-between gap-x-3 text-muted-foreground">
-        <p className="text-sm">{t("Made by {author}", { author })}</p>
-        <Button variant="link" size="sm" className="shrink-0 px-0" onClick={onOpenProject}>
-          <ExternalLink aria-hidden />
-          {t("View on GitHub")}
-        </Button>
-      </div>
+      <UpdatesSettings icon={icon} tagline={tagline} onReport={onReport} />
+      {children}
+      <SettingMatch terms={[author, t("View on GitHub")]}>
+        <div className="signal-credits flex flex-wrap items-center justify-between gap-x-3 text-muted-foreground">
+          <p className="text-sm">{t("Made by {author}", { author })}</p>
+          <Button variant="link" size="sm" className="shrink-0 px-0" onClick={onOpenProject}>
+            <ExternalLink aria-hidden />
+            {t("View on GitHub")}
+          </Button>
+        </div>
 
-      {credits && <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{credits}</div>}
+        {credits && <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{credits}</div>}
+      </SettingMatch>
     </>
   );
 }

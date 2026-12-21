@@ -46,7 +46,7 @@ export function ReleaseNotesLink({
     <Dialog>
       <DialogTrigger asChild>
         <Button
-          variant={installed ? "outline" : "link"}
+          variant={installed ? "secondary" : "link"}
           className={installed ? "signal-control" : "h-auto p-0 text-xs font-normal"}
         >
           {label ?? t("What's new")}

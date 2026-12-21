@@ -174,7 +174,7 @@ export function FilterMenu({ filters: initial, onApply, maps, versions, gameVers
             <PopoverTrigger asChild>
               <Button
                 className="signal-field w-full justify-between font-normal"
-                variant="outline"
+                variant="secondary"
                 aria-label={t`Mods`}
               >
                 <span className="truncate">
@@ -215,7 +215,7 @@ export function FilterMenu({ filters: initial, onApply, maps, versions, gameVers
         </Field>
       </div>
       {filters.similar && (
-        <Button className="max-w-full" variant="outline" onClick={() => onChange({ similar: null })}>
+        <Button className="max-w-full" variant="secondary" onClick={() => onChange({ similar: null })}>
           <span className="truncate">
             <Trans>Similar to</Trans> {filters.similar.name} ×
           </span>
@@ -255,7 +255,7 @@ export function FilterMenu({ filters: initial, onApply, maps, versions, gameVers
       <DialogFooter>
         <Button
           className="signal-control mr-auto"
-          variant="outline"
+          variant="ghost"
           onClick={() => setFilters({ ...NO_FILTERS, search: filters.search })}
         >
           <Trans>Clear filters</Trans>
@@ -421,7 +421,7 @@ function ModPicker({
                 type="button"
                 aria-label={t`Remove ${name}`}
                 onClick={() => onChange(chosen.filter((other) => other !== name))}
-                className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2"
+                className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-2"
               >
                 <X className="size-3" aria-hidden />
               </button>
@@ -492,7 +492,7 @@ function CountryPicker({
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           aria-label={t`Country`}
           className="signal-field w-full justify-between gap-2 font-normal"
