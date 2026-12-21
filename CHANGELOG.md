@@ -2,6 +2,16 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.1 - 2026-12-21
+
+- New Ready to play option in Filters shows servers whose listed mods are already installed and up to date.
+- Right-click a server and choose Find similar servers to see others with the same map and camera perspective and at least half of each server's mods in common.
+- Right-click a server and choose Population and alerts to see peak player counts over 24 hours, 7 days or 30 days. History starts on 21 December, and gaps mean no counts were recorded.
+- In the same panel, choose a one-off notification when a slot is available or the server comes back online. Keep Flare open to receive it.
+- Use the import button in Favourites to add servers from a compatible launcher settings file without replacing your existing favourites.
+- Server details and the launch window now show artwork for 18 maps.
+- The server panel now says Size unknown when Flare can't confirm the total download size.
+
 ## 2.0.0 - 2026-12-21
 
 - New Compact view in the server toolbar fits more servers on screen and remembers your choice next time.
