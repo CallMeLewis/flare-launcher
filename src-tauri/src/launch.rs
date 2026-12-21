@@ -272,6 +272,23 @@ pub fn open_workshop_page(app: AppHandle, id: u64) -> Result<()> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use proptest::prelude::*;
+
+  proptest! {
+    #[test]
+    fn launch_preserves_server_and_mod_order(port in 1..=u16::MAX, ids in prop::collection::vec(1..=u32::MAX, 0..24), profile in "[A-Za-z ]{1,20}") {
+      let mods: Vec<_> = ids.iter().map(|id| format!("@{id}")).collect();
+      let args = build_args("127.0.0.1", port, &mods, Some(&profile), None, None);
+      prop_assert_eq!(&args[0], "-connect=127.0.0.1");
+      prop_assert_eq!(&args[1], &format!("-port={port}"));
+      prop_assert_eq!(args.last().unwrap(), &format!("-name={profile}"));
+      prop_assert_eq!(args.len(), if mods.is_empty() { 3 } else { 4 });
+      if !mods.is_empty() {
+        let paths: Vec<_> = args[2].strip_prefix("-mod=").unwrap().split(';').collect();
+        prop_assert_eq!(paths, mods);
+      }
+    }
+  }
 
   #[test]
   fn keeps_a_password_exactly_as_typed() {

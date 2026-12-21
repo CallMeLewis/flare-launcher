@@ -173,6 +173,18 @@ async fn compare_installed(dayz_dir: Option<String>, server: HashMap<u64, u32>) 
 #[cfg(test)]
 mod tests {
   use super::*;
+  use proptest::prelude::*;
+
+  proptest! {
+    #[test]
+    fn version_is_independent_of_pbo_order(hashes in prop::collection::vec(any::<[u8; 20]>(), 0..32), offset in 0..32usize) {
+      let mut rotated = hashes.clone();
+      if !hashes.is_empty() {
+        rotated.rotate_left(offset % hashes.len());
+      }
+      prop_assert_eq!(full_hash(hashes), full_hash(rotated));
+    }
+  }
 
   #[tokio::test]
   async fn missing_install_cannot_confirm_a_version() {

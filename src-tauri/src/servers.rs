@@ -538,6 +538,17 @@ pub fn server_mods(cache: State<'_, ServerCache>, id: String) -> Result<Vec<Mod>
 #[cfg(test)]
 mod tests {
   use super::*;
+  use proptest::prelude::*;
+
+  proptest! {
+    #[test]
+    fn server_names_keep_the_advertised_prefix(name in "[a-zA-Z0-9]{1,32}", suffix in "[a-z]{1,120}") {
+      let full = format!("{name} {suffix}");
+      let expected = if full.len() <= MAX_FULL_NAME { &full } else { &name };
+      prop_assert_eq!(shown_name(&name, Some(&full)), expected.as_str());
+      prop_assert_eq!(shown_name(&name, Some(&format!("!{full}"))), name);
+    }
+  }
 
   #[test]
   fn takes_the_mods_a_server_runs_now() {

@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { CONTINENTS, continentOfCountry } from "./continents";
@@ -465,4 +466,17 @@ it("filters offline saved servers even when their previous ping still has player
     const filters = { ...DEFAULT_FILTERS, hasPlayers: false, ...flag };
     expect(filterServers(rows, filters, [], stale, null, new Set([rows[0].id]))).toEqual(rows.slice(1));
   }
+});
+
+it("combines player and password filters without changing server order", () => {
+  const entry = fc.record({ players: fc.integer({ min: 0, max: 60 }), password: fc.boolean() });
+  fc.assert(
+    fc.property(fc.array(entry), fc.boolean(), fc.boolean(), (items, notFull, noPassword) => {
+      const list = items.map((item, i) => server({ ...item, id: String(i) }));
+      const actual = filterServers(list, { ...DEFAULT_FILTERS, hasPlayers: true, notFull, noPassword });
+      expect(actual).toEqual(
+        list.filter((row) => row.players > 0 && (!notFull || row.players < 60) && (!noPassword || !row.password)),
+      );
+    }),
+  );
 });

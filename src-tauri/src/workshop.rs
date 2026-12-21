@@ -128,14 +128,8 @@ pub struct Downloads {
   cancelled: AtomicBool,
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub enum ModStatus {
-  Queued,
-  Downloading,
-  Installed,
-  Failed,
-}
+mod status;
+pub use status::ModStatus;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -147,16 +141,12 @@ pub struct ModProgress {
 }
 
 fn status_of(state: ItemState, failed: bool) -> ModStatus {
-  let busy = ItemState::NEEDS_UPDATE | ItemState::DOWNLOADING | ItemState::DOWNLOAD_PENDING;
-  if failed {
-    ModStatus::Failed
-  } else if state.contains(ItemState::INSTALLED) && !state.intersects(busy) {
-    ModStatus::Installed
-  } else if state.contains(ItemState::DOWNLOADING) {
-    ModStatus::Downloading
-  } else {
-    ModStatus::Queued
-  }
+  status::classify(
+    state.contains(ItemState::INSTALLED),
+    state.intersects(ItemState::NEEDS_UPDATE | ItemState::DOWNLOAD_PENDING),
+    state.contains(ItemState::DOWNLOADING),
+    failed,
+  )
 }
 
 fn connect() -> Result<Client> {
@@ -578,6 +568,19 @@ pub async fn unsubscribe_mods(downloads: State<'_, Arc<Downloads>>, ids: Vec<u64
 #[cfg(test)]
 mod tests {
   use super::*;
+  use proptest::prelude::*;
+
+  proptest! {
+    #[test]
+    fn workshop_flags_agree_with_status(bits in 0u32..64, failed in any::<bool>()) {
+      let state = ItemState::from_bits_truncate(bits);
+      let status = status_of(state, failed);
+      let busy = ItemState::NEEDS_UPDATE | ItemState::DOWNLOADING | ItemState::DOWNLOAD_PENDING;
+      prop_assert_eq!(status == ModStatus::Failed, failed);
+      prop_assert_eq!(status == ModStatus::Installed, !failed && state.contains(ItemState::INSTALLED) && !state.intersects(busy));
+      prop_assert_eq!(status == ModStatus::Downloading, !failed && state.contains(ItemState::DOWNLOADING));
+    }
+  }
 
   #[test]
   fn maps_steam_item_state_to_a_status() {

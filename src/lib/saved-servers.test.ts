@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { replaceRows, savedLookups } from "./saved-servers";
 import type { ServerRow } from "./types";
@@ -45,4 +46,16 @@ it("preserves a newer address lookup and ignores replies from a previous list", 
   current = false;
   await late;
   expect(apply).toHaveBeenCalledOnce();
+});
+
+it("refreshes each requested address once and preserves unrelated rows", () => {
+  const ids = fc.uniqueArray(fc.integer({ min: 1, max: 30 }).map(String));
+  fc.assert(
+    fc.property(ids, ids, (existing, requested) => {
+      const found = requested.map((id) => ({ ...row(id), players: 12 }));
+      const result = replaceRows(existing.map(row), found);
+      expect(result).toEqual([...existing.filter((id) => !requested.includes(id)).map(row), ...found]);
+      expect(replaceRows(result, found)).toEqual(result);
+    }),
+  );
 });

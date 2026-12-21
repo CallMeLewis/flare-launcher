@@ -18,6 +18,9 @@ use serde::Serialize;
 use tauri::State;
 use tokio::net::UdpSocket;
 
+mod wire;
+use wire::{Reader, split_part, unescape};
+
 use crate::servers::{Mod, ServerCache};
 
 pub const HEADER: [u8; 4] = [0xFF; 4];
@@ -53,43 +56,6 @@ impl Info {
   /// `None` when the server doesn't say.
   pub fn queue(&self) -> Option<u32> {
     self.keywords.split(',').find_map(|tag| tag.trim().strip_prefix("lqs")?.parse().ok())
-  }
-}
-
-/// Reads the little-endian numbers and null-terminated strings that query replies are made of.
-struct Reader<'a>(&'a [u8]);
-
-impl<'a> Reader<'a> {
-  fn bytes(&mut self, len: usize) -> Option<&'a [u8]> {
-    if self.0.len() < len {
-      return None;
-    }
-    let (taken, rest) = self.0.split_at(len);
-    self.0 = rest;
-    Some(taken)
-  }
-
-  fn u8(&mut self) -> Option<u8> {
-    self.bytes(1).map(|b| b[0])
-  }
-
-  fn u16(&mut self) -> Option<u16> {
-    self.bytes(2).map(|b| u16::from_le_bytes([b[0], b[1]]))
-  }
-
-  fn u32(&mut self) -> Option<u32> {
-    self.bytes(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-  }
-
-  fn cstring(&mut self) -> Option<&'a [u8]> {
-    let end = self.0.iter().position(|&b| b == 0)?;
-    let text = &self.0[..end];
-    self.0 = &self.0[end + 1..];
-    Some(text)
-  }
-
-  fn string(&mut self) -> Option<String> {
-    self.cstring().map(|text| String::from_utf8_lossy(text).into_owned())
   }
 }
 
@@ -133,25 +99,6 @@ fn read_details(reader: &mut Reader, info: &mut Info) -> Option<()> {
   Some(())
 }
 
-/// Undoes the escaping DayZ applies to its binary rules to keep 0x00 out of them.
-fn unescape(data: &[u8]) -> Vec<u8> {
-  let mut out = Vec::with_capacity(data.len());
-  let mut bytes = data.iter();
-  while let Some(&byte) = bytes.next() {
-    if byte != 0x01 {
-      out.push(byte);
-      continue;
-    }
-    match bytes.next() {
-      Some(0x01) => out.push(0x01),
-      Some(0x02) => out.push(0x00),
-      Some(0x03) => out.push(0xFF),
-      _ => {}
-    }
-  }
-  out
-}
-
 /// Reads the mods a DayZ server runs from the payload of its A2S_RULES reply (everything after the type byte), each with
 /// the hash of the server's copy (see [`crate::mod_hash`]).
 ///
@@ -190,19 +137,6 @@ fn parse_mods(payload: &[u8]) -> Option<Vec<(Mod, u32)>> {
     mods.push((Mod { name, steam_workshop_id: u64::from_le_bytes(id) }, hash));
   }
   Some(mods)
-}
-
-/// Reads one packet of a reply split over several: which part it is, how many parts there are, and its data.
-fn split_part(packet: &[u8]) -> Option<(u8, u8, &[u8])> {
-  let mut reader = Reader(packet.get(4..)?);
-  // A set high bit on the reply's id means the parts are compressed, which DayZ doesn't do.
-  if reader.u32()? & 0x8000_0000 != 0 {
-    return None;
-  }
-  let total = reader.u8()?;
-  let number = reader.u8()?;
-  reader.u16()?; // largest packet size
-  Some((number, total, reader.0))
 }
 
 /// Receives one reply, joining it back together when it arrives split over several packets.
@@ -408,6 +342,7 @@ pub async fn ping_servers(cache: State<'_, ServerCache>, ids: Vec<String>) -> Re
 #[cfg(test)]
 mod tests {
   use super::*;
+  use proptest::prelude::*;
 
   #[test]
   fn parses_player_counts_from_info_payload() {
@@ -461,7 +396,7 @@ mod tests {
   }
 
   /// Escapes a blob the way DayZ does and splits it into numbered rules of `size` bytes, after one plain rule.
-  fn rules_payload(blob: &[u8], size: usize) -> Vec<u8> {
+  fn escape(blob: &[u8]) -> Vec<u8> {
     let mut escaped = Vec::new();
     for &byte in blob {
       match byte {
@@ -471,6 +406,11 @@ mod tests {
         other => escaped.push(other),
       }
     }
+    escaped
+  }
+
+  fn rules_payload(blob: &[u8], size: usize) -> Vec<u8> {
+    let escaped = escape(blob);
     let chunks: Vec<&[u8]> = escaped.chunks(size).collect();
     let mut payload = ((chunks.len() + 1) as u16).to_le_bytes().to_vec();
     payload.extend_from_slice(b"dedicated\x001\0");
@@ -481,6 +421,72 @@ mod tests {
       payload.push(0);
     }
     payload
+  }
+
+  proptest! {
+    #[test]
+    fn rules_bytes_round_trip(bytes in prop::collection::vec(any::<u8>(), 0..=1024)) {
+      prop_assert_eq!(unescape(&escape(&bytes)), bytes);
+    }
+
+    #[test]
+    fn info_fields_round_trip(
+      name in "[A-Za-z0-9]{1,32}", map in "[a-z]{1,16}", capacity in 1..=127u8,
+      count in 0..=127u8, password in any::<bool>(), port in 1..=u16::MAX, queue in 0..=200u32,
+    ) {
+      let players = count.min(capacity);
+      let mut payload = format!("\x11{name}\0{map}\0dayz\0DayZ\0").into_bytes();
+      payload.extend_from_slice(&[0, 0, players, capacity, 0, b'd', b'w', password.into(), 0]);
+      payload.extend_from_slice(b"1.29\0\xA0");
+      payload.extend_from_slice(&port.to_le_bytes());
+      let keywords = format!("battleye,lqs{queue}");
+      payload.extend_from_slice(keywords.as_bytes());
+      payload.push(0);
+      let info = parse_info(&payload).unwrap();
+      prop_assert_eq!(info.queue(), Some(queue));
+      prop_assert_eq!(info, Info {
+        name, map, players, max_players: capacity, password, version: "1.29".into(), game_port: Some(port), keywords,
+      });
+    }
+
+    #[test]
+    fn mod_records_round_trip(
+      records in prop::collection::vec((1..=u32::MAX, "[A-Za-z0-9_-]{1,24}", any::<u32>()), 0..=8),
+      chunk_size in 4..=100usize,
+    ) {
+      let mut blob = vec![2, 0, 0, 0, records.len() as u8];
+      let mut expected = Vec::new();
+      for (id, name, hash) in records {
+        blob.extend_from_slice(&hash.to_le_bytes());
+        blob.push(4);
+        blob.extend_from_slice(&id.to_le_bytes());
+        blob.push(name.len() as u8);
+        blob.extend_from_slice(name.as_bytes());
+        expected.push((Mod { name, steam_workshop_id: id.into() }, hash));
+      }
+      blob.push(0);
+      prop_assert_eq!(parse_mods(&rules_payload(&blob, chunk_size)), Some(expected));
+    }
+
+    #[test]
+    fn reassembles_reversed_udp_parts(data in prop::collection::vec(any::<u8>(), 65..=256)) {
+      let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+      let reply = runtime.block_on(async {
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let addr = socket.local_addr().unwrap();
+        let chunks = data.chunks(64);
+        let total = chunks.len() as u8;
+        for (index, chunk) in chunks.enumerate().rev() {
+          let mut packet = SPLIT_HEADER.to_vec();
+          packet.extend_from_slice(&7u32.to_le_bytes());
+          packet.extend_from_slice(&[total, index as u8, 64, 0]);
+          packet.extend_from_slice(chunk);
+          socket.send_to(&packet, addr).await.unwrap();
+        }
+        tokio::time::timeout(QUERY_TIMEOUT, receive(&socket)).await.unwrap()
+      });
+      prop_assert_eq!(reply, Some(data));
+    }
   }
 
   #[test]

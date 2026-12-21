@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { canVerify, filterMods, modName, modState, needsDownload, serverCounts, sortMods } from "./mods";
 import type { ServerRow, SubscribedMod } from "./types";
@@ -100,4 +101,14 @@ describe("filterMods", () => {
     expect(filterMods(mods, "15592")).toHaveLength(1);
     expect(filterMods(mods, " ")).toHaveLength(2);
   });
+});
+
+it("selects only missing or older available mods for Update all", () => {
+  const timestamp = fc.integer({ min: 1, max: 2_000_000_000 });
+  fc.assert(
+    fc.property(fc.boolean(), fc.boolean(), timestamp, timestamp, (installed, removed, updatedAt, latestUpdatedAt) => {
+      const item = mod({ installed, removed, updatedAt, latestUpdatedAt });
+      expect(needsDownload(item)).toBe(!removed && (!installed || updatedAt < latestUpdatedAt));
+    }),
+  );
 });
