@@ -41,7 +41,7 @@ type Props = {
   mods: Option[];
 };
 
-/** Keep edits local until Apply so closing the dialog cancels them. */
+/** Keep edits local until Apply. Clear filters commits immediately and keeps the search. */
 export function FilterMenu({ filters: initial, onApply, maps, versions, gameVersion, countries, mods }: Props) {
   const { t, i18n } = useLingui();
   const sameAsMine = versions.reduce(
@@ -256,7 +256,7 @@ export function FilterMenu({ filters: initial, onApply, maps, versions, gameVers
         <Button
           className="signal-control mr-auto"
           variant="ghost"
-          onClick={() => setFilters({ ...NO_FILTERS, search: filters.search })}
+          onClick={() => onApply({ ...NO_FILTERS, search: initial.search })}
         >
           <Trans>Clear filters</Trans>
         </Button>
