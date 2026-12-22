@@ -1,0 +1,28 @@
+.signal-tour-overlay:has(.signal-spotlight) {
+  background: transparent;
+  overflow: hidden;
+}
+.signal-spotlight {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 0 0 150vmax rgb(6 8 6 / 72%);
+  transition:
+    left 180ms,
+    top 180ms,
+    width 180ms,
+    height 180ms;
+}
+.signal-dialog.signal-tour {
+  width: 440px;
+  padding: 24px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+}
+.signal-tour [data-slot="dialog-title"] {
+  padding-right: 0;
+}
+.signal-tour [data-slot="dialog-description"] {
+  font-size: 15px;
+  line-height: 1.5;
+}

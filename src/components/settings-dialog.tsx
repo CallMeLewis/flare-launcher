@@ -44,6 +44,7 @@ type Props = {
   install: Install | null | undefined;
   /** Closes Settings and opens first-time setup again. */
   onRunSetup: () => void;
+  onTour: () => void;
   section: string;
   onSectionChange: (section: string) => void;
 };
@@ -57,6 +58,7 @@ export function SettingsDialog({
   onChange,
   install,
   onRunSetup,
+  onTour,
   section,
   onSectionChange,
 }: Props) {
@@ -294,6 +296,22 @@ export function SettingsDialog({
                 <AppMenuRow />
               </SettingsGroup>
               <SettingsGroup showTitle title={t`Setup`}>
+                <SettingRow
+                  id="welcome-tour"
+                  label={t`Welcome tour`}
+                  description={t`Learn how to find a server, manage mods and join a game.`}
+                >
+                  <Button
+                    id="welcome-tour"
+                    aria-label={t`Take a tour`}
+                    variant="secondary"
+                    size="sm"
+                    aria-describedby="welcome-tour-description"
+                    onClick={onTour}
+                  >
+                    <Trans>Take a tour</Trans>
+                  </Button>
+                </SettingRow>
                 <SettingRow
                   id="run-setup"
                   label={t`First-time setup`}

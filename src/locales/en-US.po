@@ -341,13 +341,13 @@ msgstr ""
 msgid "Automatic updates"
 msgstr ""
 
+#: src/components/welcome-tour.tsx
+msgid "Back"
+msgstr ""
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "BattlEye on"
-msgstr ""
-
-#: src/components/first-run-dialog.tsx
-msgid "Before your first game"
 msgstr ""
 
 #: src/components/settings-dialog.tsx
@@ -747,6 +747,7 @@ msgstr ""
 msgid "Don't show again"
 msgstr ""
 
+#: src/components/welcome-tour.tsx
 #: src/lib/shared-messages.ts
 msgid "Done"
 msgstr ""
@@ -867,6 +868,10 @@ msgstr ""
 
 #: src/components/settings-dialog.tsx
 msgid "Find a DayZ server, get its mods and play."
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Find a server"
 msgstr ""
 
 #: src/components/settings-dialog.tsx
@@ -1086,6 +1091,10 @@ msgstr ""
 msgid "Join link copied"
 msgstr ""
 
+#: src/components/welcome-tour.tsx
+msgid "Join the game"
+msgstr ""
+
 #: src/components/report-dialog.tsx
 msgid "Joining a server"
 msgstr ""
@@ -1125,6 +1134,10 @@ msgstr ""
 msgid "Launcher update"
 msgstr ""
 
+#: src/components/settings-dialog.tsx
+msgid "Learn how to find a server, manage mods and join a game."
+msgstr ""
+
 #: src/components/first-run-dialog.tsx
 msgid "Leave blank to use the name set in DayZ."
 msgstr ""
@@ -1153,6 +1166,14 @@ msgstr ""
 
 #: src/lib/shared-messages.ts
 msgid "Made by {author}"
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Make Flare your own"
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Manage your mods"
 msgstr ""
 
 #: src/components/filter-menu.tsx
@@ -1257,6 +1278,10 @@ msgstr ""
 
 #: src/lib/shared-messages.ts
 msgid "Needs attention"
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Next"
 msgstr ""
 
 #: src/components/filter-menu.tsx
@@ -1419,9 +1444,17 @@ msgstr ""
 msgid "Open mods folder"
 msgstr ""
 
+#: src/components/welcome-tour.tsx
+msgid "Open Mods to check for updates, verify files or unsubscribe from Workshop mods you no longer use."
+msgstr ""
+
 #: src/App.tsx
 #: src/components/mods-page.tsx
 msgid "Open Settings"
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Open Settings and choose Appearance to change the interface size, use shorter rows or show country flags."
 msgstr ""
 
 #: src/App.tsx
@@ -1621,8 +1654,16 @@ msgstr ""
 msgid "Same as mine <0>({gameVersion})</0>"
 msgstr ""
 
+#: src/components/welcome-tour.tsx
+msgid "Save your favourites"
+msgstr "Save your favorites"
+
 #: src/lib/shared-messages.ts
 msgid "Scale text, controls and server rows."
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Search by server name, map or mod. Open Filters to narrow the list by ping, perspective or country."
 msgstr ""
 
 #: src/components/filter-menu.tsx
@@ -1662,8 +1703,16 @@ msgstr ""
 msgid "Select {name}"
 msgstr ""
 
+#: src/components/welcome-tour.tsx
+msgid "Select a server and open Details to check its settings and mods. Choose Play to download missing mods and launch DayZ."
+msgstr ""
+
 #: src/components/mods-page.tsx
 msgid "Select every mod shown"
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Select the star beside a server to save it here. Forgot to star one? Recent shows the servers you’ve joined."
 msgstr ""
 
 #: src/components/report-dialog.tsx
@@ -1808,6 +1857,10 @@ msgstr ""
 
 #: src/lib/launch-options.ts
 msgid "Skip the splash screens"
+msgstr ""
+
+#: src/components/welcome-tour.tsx
+msgid "Skip tour"
 msgstr ""
 
 #: src/components/mods-page.tsx
@@ -1975,6 +2028,11 @@ msgstr ""
 
 #: src/components/shared-interface.tsx
 msgid "Table headings and badges now use sentence case."
+msgstr ""
+
+#: src/components/first-run-dialog.tsx
+#: src/components/settings-dialog.tsx
+msgid "Take a tour"
 msgstr ""
 
 #: src/components/map-count-dialog.tsx
@@ -2416,6 +2474,15 @@ msgstr ""
 
 #: src/components/server-detail.tsx
 msgid "Waiting to download"
+msgstr ""
+
+#: src/components/first-run-dialog.tsx
+msgid "Welcome to Flare Launcher"
+msgstr ""
+
+#: src/components/settings-dialog.tsx
+#: src/components/welcome-tour.tsx
+msgid "Welcome tour"
 msgstr ""
 
 #: src/components/settings-dialog.tsx

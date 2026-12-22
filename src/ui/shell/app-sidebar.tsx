@@ -40,6 +40,7 @@ export function AppSidebar<Id extends string>({
     return (
       <button
         key={id}
+        data-page={id}
         type="button"
         aria-current={current ? "page" : undefined}
         title={badge === undefined ? label : `${label} (${badge})`}

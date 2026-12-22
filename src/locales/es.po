@@ -341,14 +341,14 @@ msgstr "Asia"
 msgid "Automatic updates"
 msgstr "Actualizaciones automáticas"
 
+#: src/components/welcome-tour.tsx
+msgid "Back"
+msgstr "Atrás"
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "BattlEye on"
 msgstr "BattlEye activado"
-
-#: src/components/first-run-dialog.tsx
-msgid "Before your first game"
-msgstr "Antes de tu primera partida"
 
 #: src/components/settings-dialog.tsx
 msgid "Behaviour"
@@ -747,6 +747,7 @@ msgstr "No incluyas contraseñas ni datos personales."
 msgid "Don't show again"
 msgstr "No volver a mostrar"
 
+#: src/components/welcome-tour.tsx
 #: src/lib/shared-messages.ts
 msgid "Done"
 msgstr "Completado"
@@ -868,6 +869,10 @@ msgstr "Filtros activos"
 #: src/components/settings-dialog.tsx
 msgid "Find a DayZ server, get its mods and play."
 msgstr "Encuentra un servidor de DayZ, consigue sus mods y juega."
+
+#: src/components/welcome-tour.tsx
+msgid "Find a server"
+msgstr "Busca un servidor"
 
 #: src/components/settings-dialog.tsx
 msgid "Find it through Steam instead"
@@ -1086,6 +1091,10 @@ msgstr "Unirse por IP"
 msgid "Join link copied"
 msgstr "Enlace para unirse copiado"
 
+#: src/components/welcome-tour.tsx
+msgid "Join the game"
+msgstr "Únete a la partida"
+
 #: src/components/report-dialog.tsx
 msgid "Joining a server"
 msgstr "Conexión a un servidor"
@@ -1125,6 +1134,10 @@ msgstr "Launcher"
 msgid "Launcher update"
 msgstr "Actualización del lanzador"
 
+#: src/components/settings-dialog.tsx
+msgid "Learn how to find a server, manage mods and join a game."
+msgstr "Aprende a buscar un servidor, gestionar mods y unirte a una partida."
+
 #: src/components/first-run-dialog.tsx
 msgid "Leave blank to use the name set in DayZ."
 msgstr "Déjalo en blanco para usar el nombre de DayZ."
@@ -1154,6 +1167,14 @@ msgstr "Cargando tus mods"
 #: src/lib/shared-messages.ts
 msgid "Made by {author}"
 msgstr "Creado por {author}"
+
+#: src/components/welcome-tour.tsx
+msgid "Make Flare your own"
+msgstr "Personaliza Flare"
+
+#: src/components/welcome-tour.tsx
+msgid "Manage your mods"
+msgstr "Gestiona tus mods"
 
 #: src/components/filter-menu.tsx
 #: src/components/server-detail.tsx
@@ -1258,6 +1279,10 @@ msgstr "Necesita un gestor de contraseñas en este equipo, como GNOME Keyring o 
 #: src/lib/shared-messages.ts
 msgid "Needs attention"
 msgstr "Requiere atención"
+
+#: src/components/welcome-tour.tsx
+msgid "Next"
+msgstr "Siguiente"
 
 #: src/components/filter-menu.tsx
 #: src/components/server-table.tsx
@@ -1419,10 +1444,18 @@ msgstr "Ábrelo como cualquier otra aplicación. Se moverá a tu carpeta Applica
 msgid "Open mods folder"
 msgstr "Abrir carpeta de mods"
 
+#: src/components/welcome-tour.tsx
+msgid "Open Mods to check for updates, verify files or unsubscribe from Workshop mods you no longer use."
+msgstr "Abre Mods para buscar actualizaciones, verificar archivos o cancelar la suscripción a los mods de Workshop que ya no uses."
+
 #: src/App.tsx
 #: src/components/mods-page.tsx
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
+
+#: src/components/welcome-tour.tsx
+msgid "Open Settings and choose Appearance to change the interface size, use shorter rows or show country flags."
+msgstr "En Ajustes → Apariencia puedes cambiar el tamaño de la interfaz, reducir la altura de las filas o mostrar las banderas de los países."
 
 #: src/App.tsx
 msgid "Other servers"
@@ -1621,9 +1654,17 @@ msgstr "Igual que la mía"
 msgid "Same as mine <0>({gameVersion})</0>"
 msgstr "Igual que la mía <0>({gameVersion})</0>"
 
+#: src/components/welcome-tour.tsx
+msgid "Save your favourites"
+msgstr "Guarda tus favoritos"
+
 #: src/lib/shared-messages.ts
 msgid "Scale text, controls and server rows."
 msgstr "Ajusta el tamaño del texto, los controles y las filas de servidores."
+
+#: src/components/welcome-tour.tsx
+msgid "Search by server name, map or mod. Open Filters to narrow the list by ping, perspective or country."
+msgstr "Busca por nombre de servidor, mapa o mod. Abre Filtros para limitar la lista por ping, perspectiva o país."
 
 #: src/components/filter-menu.tsx
 #: src/components/mods-page.tsx
@@ -1662,9 +1703,17 @@ msgstr "Ver novedades"
 msgid "Select {name}"
 msgstr "Seleccionar {name}"
 
+#: src/components/welcome-tour.tsx
+msgid "Select a server and open Details to check its settings and mods. Choose Play to download missing mods and launch DayZ."
+msgstr "Selecciona un servidor y abre Detalles para ver su configuración y sus mods. Elige Jugar para descargar los mods que falten e iniciar DayZ."
+
 #: src/components/mods-page.tsx
 msgid "Select every mod shown"
 msgstr "Seleccionar todos los mods mostrados"
+
+#: src/components/welcome-tour.tsx
+msgid "Select the star beside a server to save it here. Forgot to star one? Recent shows the servers you’ve joined."
+msgstr "Selecciona la estrella junto a un servidor para guardarlo aquí. ¿Se te olvidó? En Recientes encontrarás los servidores a los que te has unido."
 
 #: src/components/report-dialog.tsx
 msgid "Send a report"
@@ -1809,6 +1858,10 @@ msgstr "Saltar la intro y las pantallas de inicio"
 #: src/lib/launch-options.ts
 msgid "Skip the splash screens"
 msgstr "Saltar las pantallas de inicio"
+
+#: src/components/welcome-tour.tsx
+msgid "Skip tour"
+msgstr "Omitir visita"
 
 #: src/components/mods-page.tsx
 #: src/components/server-detail.tsx
@@ -1976,6 +2029,11 @@ msgstr "Sistema"
 #: src/components/shared-interface.tsx
 msgid "Table headings and badges now use sentence case."
 msgstr "Los encabezados y las etiquetas ahora usan mayúscula solo al inicio."
+
+#: src/components/first-run-dialog.tsx
+#: src/components/settings-dialog.tsx
+msgid "Take a tour"
+msgstr "Iniciar visita"
 
 #: src/components/map-count-dialog.tsx
 msgid "Terminal"
@@ -2417,6 +2475,15 @@ msgstr "Esperando a Steam"
 #: src/components/server-detail.tsx
 msgid "Waiting to download"
 msgstr "En espera de descarga"
+
+#: src/components/first-run-dialog.tsx
+msgid "Welcome to Flare Launcher"
+msgstr "Te damos la bienvenida a Flare Launcher"
+
+#: src/components/settings-dialog.tsx
+#: src/components/welcome-tour.tsx
+msgid "Welcome tour"
+msgstr "Visita guiada"
 
 #: src/components/settings-dialog.tsx
 msgid "What other players see in DayZ."

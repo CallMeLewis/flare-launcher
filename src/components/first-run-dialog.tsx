@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { Compass } from "lucide-react";
 import { desktopPlatform, SettingRow, SettingsGroup } from "@/ui";
 import { DayzFolderField, THEMES } from "@/components/settings-dialog";
 import { Button } from "@/ui/components/button";
@@ -17,7 +18,7 @@ type Props = {
   /** `undefined` while DayZ is still being looked for. */
   install: Install | null | undefined;
   onChange: (settings: Settings) => void;
-  onDone: () => void;
+  onDone: (tour: boolean) => void;
 };
 
 /**
@@ -39,13 +40,13 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
       .catch(() => setOfferAppMenu(false));
   }, [open]);
 
-  const finish = () => {
+  const finish = (tour = false) => {
     if (offerAppMenu) {
       // Answered here, so the launcher doesn't offer it again.
       markAppMenuOffered();
       if (addAppMenu) void addToAppMenu();
     }
-    onDone();
+    onDone(tour);
   };
 
   const platform = desktopPlatform();
@@ -56,7 +57,7 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
       {/* Scrolls rather than running off a short window: on Linux it can hold an extra row for the app menu. */}
       <DialogContent className="signal-dialog signal-setup">
         <DialogTitle>
-          <Trans>Before your first game</Trans>
+          <Trans>Welcome to Flare Launcher</Trans>
         </DialogTitle>
         <DialogDescription className="sr-only">
           <Trans>A few choices before your first game. You can change any of them later in Settings.</Trans>
@@ -183,8 +184,12 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
         </SettingsGroup>
 
         <DialogFooter>
-          <Button className="signal-control" onClick={finish}>
+          <Button variant="ghost" onClick={() => finish()}>
             <Trans>Start browsing</Trans>
+          </Button>
+          <Button className="signal-control" onClick={() => finish(true)}>
+            <Compass aria-hidden />
+            <Trans>Take a tour</Trans>
           </Button>
         </DialogFooter>
       </DialogContent>

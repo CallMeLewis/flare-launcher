@@ -62,6 +62,7 @@ const SettingsDialog = lazy(() =>
 const FirstRunDialog = lazy(() =>
   import("@/components/first-run-dialog").then((module) => ({ default: module.FirstRunDialog })),
 );
+const WelcomeTour = lazy(() => import("@/components/welcome-tour").then((module) => ({ default: module.WelcomeTour })));
 const JoinAddressDialog = lazy(() =>
   import("@/components/join-address-dialog").then((module) => ({ default: module.JoinAddressDialog })),
 );
@@ -152,6 +153,12 @@ export function App() {
   // First-time setup, shown once. Anyone with saved settings has used the launcher before, so it counts as done.
   const [setupDone, setSetupDone] = useStoredState("setupDone", storedValue("settings") !== null);
   const [setupOpen, setSetupOpen] = useState(setupDone ? undefined : true);
+  const [tourOpen, setTourOpen] = useState(false);
+  const startTour = () => {
+    setSettingsOpen(false);
+    changeView("all");
+    setTourOpen(true);
+  };
   const [joinOpen, setJoinOpen] = useState<boolean>();
   const [detected, setDetected] = useState<{ folder: string; install: Install | null }>();
   const install = detected?.folder === settings.dayzDir ? detected.install : undefined;
@@ -965,10 +972,21 @@ export function App() {
             settings={settings}
             install={install}
             onChange={setSettings}
-            onDone={() => {
+            onDone={(tour) => {
               setSetupOpen(false);
               setSetupDone(true);
+              if (tour) startTour();
             }}
+          />
+        </Suspense>
+      )}
+
+      {tourOpen && (
+        <Suspense fallback={null}>
+          <WelcomeTour
+            listFailed={listFailed}
+            canPreview={!!selected && !(job?.phase === "downloading" && job.serverId === selected.id)}
+            onClose={() => setTourOpen(false)}
           />
         </Suspense>
       )}
@@ -1001,6 +1019,7 @@ export function App() {
             settings={settings}
             onChange={setSettings}
             install={install}
+            onTour={startTour}
             onRunSetup={() => {
               setSettingsOpen(false);
               setSetupOpen(true);
