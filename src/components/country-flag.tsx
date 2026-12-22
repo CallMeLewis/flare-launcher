@@ -31,12 +31,9 @@ export function CountryFlag({
   const name = countryName(code, i18n.locale);
   const flag = FLAGS[code];
   if (!flag) {
+    if (decorative) return null;
     return (
-      <span
-        title={name}
-        aria-hidden={decorative || undefined}
-        className={cn("data text-xs text-muted-foreground", className)}
-      >
+      <span title={name} className={cn("data text-xs text-muted-foreground", className)}>
         {code}
       </span>
     );

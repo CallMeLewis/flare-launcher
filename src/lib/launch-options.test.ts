@@ -9,6 +9,8 @@ const base: Settings = {
   uiScale: 1,
   theme: "system",
   language: "system",
+  showCountryFlags: false,
+  showFullCountryNames: false,
   skipIntro: false,
   noSplash: false,
   noPause: false,

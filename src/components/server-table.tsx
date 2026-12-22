@@ -36,6 +36,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/components/tooltip
 import type { PingResult, Pings } from "@/hooks/use-pings";
 import { compareGameVersions, isNight, livePlayers, matchedMod, type Sort, type SortKey } from "@/lib/filter";
 import { countryName } from "@/lib/countries";
+import { CountryFlag } from "@/components/country-flag";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -71,7 +72,12 @@ const HEADERS: {
   },
 ];
 
-type Props = {
+type CountryDisplay = {
+  showCountryFlags: boolean;
+  showFullCountryNames: boolean;
+};
+
+type Props = CountryDisplay & {
   compact: boolean;
   installedIds: ReadonlySet<number> | null;
   modIds: readonly number[];
@@ -106,6 +112,8 @@ const DIVIDER_HEIGHT = 28;
 
 export function ServerTable({
   compact,
+  showCountryFlags,
+  showFullCountryNames,
   installedIds,
   modIds,
   rows,
@@ -254,6 +262,7 @@ export function ServerTable({
       <ContextMenuTrigger asChild onContextMenu={onContextMenu}>
         <div
           role="grid"
+          data-full-country-names={showFullCountryNames}
           aria-label={t`Servers`}
           aria-readonly
           aria-rowcount={places.length + 1}
@@ -338,6 +347,8 @@ export function ServerTable({
                     <Row
                       key={row.id}
                       row={row}
+                      showCountryFlags={showCountryFlags}
+                      showFullCountryNames={showFullCountryNames}
                       rowHeight={rowHeight}
                       missing={
                         installedIds && row.mods.length === row.modCount && !unlisted.has(row.id)
@@ -409,7 +420,7 @@ export function ServerTable({
   );
 }
 
-type RowProps = {
+type RowProps = CountryDisplay & {
   rowHeight: number;
   missing: number;
   row: ServerRow;
@@ -427,6 +438,8 @@ type RowProps = {
 };
 
 const Row = memo(function Row({
+  showCountryFlags,
+  showFullCountryNames,
   rowHeight,
   missing,
   row,
@@ -445,6 +458,7 @@ const Row = memo(function Row({
   // Also re-renders the memoised row when the language changes.
   const { t, i18n } = useLingui();
   const name = row.name;
+  const country = row.country && countryName(row.country, i18n.locale);
   // Only a server that changes the speed of time says so.
   const speed =
     row.timeAcceleration && row.timeAcceleration !== 1 && !unlisted ? i18n.number(row.timeAcceleration) : null;
@@ -569,8 +583,15 @@ const Row = memo(function Row({
         {mapName(row.map)}
       </div>
 
-      <div role="gridcell" className="text-muted-foreground">
-        {row.country && <span title={countryName(row.country, i18n.locale)}>{row.country}</span>}
+      <div role="gridcell" className="flex min-w-0 items-center gap-1.5 pr-2 text-muted-foreground">
+        {row.country && country && (
+          <>
+            {showCountryFlags && <CountryFlag code={row.country} decorative />}
+            <span className="truncate" title={country}>
+              {showFullCountryNames ? country : row.country}
+            </span>
+          </>
+        )}
       </div>
       <div role="gridcell" className="flex min-w-0 items-center gap-1 data">
         <span>{unlisted ? "–" : `${players}/${maxPlayers}`}</span>

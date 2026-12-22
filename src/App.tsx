@@ -810,6 +810,8 @@ export function App() {
                   />
                   <ServerTable
                     compact={compact}
+                    showCountryFlags={settings.showCountryFlags}
+                    showFullCountryNames={settings.showFullCountryNames}
                     installedIds={installedIds}
                     modIds={servers.modIds}
                     rows={listed}

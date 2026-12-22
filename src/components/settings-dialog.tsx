@@ -209,6 +209,30 @@ export function SettingsDialog({
                     aria-describedby="compact-servers-description"
                   />
                 </SettingRow>
+                <SettingRow
+                  id="country-flags"
+                  label={t`Show country flags`}
+                  description={t`Add a flag beside each country in the Region column.`}
+                >
+                  <Switch
+                    id="country-flags"
+                    checked={settings.showCountryFlags}
+                    onCheckedChange={(showCountryFlags) => set({ showCountryFlags })}
+                    aria-describedby="country-flags-description"
+                  />
+                </SettingRow>
+                <SettingRow
+                  id="full-country-names"
+                  label={t`Show full country names`}
+                  description={t`Use country names instead of two-letter codes.`}
+                >
+                  <Switch
+                    id="full-country-names"
+                    checked={settings.showFullCountryNames}
+                    onCheckedChange={(showFullCountryNames) => set({ showFullCountryNames })}
+                    aria-describedby="full-country-names-description"
+                  />
+                </SettingRow>
               </SettingsGroup>
             </>
           ),

@@ -140,6 +140,8 @@ export type Settings = {
   uiScale: number;
   theme: Theme;
   language: Language;
+  showCountryFlags: boolean;
+  showFullCountryNames: boolean;
   skipIntro: boolean;
   noSplash: boolean;
   noPause: boolean;

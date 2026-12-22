@@ -283,9 +283,14 @@ body:has(.signal-background-download) {
 }
 /* Use viewport units for the shared column starts. The scrollbar takes space
    from the final column, leaving headings and values aligned. */
+[data-full-country-names="true"] {
+  --region-width: clamp(136px, 16vw, 180px);
+}
 .signal-columns {
   padding-left: var(--gutter);
-  grid-template-columns: 2.421875vw 37.578125vw 12.5vw 8.4375vw 9.140625vw 9.609375vw 9.921875vw minmax(0, 1fr);
+  --region: max(8.4375vw, var(--region-width, 0px));
+  --name: calc(46.015625vw - var(--region));
+  grid-template-columns: 2.421875vw var(--name) 12.5vw var(--region) 9.140625vw 9.609375vw 9.921875vw minmax(0, 1fr);
 }
 .signal-head {
   padding-bottom: 2px;
@@ -352,12 +357,12 @@ body:has(.signal-background-download) {
 }
 @media (max-width: 1535px) {
   .signal-columns {
-    grid-template-columns: 38px minmax(0, 1fr) 12vw 8vw 112px 110px 8vw 104px;
+    grid-template-columns: 38px minmax(0, 1fr) 12vw var(--region-width, 8vw) 112px 110px 8vw 104px;
   }
 }
 @media (max-width: 1023px) {
   .signal-columns {
-    grid-template-columns: 34px minmax(0, 1fr) 12vw 8vw 96px 72px 92px;
+    grid-template-columns: 34px minmax(0, 1fr) 12vw var(--region-width, 8vw) 96px 72px 92px;
   }
   .signal-row .data {
     font-size: 12px;

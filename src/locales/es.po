@@ -230,6 +230,10 @@ msgstr "Añadir {name} a favoritos"
 msgid "Add a filter"
 msgstr "Añadir un filtro"
 
+#: src/components/settings-dialog.tsx
+msgid "Add a flag beside each country in the Region column."
+msgstr "Añade una bandera junto a cada país en la columna Región."
+
 #: src/hooks/use-app-menu-offer.ts
 msgid "Add Flare Launcher to your app menu?"
 msgstr "¿Añadir Flare Launcher al menú de aplicaciones?"
@@ -1760,6 +1764,14 @@ msgstr "Ajustes"
 msgid "Setup"
 msgstr "Configuración"
 
+#: src/components/settings-dialog.tsx
+msgid "Show country flags"
+msgstr "Mostrar banderas"
+
+#: src/components/settings-dialog.tsx
+msgid "Show full country names"
+msgstr "Mostrar nombres completos de los países"
+
 #: src/components/server-password-dialog.tsx
 msgid "Show password"
 msgstr "Mostrar contraseña"
@@ -2292,6 +2304,10 @@ msgstr "Actualizando mods"
 #: src/lib/backend-messages.ts
 msgid "Use Add or remove programs to take Flare Launcher off this computer."
 msgstr "Usa Agregar o quitar programas para desinstalar Flare Launcher de este equipo."
+
+#: src/components/settings-dialog.tsx
+msgid "Use country names instead of two-letter codes."
+msgstr "Usa los nombres de los países en lugar de los códigos de dos letras."
 
 #: src/components/settings-dialog.tsx
 msgid "Use shorter rows to show more servers at once."

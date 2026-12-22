@@ -23,6 +23,8 @@ it("preserves valid preferences across a JSON round trip", () => {
     profileName: fc.string(),
     uiScale: fc.integer({ min: 9, max: 15 }).map((n) => n / 10),
     windowed: fc.boolean(),
+    showCountryFlags: fc.boolean(),
+    showFullCountryNames: fc.boolean(),
     theme: fc.constantFrom("system", "light", "dark"),
     afterLaunch: fc.constantFrom("keep", "minimise", "close"),
   });

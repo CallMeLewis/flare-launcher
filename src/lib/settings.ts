@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS: Settings = {
   uiScale: 1,
   theme: "system",
   language: "system",
+  showCountryFlags: false,
+  showFullCountryNames: false,
   skipIntro: true,
   noSplash: true,
   noPause: false,
