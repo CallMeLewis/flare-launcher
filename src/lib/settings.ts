@@ -18,6 +18,15 @@ export const DEFAULT_SETTINGS: Settings = {
   discordStatus: true,
 };
 
+/** At the default zoom, screen dimensions already account for desktop scaling.
+ * Leave a 1440p desktop alone, including 4K at 150%. Reserve 150% zoom for
+ * windows that will still have at least the launcher's 1120 × 640 layout. */
+export function suggestedScale(screen: Pick<Screen, "width" | "height">, width: number, height: number) {
+  if (screen.width < 3000 || screen.height < 1600) return null;
+  if (screen.width >= 3600 && screen.height >= 2000 && width >= 1680 && height >= 960) return 1.5;
+  return 1.25;
+}
+
 /** Keep valid preferences when an older or damaged settings record is loaded. */
 export function restoreSettings(stored: Partial<Settings>): Settings {
   const settings = { ...DEFAULT_SETTINGS };

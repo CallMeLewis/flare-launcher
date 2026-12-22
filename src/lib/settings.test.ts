@@ -1,8 +1,19 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { launchArgs } from "./launch-options";
-import { DEFAULT_SETTINGS, restoreSettings } from "./settings";
+import { DEFAULT_SETTINGS, restoreSettings, suggestedScale } from "./settings";
 import type { Settings } from "./types";
+
+it("suggests a larger interface only on large, lightly scaled desktops", () => {
+  const uhd = { width: 3840, height: 2160 };
+  expect(suggestedScale(uhd, 3840, 2100)).toBe(1.5);
+  expect(suggestedScale(uhd, 1440, 860)).toBe(1.25);
+  expect(suggestedScale(uhd, 1900, 850)).toBe(1.25);
+  expect(suggestedScale({ width: 3072, height: 1728 }, 3072, 1680)).toBe(1.25);
+  expect(suggestedScale({ width: 2560, height: 1440 }, 2560, 1400)).toBeNull();
+  expect(suggestedScale({ width: 3440, height: 1440 }, 3440, 1400)).toBeNull();
+  expect(suggestedScale({ width: 1920, height: 1080 }, 1440, 860)).toBeNull();
+});
 
 it("recovers individual broken settings without losing the chosen folder or launch preferences", () => {
   const stored = {

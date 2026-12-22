@@ -12,6 +12,7 @@ import { ServerDetail, DownloadStatus } from "@/components/server-detail";
 import { useServerActivity } from "@/components/server-activity";
 import { ServerTable } from "@/components/server-table";
 import { ServerToolbar } from "@/components/server-toolbar";
+import { InterfaceSizeOffer } from "@/components/interface-size-offer";
 import { Message } from "@/components/message";
 import { Button } from "@/ui/components/button";
 import { useLan } from "@/hooks/use-lan";
@@ -91,6 +92,7 @@ export function App() {
   const [storedSettings, setSettings] = useStoredState("settings", DEFAULT_SETTINGS);
   // Settings saved by older versions lack newer fields.
   const settings = useMemo(() => restoreSettings(storedSettings), [storedSettings]);
+  const [sizeChosen, setSizeChosen] = useStoredState("interfaceSizeChosen", false);
   const [favouriteIds, setFavouriteIds] = useStoredState<string[]>("favourites", []);
   const [recentIds, setRecentIds] = useStoredState<string[]>("recent", []);
   // The last known details of favourite and recent servers, to keep showing one that drops out of the server list.
@@ -776,6 +778,14 @@ export function App() {
         ) : (
           <>
             <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {setupDone && !setupOpen && !tourOpen && !sizeChosen && settings.uiScale === 1 && (
+                <InterfaceSizeOffer
+                  onChoose={(uiScale) => {
+                    setSizeChosen(true);
+                    if (uiScale !== 1) setSettings({ ...settings, uiScale });
+                  }}
+                />
+              )}
               {/* Saved servers and LAN can still be queried when the public list fails. */}
               {listFailed ? (
                 <Message
@@ -1017,7 +1027,10 @@ export function App() {
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
             settings={settings}
-            onChange={setSettings}
+            onChange={(next) => {
+              if (next.uiScale !== settings.uiScale) setSizeChosen(true);
+              setSettings(next);
+            }}
             install={install}
             onTour={startTour}
             onRunSetup={() => {

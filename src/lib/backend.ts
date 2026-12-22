@@ -147,6 +147,9 @@ export const backend = {
     if (!isPreview) await getCurrentWebview().setZoom(scale);
   },
 
+  onWindowMoved: (onMove: () => void): Promise<() => void> =>
+    isPreview ? Promise.resolve(() => {}) : getCurrentWindow().onMoved(onMove),
+
   downloadedModCount: (dayzDir: string): Promise<number | null> =>
     isPreview ? Promise.resolve(null) : invoke("downloaded_mod_count", { dayzDir: dayzDir || null }),
 

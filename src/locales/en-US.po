@@ -1103,6 +1103,10 @@ msgstr ""
 msgid "Joining continues inside DayZ."
 msgstr ""
 
+#: src/components/interface-size-offer.tsx
+msgid "Keep 100%"
+msgstr ""
+
 #: src/lib/launch-options.ts
 msgid "Keep DayZ active when you switch windows."
 msgstr ""
@@ -2359,6 +2363,10 @@ msgstr ""
 msgid "Updating mods"
 msgstr ""
 
+#: src/components/interface-size-offer.tsx
+msgid "Use {percent}%"
+msgstr ""
+
 #: src/lib/backend-messages.ts
 msgid "Use Add or remove programs to take Flare Launcher off this computer."
 msgstr ""
@@ -2541,6 +2549,14 @@ msgstr ""
 
 #: src/components/mods-page.tsx
 msgid "Workshop page"
+msgstr ""
+
+#: src/components/interface-size-offer.tsx
+msgid "Would you like larger text and controls?"
+msgstr ""
+
+#: src/components/interface-size-offer.tsx
+msgid "You can change this later in Settings → Appearance."
 msgstr ""
 
 #: src/lib/shared-messages.ts
