@@ -58,7 +58,7 @@ export const DEFAULT_FILTERS: Filters = {
   version: "",
   countries: [],
   serverType: "any",
-  hasPlayers: true,
+  hasPlayers: false,
   notFull: false,
   maxPing: null,
   hideOffline: false,
@@ -71,7 +71,7 @@ export const DEFAULT_FILTERS: Filters = {
 };
 
 /** Filters with nothing narrowed, the search aside: what Clear all goes back to. */
-export const NO_FILTERS: Filters = { ...DEFAULT_FILTERS, hasPlayers: false };
+export const NO_FILTERS = DEFAULT_FILTERS;
 
 /**
  * The filters remembered between launches: standing preferences such as ping or perspective. Search, map, version

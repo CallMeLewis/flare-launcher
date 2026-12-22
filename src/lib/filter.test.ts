@@ -107,7 +107,7 @@ const rows = [
 ];
 
 const filtered = (filters: Partial<Filters>) =>
-  filterServers(rows, { ...DEFAULT_FILTERS, hasPlayers: false, ...filters }).map((r) => r.name);
+  filterServers(rows, { ...DEFAULT_FILTERS, ...filters }).map((r) => r.name);
 
 describe("compareGameVersions", () => {
   it("compares versions by their numbers", () => {
@@ -131,8 +131,9 @@ describe("compareGameVersions", () => {
 });
 
 describe("filterServers", () => {
-  it("hides empty servers by default", () => {
-    expect(filterServers(rows, DEFAULT_FILTERS).map((r) => r.name)).not.toContain("Vanilla Livonia");
+  it("shows empty servers unless the player opts to hide them", () => {
+    expect(filtered({})).toContain("Vanilla Livonia");
+    expect(filtered({ hasPlayers: true })).not.toContain("Vanilla Livonia");
   });
 
   it("matches every search term against name, address and map name", () => {
@@ -340,16 +341,18 @@ describe("helpers", () => {
   });
 
   it("counts active filters", () => {
-    expect(activeFilterCount(DEFAULT_FILTERS)).toBe(1);
+    expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
     expect(
       activeFilterCount({ ...DEFAULT_FILTERS, search: " x ", map: "Livonia", version: "1.29", mods: "modded" }),
-    ).toBe(5);
+    ).toBe(4);
   });
 });
 
 describe("pickSaved", () => {
   it("keeps only the remembered filters", () => {
-    expect(pickSaved({ ...DEFAULT_FILTERS, notFull: true, maxPing: 80, map: "Livonia", search: "x" })).toEqual({
+    expect(
+      pickSaved({ ...DEFAULT_FILTERS, hasPlayers: true, notFull: true, maxPing: 80, map: "Livonia", search: "x" }),
+    ).toEqual({
       hasPlayers: true,
       notFull: true,
       maxPing: 80,
@@ -362,7 +365,7 @@ describe("pickSaved", () => {
   });
 
   it("falls back to the defaults for missing or malformed values", () => {
-    expect(pickSaved({ hasPlayers: false, noPassword: "yes", maxPing: -5, perspective: "sideways" })).toMatchObject({
+    expect(pickSaved({ noPassword: "yes", maxPing: -5, perspective: "sideways" })).toMatchObject({
       hasPlayers: false,
       noPassword: false,
       maxPing: null,
@@ -377,7 +380,13 @@ describe("pickSaved", () => {
 
 describe("filterChips", () => {
   it("lists what narrows the list, each with what removing it changes", () => {
-    const chips = filterChips({ ...DEFAULT_FILTERS, map: "Livonia", maxPing: 80, requiredMods: ["CF", "Expansion"] });
+    const chips = filterChips({
+      ...DEFAULT_FILTERS,
+      hasPlayers: true,
+      map: "Livonia",
+      maxPing: 80,
+      requiredMods: ["CF", "Expansion"],
+    });
     const text = (label: (typeof chips)[number]["label"]) => (typeof label === "string" ? label : i18n._(label));
     expect(chips.map((chip) => [chip.prefix ? i18n._(chip.prefix) : "", text(chip.label)])).toEqual([
       ["Map", "Livonia"],
