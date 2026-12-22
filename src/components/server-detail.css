@@ -7,7 +7,8 @@
 }
 .signal-deck {
   grid-template-rows: var(--deck-height) auto;
-  --art-width: 15.3125vw;
+  /* At 280px the wide and portrait crops fit the 102px summary and ~360px expanded bar. */
+  --art-width: min(15.3125vw, 280px);
   --server-width: min(26vw, 480px);
   transition: grid-template-columns var(--expand-time) var(--expand-ease);
   grid-template-columns: var(--art-width) minmax(0, var(--server-width)) minmax(0, 1fr) auto;
@@ -96,9 +97,6 @@
 }
 .dark .signal-deck::after {
   background: #484039;
-}
-.signal-deck:has([data-vanilla="true"])::after {
-  height: calc(var(--deck-height) * 2 / 3);
 }
 .signal-recap,
 .signal-deck > .signal-download {
@@ -213,12 +211,6 @@
 .signal-requirements {
   padding-left: var(--detail-gap);
 }
-.signal-detail-grid[data-vanilla="true"] {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.signal-detail-grid[data-vanilla="true"] .signal-overview {
-  padding-right: 0;
-}
 .signal-detail-grid .font-display {
   font-size: 24px;
 }
@@ -235,10 +227,6 @@
   grid-template-columns: fit-content(45%) minmax(0, 1fr);
   column-gap: 1.5em;
 }
-[data-vanilla="true"] .signal-facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22em), 1fr));
-  column-gap: 2em;
-}
 .signal-facts > div {
   display: grid;
   grid-column: 1 / -1;
@@ -246,11 +234,6 @@
   align-items: center;
   min-height: min(var(--detail-row), max(26px, 5.8vh));
   overflow-wrap: anywhere;
-}
-[data-vanilla="true"] .signal-facts > div {
-  grid-column: auto;
-  grid-template-columns: minmax(0, min(9em, 45%)) minmax(0, 1fr);
-  gap: 0.5em;
 }
 .signal-facts dt {
   display: flex;

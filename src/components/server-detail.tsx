@@ -677,7 +677,7 @@ export function ServerDetail({
           className="signal-extra min-w-0 focus:outline-none"
         >
           <div className="min-h-0 overflow-clip">
-            <div data-vanilla={vanilla} className="signal-detail-grid grid">
+            <div className="signal-detail-grid grid">
               <section className="signal-overview min-w-0">
                 <div className="signal-overview-heading flex items-center gap-2">
                   <h2 className="font-display mr-auto">
