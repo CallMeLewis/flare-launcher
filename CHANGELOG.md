@@ -2,6 +2,17 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.4 - 2026-12-22
+
+- Take a guided tour of the server browser during first-time setup or from Settings > Launcher > Welcome tour.
+- In Settings > Appearance > Server list, you can now show country flags, full country names or both in the Region column.
+- On high-resolution displays with small text, Flare offers a larger interface. You can change the size at any time in Settings > Appearance.
+- Clear filters now closes the filter menu and updates the list immediately, keeping your search.
+- Empty servers now appear by default. Flare keeps your saved choice for Hide empty servers.
+- Fixed server names appearing as rows of boxes. If no readable name remains, Flare shows the server address.
+- Fixed server details spreading across the bottom bar on servers without mods.
+- Fixed map artwork being cropped too tightly on wide displays.
+
 ## 2.1.0-beta.3 - 2026-12-22
 
 - Join by IP and shared links now use the server list to find servers on unusual query ports and check the live reply before selecting a server.
