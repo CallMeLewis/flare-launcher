@@ -4,6 +4,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use tauri::ipc::Channel;
 
 const ID: &str = "192.0.2.1:27016";
+// 0: Workshop unavailable, 1: three pending, 2: single update complete, 3: bulk complete.
+static MOD_STAGE: AtomicUsize = AtomicUsize::new(0);
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 static ATTEMPTS: AtomicUsize = AtomicUsize::new(0);
 static VERIFIED: AtomicBool = AtomicBool::new(false);
@@ -13,6 +15,17 @@ static LAUNCHES: AtomicUsize = AtomicUsize::new(0);
 
 #[tauri::command]
 async fn download_mods(ids: Vec<u64>, on_progress: Channel<Value>) -> Result<bool, String> {
+  match MOD_STAGE.load(SeqCst) {
+    1 if ids == [43] => {
+      MOD_STAGE.store(2, SeqCst);
+      return Ok(true);
+    }
+    2 if ids == [44, 45] => {
+      MOD_STAGE.store(3, SeqCst);
+      return Ok(true);
+    }
+    _ => {}
+  }
   if ids != [42] {
     return Err(format!("unexpected download {ids:?}"));
   }
@@ -57,7 +70,8 @@ fn finish(error: Option<String>) {
     eprintln!("Desktop fixture failed: {message}");
     std::process::exit(1);
   }
-  if LAUNCHES.load(SeqCst) != 2 || ATTEMPTS.load(SeqCst) != 2 || !CANCELLED.load(SeqCst) {
+  if MOD_STAGE.load(SeqCst) != 3 || LAUNCHES.load(SeqCst) != 2 || ATTEMPTS.load(SeqCst) != 2 || !CANCELLED.load(SeqCst)
+  {
     eprintln!("Unexpected launch or download count");
     std::process::exit(1);
   }
@@ -99,6 +113,15 @@ fn main() {
         "installed_mods" => json!({"installed":if INSTALLED.load(SeqCst) {vec![42]} else {vec![]},
           "outdated":[],"sizes":{"42":100},"unverified":if INSTALLED.load(SeqCst) && !VERIFIED.load(SeqCst) {vec![42]} else {vec![]}}),
         "detect_install" => json!({"dayzDir":"fixture","workshopDir":"fixture","gameVersion":"1.30"}),
+        "workshop_online" => { MOD_STAGE.store(1, SeqCst); Value::Null },
+        "subscribed_mods" if MOD_STAGE.load(SeqCst) > 0 => {
+          let stage = MOD_STAGE.load(SeqCst);
+          json!([43,44,45].map(|id| {
+            let current = stage == 3 || (stage == 2 && id == 43);
+            json!({"id":id,"name":format!("Fixture {id}"),"installed":id != 45 || current,
+              "size":100,"updatedAt":if current {2} else {1},"latestUpdatedAt":2,"removed":false})
+          }))
+        }
         "subscribed_mods" => json!([{"id":42,"name":"Fixture Gear","installed":INSTALLED.load(SeqCst),
           "size":100,"updatedAt":1,"latestUpdatedAt":null,"removed":false}]),
         "ping_servers" => json!([{"id":ID,"estimated":false,"samples":1,"cached":false,"pingMs":35,"players":12,"maxPlayers":60,"queue":0}]),

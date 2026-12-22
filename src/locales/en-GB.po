@@ -12,7 +12,7 @@ msgstr ""
 msgid "{0, plural, one {# mod selected} other {# mods selected}}"
 msgstr "{0, plural, one {# mod selected} other {# mods selected}}"
 
-#. placeholder {0}: updates.ids.length
+#. placeholder {0}: updateIds.length
 #: src/components/mods-page.tsx
 msgid "{0, plural, one {Update # mod} other {Update # mods}}"
 msgstr "{0, plural, one {Update # mod} other {Update # mods}}"
@@ -747,6 +747,14 @@ msgstr "Don't show again"
 msgid "Done"
 msgstr "Done"
 
+#: src/components/mods-page.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/components/mods-page.tsx
+msgid "Download {name}"
+msgstr "Download {name}"
+
 #: src/App.tsx
 msgid "Download cancelled"
 msgstr "Download cancelled"
@@ -1322,10 +1330,6 @@ msgstr "No servers match"
 msgid "North America"
 msgstr "North America"
 
-#: src/components/mods-page.tsx
-msgid "Not downloaded"
-msgstr "Not downloaded"
-
 #: src/components/filter-menu.tsx
 msgid "Not for vanilla servers"
 msgstr "Not for vanilla servers"
@@ -1888,10 +1892,6 @@ msgstr "Steam couldn't unsubscribe you from {failures, plural, one {# mod} other
 msgid "Steam didn't answer in time. Make sure Steam is running and you're signed in, then try again."
 msgstr "Steam didn't answer in time. Make sure Steam is running and you're signed in, then try again."
 
-#: src/components/mods-page.tsx
-msgid "Steam hasn't downloaded this mod to this computer yet."
-msgstr "Steam hasn't downloaded this mod to this computer yet."
-
 #: src/lib/backend-messages.ts
 msgid "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
 msgstr "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
@@ -2249,6 +2249,10 @@ msgid "Up to date"
 msgstr "Up to date"
 
 #: src/components/mods-page.tsx
+msgid "Update"
+msgstr "Update"
+
+#: src/components/mods-page.tsx
 msgid "Update {name}"
 msgstr "Update {name}"
 
@@ -2256,7 +2260,6 @@ msgstr "Update {name}"
 msgid "Update automatically"
 msgstr "Update automatically"
 
-#: src/components/mods-page.tsx
 #: src/lib/shared-messages.ts
 msgid "Update available"
 msgstr "Update available"

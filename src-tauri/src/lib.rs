@@ -302,13 +302,13 @@ mod live_tests {
   async fn finds_a_server_by_the_address_players_join_on() {
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
     let servers = servers::download_list(&http).await.unwrap();
-    // Servers whose query port isn't the game port, so finding them means working it out.
+    let cache = servers::ServerCache(std::sync::RwLock::new(servers.clone()));
     let mut busy: Vec<_> = servers.values().filter(|s| s.row.query_port != s.row.game_port).collect();
     busy.sort_by_key(|s| std::cmp::Reverse(s.row.players));
     let mut found = 0;
     for server in busy.iter().take(10) {
       let address = format!("{}:{}", server.row.ip, server.row.game_port);
-      match lan::find(&address).await {
+      match lan::find(&address, &cache).await {
         Ok(stored) => {
           println!("{address} -> query port {}: {}", stored.row.query_port, stored.row.name);
           assert_eq!(stored.row.id, server.row.id, "{}", server.row.name);

@@ -206,32 +206,60 @@ pub async fn find_server(
   verified: State<'_, VerifiedCache>,
   address: String,
 ) -> Result<ServerRow> {
-  let mut server = find(&address).await?;
+  let mut server = find(&address, &cache).await?;
   verified.mark([&mut server], SystemTime::now());
   Ok(cache.remember(vec![server]).remove(0))
 }
 
-pub async fn find(address: &str) -> Result<StoredServer> {
+/// A listing is only a hint. Ignore ambiguous addresses and old direct or LAN results.
+fn listed_port(cache: &ServerCache, ip: Ipv4Addr, port: Option<u16>) -> Option<u16> {
+  let port = port?;
+  let ip = ip.to_string();
+  let entries = cache.0.read().unwrap();
+  let mut matches = entries.values().filter(|s| s.listed && s.row.game_port == port && s.row.ip == ip);
+  let first = matches.next()?;
+  matches.next().is_none().then_some(first.row.query_port)
+}
+
+pub async fn find(address: &str, cache: &ServerCache) -> Result<StoredServer> {
   let (host, port) = split_address(address)?;
   let ip = resolve(host).await?;
-  let replies = futures::future::join_all(candidate_ports(port).into_iter().map(|query_port| async move {
+  let mut ports = candidate_ports(port);
+  if let Some(hint) = listed_port(cache, ip, port) {
+    ports.retain(|&p| p != hint);
+    ports.insert(0, hint);
+  }
+  let replies = futures::future::join_all(ports.iter().copied().map(|query_port| async move {
     let reply = query::a2s_info(SocketAddr::from((ip, query_port))).await;
     reply.map(|(_, info)| (query_port, info.game_port))
   }))
   .await;
   let answers: Vec<(u16, Option<u16>)> = replies.into_iter().flatten().collect();
 
-  let query_port = pick(port, &answers).ok_or_else(|| {
+  let chosen = pick(port, &answers);
+  // At startup the list can finish loading while the normal probes are in flight.
+  if chosen.is_none()
+    && let Some(hint) = listed_port(cache, ip, port).filter(|p| !ports.contains(p))
+    && let Some(server) = ask(SocketAddr::from((ip, hint))).await.filter(|s| Some(s.row.game_port) == port)
+  {
+    return Ok(server);
+  }
+  let query_port = chosen.ok_or_else(|| {
     text!(
       "No DayZ server answered at that address. Check it's running, or enter the server's query port instead of its game port."
     )
   })?;
   let addr = SocketAddr::from((ip, query_port));
-  if let Some(server) = ask(addr).await {
+  let matches =
+    |server: &StoredServer| port.is_none() || port == Some(query_port) || port == Some(server.row.game_port);
+  if let Some(server) = ask(addr).await.filter(matches) {
     return Ok(server);
   }
   tokio::time::sleep(RETRY_AFTER).await;
-  ask(addr).await.ok_or_else(|| text!("The server answered but didn't send its details. Try again in a moment.").into())
+  ask(addr)
+    .await
+    .filter(matches)
+    .ok_or_else(|| text!("The server answered but didn't send its details. Try again in a moment.").into())
 }
 
 #[cfg(test)]
@@ -302,6 +330,42 @@ mod tests {
         socket.send_to(&reply, from).await.unwrap();
       }
     }
+  }
+
+  #[tokio::test]
+  async fn joins_on_a_listed_port_only_when_the_server_confirms_the_game_port() {
+    let ip = Ipv4Addr::LOCALHOST;
+    let socket = UdpSocket::bind((ip, 0)).await.unwrap();
+    let addr = socket.local_addr().unwrap();
+    assert!(!candidate_ports(Some(2402)).contains(&addr.port()));
+    tokio::spawn(stand_in_server(socket));
+    let cache = ServerCache::default();
+    let mut listed = ask(addr).await.unwrap();
+    listed.listed = true;
+    cache.remember(vec![listed.clone()]);
+    assert_eq!(listed_port(&cache, ip, None), None);
+    assert_eq!(listed_port(&cache, ip, Some(2302)), None);
+    assert_eq!(listed_port(&cache, Ipv4Addr::UNSPECIFIED, Some(2402)), None);
+    let found = find("127.0.0.1:2402", &cache).await.unwrap();
+    assert_eq!(found.row.query_port, addr.port());
+    cache.remember(vec![found]);
+    assert_eq!(listed_port(&cache, ip, Some(2402)), Some(addr.port()));
+
+    let mut other = listed.clone();
+    other.row.query_port = 2322;
+    other.row.id = format!("{ip}:2322");
+    other.listed = false;
+    cache.remember(vec![other.clone()]);
+    assert_eq!(listed_port(&cache, ip, Some(2402)), Some(addr.port()));
+    other.listed = true;
+    cache.remember(vec![other]);
+    assert_eq!(listed_port(&cache, ip, Some(2402)), None);
+
+    // The live server still reports 2402. A stale association must never send a player there.
+    listed.row.game_port = 2302;
+    cache.remember(vec![listed]);
+    assert_eq!(listed_port(&cache, ip, Some(2302)), Some(addr.port()));
+    assert!(find("127.0.0.1:2302", &cache).await.is_err());
   }
 
   #[tokio::test]

@@ -120,7 +120,7 @@ pub struct ServerList {
 pub struct StoredServer {
   pub row: ServerRow,
   pub mods: Vec<Mod>,
-  /// False for a server asked directly, one found on the local network or added by address.
+  /// The current list includes this query address and game port, even if refreshed directly.
   pub listed: bool,
 }
 
@@ -134,8 +134,11 @@ impl ServerCache {
     let mut cache = self.0.write().unwrap();
     servers
       .into_iter()
-      .map(|server| {
+      .map(|mut server| {
         let row = server.row.clone();
+        // Keep the listed address available for subsequent join links, but don't
+        // transfer that association when a host reassigns its query port.
+        server.listed |= cache.get(&row.id).is_some_and(|old| old.listed && old.row.game_port == row.game_port);
         cache.insert(row.id.clone(), server);
         row
       })

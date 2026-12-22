@@ -12,7 +12,7 @@ msgstr ""
 msgid "{0, plural, one {# mod selected} other {# mods selected}}"
 msgstr ""
 
-#. placeholder {0}: updates.ids.length
+#. placeholder {0}: updateIds.length
 #: src/components/mods-page.tsx
 msgid "{0, plural, one {Update # mod} other {Update # mods}}"
 msgstr ""
@@ -747,6 +747,14 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: src/components/mods-page.tsx
+msgid "Download"
+msgstr ""
+
+#: src/components/mods-page.tsx
+msgid "Download {name}"
+msgstr ""
+
 #: src/App.tsx
 msgid "Download cancelled"
 msgstr "Download canceled"
@@ -1322,10 +1330,6 @@ msgstr ""
 msgid "North America"
 msgstr ""
 
-#: src/components/mods-page.tsx
-msgid "Not downloaded"
-msgstr ""
-
 #: src/components/filter-menu.tsx
 msgid "Not for vanilla servers"
 msgstr ""
@@ -1888,10 +1892,6 @@ msgstr ""
 msgid "Steam didn't answer in time. Make sure Steam is running and you're signed in, then try again."
 msgstr ""
 
-#: src/components/mods-page.tsx
-msgid "Steam hasn't downloaded this mod to this computer yet."
-msgstr ""
-
 #: src/lib/backend-messages.ts
 msgid "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
 msgstr ""
@@ -2249,6 +2249,10 @@ msgid "Up to date"
 msgstr ""
 
 #: src/components/mods-page.tsx
+msgid "Update"
+msgstr ""
+
+#: src/components/mods-page.tsx
 msgid "Update {name}"
 msgstr ""
 
@@ -2256,7 +2260,6 @@ msgstr ""
 msgid "Update automatically"
 msgstr ""
 
-#: src/components/mods-page.tsx
 #: src/lib/shared-messages.ts
 msgid "Update available"
 msgstr ""

@@ -2,6 +2,11 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.3 - 2026-12-22
+
+- Join by IP and shared links now use the server list to find servers on unusual query ports and check the live reply before selecting a server.
+- On the Mods page, choose Update or Download next to a mod to get just that mod in one click. Use the toolbar button to update all mods.
+
 ## 2.1.0-beta.2 - 2026-12-21
 
 - Search Settings to find an option and change it directly in the results. Related options are grouped together on each page.

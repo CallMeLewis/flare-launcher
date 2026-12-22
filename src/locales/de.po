@@ -12,7 +12,7 @@ msgstr ""
 msgid "{0, plural, one {# mod selected} other {# mods selected}}"
 msgstr "{0, plural, one {# Mod ausgewählt} other {# Mods ausgewählt}}"
 
-#. placeholder {0}: updates.ids.length
+#. placeholder {0}: updateIds.length
 #: src/components/mods-page.tsx
 msgid "{0, plural, one {Update # mod} other {Update # mods}}"
 msgstr "{0, plural, one {# Mod aktualisieren} other {# Mods aktualisieren}}"
@@ -747,6 +747,14 @@ msgstr "Nicht mehr anzeigen"
 msgid "Done"
 msgstr "Fertig"
 
+#: src/components/mods-page.tsx
+msgid "Download"
+msgstr "Herunterladen"
+
+#: src/components/mods-page.tsx
+msgid "Download {name}"
+msgstr "{name} herunterladen"
+
 #: src/App.tsx
 msgid "Download cancelled"
 msgstr "Download abgebrochen"
@@ -1322,10 +1330,6 @@ msgstr "Keine passenden Server"
 msgid "North America"
 msgstr "Nordamerika"
 
-#: src/components/mods-page.tsx
-msgid "Not downloaded"
-msgstr "Nicht heruntergeladen"
-
 #: src/components/filter-menu.tsx
 msgid "Not for vanilla servers"
 msgstr "Nicht für Vanilla-Server"
@@ -1888,10 +1892,6 @@ msgstr "Steam konnte das Abo für {failures, plural, one {# Mod} other {# Mods}}
 msgid "Steam didn't answer in time. Make sure Steam is running and you're signed in, then try again."
 msgstr "Steam hat nicht rechtzeitig geantwortet. Stelle sicher, dass Steam läuft und du angemeldet bist, und versuche es dann erneut."
 
-#: src/components/mods-page.tsx
-msgid "Steam hasn't downloaded this mod to this computer yet."
-msgstr "Steam hat diese Mod noch nicht auf diesen Computer heruntergeladen."
-
 #: src/lib/backend-messages.ts
 msgid "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
 msgstr "Steam ist seit {minutes} Minuten beim Herunterladen der Mods nicht weitergekommen. Prüfe die Downloadseite in Steam und versuche es dann erneut."
@@ -2249,6 +2249,10 @@ msgid "Up to date"
 msgstr "Aktuell"
 
 #: src/components/mods-page.tsx
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: src/components/mods-page.tsx
 msgid "Update {name}"
 msgstr "{name} aktualisieren"
 
@@ -2256,7 +2260,6 @@ msgstr "{name} aktualisieren"
 msgid "Update automatically"
 msgstr "Automatisch aktualisieren"
 
-#: src/components/mods-page.tsx
 #: src/lib/shared-messages.ts
 msgid "Update available"
 msgstr "Update verfügbar"

@@ -38,12 +38,6 @@ import { Checkbox } from "@/ui/components/checkbox";
 import { Input } from "@/ui/components/input";
 import { Progress } from "@/ui/components/progress";
 import { Skeleton } from "@/ui/components/skeleton";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuItem,
-  DropdownMenuContent,
-} from "@/ui/components/dropdown-menu";
 import type { SubscribedModsState } from "@/hooks/use-subscribed-mods";
 import { backend, errorMessage } from "@/lib/backend";
 import { reportable } from "@/lib/report";
@@ -137,10 +131,7 @@ export function ModsPage({
   const mods = useMemo(() => state.mods ?? [], [state.mods]);
   const counts = useMemo(() => servers ?? new Map<number, number>(), [servers]);
   const rows = useMemo(() => sortMods(filterMods(mods, search), sort, counts), [mods, search, sort, counts]);
-  const updates = useMemo(
-    () => ({ ids: mods.filter(needsDownload).map((mod) => mod.id), run: onUpdate, busy }),
-    [mods, onUpdate, busy],
-  );
+  const updateIds = useMemo(() => mods.filter(needsDownload).map((mod) => mod.id), [mods]);
   const toVerify = useMemo(() => mods.filter(canVerify), [mods]);
   const totalSize = mods.reduce((sum, mod) => sum + (mod.size ?? 0), 0);
   // The Workshop answered for none of them, so updates can't be checked.
@@ -218,7 +209,8 @@ export function ModsPage({
   } else {
     body = (
       <ModTable
-        updates={updates}
+        busy={busy}
+        onUpdate={onUpdate}
         rows={rows}
         sort={sort}
         onSort={setSort}
@@ -316,10 +308,10 @@ export function ModsPage({
             <Trans>Check again</Trans>
           </span>
         </Button>
-        {updates.ids.length > 0 && (
-          <Button className="signal-control" disabled={busy} onClick={() => updates.run(updates.ids)}>
+        {updateIds.length > 0 && (
+          <Button className="signal-control" disabled={busy} onClick={() => onUpdate(updateIds)}>
             <Download aria-hidden />
-            <Plural value={updates.ids.length} one="Update # mod" other="Update # mods" />
+            <Plural value={updateIds.length} one="Update # mod" other="Update # mods" />
           </Button>
         )}
       </div>
@@ -383,7 +375,8 @@ export function ModsPage({
 }
 
 type TableProps = {
-  updates: { ids: number[]; run: (ids: number[]) => void; busy: boolean };
+  busy: boolean;
+  onUpdate: (ids: number[]) => void;
   rows: SubscribedMod[];
   sort: ModSort;
   onSort: (sort: ModSort) => void;
@@ -399,7 +392,8 @@ type TableProps = {
 };
 
 function ModTable({
-  updates,
+  busy,
+  onUpdate,
   rows,
   sort,
   onSort,
@@ -522,7 +516,8 @@ function ModTable({
               const mod = rows[item.index];
               return (
                 <ModRow
-                  updates={updates}
+                  busy={busy}
+                  onUpdate={onUpdate}
                   key={mod.id}
                   mod={mod}
                   index={item.index}
@@ -545,7 +540,8 @@ function ModTable({
 }
 
 type RowProps = {
-  updates: TableProps["updates"];
+  busy: boolean;
+  onUpdate: TableProps["onUpdate"];
   mod: SubscribedMod;
   index: number;
   top: number;
@@ -560,7 +556,8 @@ type RowProps = {
 };
 
 const ModRow = memo(function ModRow({
-  updates,
+  busy,
+  onUpdate,
   mod,
   index,
   top,
@@ -646,33 +643,7 @@ const ModRow = memo(function ModRow({
       </div>
 
       <div role="gridcell" className="min-w-0 pr-3">
-        {needsDownload(mod) && !progress ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="min-h-6 min-w-0 max-w-full rounded text-left hover:underline focus-visible:outline-2"
-                disabled={updates.busy}
-                onClick={stop}
-              >
-                <ModStatus mod={mod} progress={progress} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" onClick={stop}>
-              <DropdownMenuItem onSelect={() => updates.run([mod.id])}>
-                <Download aria-hidden />
-                {t`Update ${name}`}
-              </DropdownMenuItem>
-              {updates.ids.length > 1 && (
-                <DropdownMenuItem onSelect={() => updates.run(updates.ids)}>
-                  <Download aria-hidden />
-                  <Plural value={updates.ids.length} one="Update # mod" other="Update # mods" />
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <ModStatus mod={mod} progress={progress} />
-        )}
+        <ModStatus mod={mod} progress={progress} busy={busy} onUpdate={onUpdate} />
       </div>
       <div role="gridcell">
         <Button
@@ -714,7 +685,7 @@ function FavouritesStar({ favourites }: { favourites: string[] }) {
   );
 }
 
-function ModStatus({ mod, progress }: { mod: SubscribedMod; progress: ModProgress | undefined }) {
+function ModStatus({ mod, progress, busy, onUpdate }: Pick<RowProps, "mod" | "progress" | "busy" | "onUpdate">) {
   const { t } = useLingui();
   const line = (icon: React.ReactNode, label: string, tone?: string, title?: string) => (
     <span className={cn("flex min-w-0 items-center gap-1.5", tone)} title={title}>
@@ -750,14 +721,27 @@ function ModStatus({ mod, progress }: { mod: SubscribedMod; progress: ModProgres
 
   switch (modState(mod)) {
     case "missing":
-      return line(
-        <CircleAlert className="size-3.5 shrink-0" aria-hidden />,
-        t`Not downloaded`,
-        "text-warning",
-        t`Steam hasn't downloaded this mod to this computer yet.`,
+    case "outdated": {
+      const name = modName(mod);
+      const label = mod.installed ? t`Update ${name}` : t`Download ${name}`;
+      return (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="max-w-full px-2"
+          aria-label={label}
+          title={label}
+          disabled={busy}
+          onClick={(event) => {
+            event.stopPropagation();
+            onUpdate([mod.id]);
+          }}
+        >
+          <Download className="max-lg:hidden" aria-hidden />
+          <span className="truncate">{mod.installed ? t`Update` : t`Download`}</span>
+        </Button>
       );
-    case "outdated":
-      return line(null, t`Update available`, "text-warning");
+    }
     case "removed":
       return line(
         <CircleX className="size-3.5 shrink-0" aria-hidden />,

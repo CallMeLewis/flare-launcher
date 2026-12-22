@@ -112,6 +112,19 @@
     await click("Mods");
     await wait("workshop warning", () => document.body.innerText.includes("Workshop couldn't be reached"));
     await wait("per-mod warning", () => document.body.innerText.includes("Version unconfirmed"));
+    await window.__TAURI_INTERNALS__.invoke("workshop_online");
+    await click("Check again");
+    await wait("three pending mods", () =>
+      document.querySelector(".signal-tools")?.innerText.includes("Update 3 mods"),
+    );
+    await click("Update Fixture 43");
+    await wait("single mod updated", () => document.querySelector("#mod-43")?.innerText.includes("Installed"));
+    if (document.querySelector('.signal-mod-columns[aria-selected="true"]')) throw new Error("Update selected the row");
+    await wait("missing mod action", () => document.querySelector('[aria-label="Download Fixture 45"]'));
+    await click("Update 2 mods");
+    await wait("remaining mods updated", () =>
+      [44, 45].every((id) => document.querySelector("#mod-" + id)?.innerText.includes("Installed")),
+    );
     if (document.querySelector('.signal-tools [title="Compact view"]'))
       throw new Error("Compact view still in toolbar");
     await click("Settings");
