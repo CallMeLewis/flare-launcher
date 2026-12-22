@@ -21,12 +21,42 @@
       )
     ).click();
   async function scenario() {
+    await click("Take a tour");
+    async function tourStep(title, selector) {
+      await wait(title, () => {
+        const target = document.querySelector(selector)?.getBoundingClientRect();
+        const ring = document.querySelector(".signal-spotlight")?.getBoundingClientRect();
+        const card = document.querySelector(".signal-tour");
+        if (!target || !ring || !card?.innerText.includes(title)) return false;
+        const box = card.getBoundingClientRect();
+        return (
+          ring.left <= target.left &&
+          ring.right >= target.right &&
+          ring.top <= target.top + 2 &&
+          ring.bottom >= target.bottom &&
+          (box.bottom < ring.top || box.top > ring.bottom)
+        );
+      });
+    }
+    await tourStep("Find a server", ".signal-find");
+    await click("Next");
+    await tourStep("Save your favourites", '[data-page="favourites"]');
+    await click("Next");
+    await tourStep("Manage your mods", '[data-page="mods"]');
+    await click("Next");
+    await tourStep("Join the game", ".signal-actions");
+    await click("Done");
+    await wait("interface size suggestion", () => document.body.innerText.includes("Use 125%"));
+    await click("Keep 100%");
+    await wait("kept default size", () => localStorage.getItem("interfaceSizeChosen") === "true");
     const input = await wait("search", () => document.querySelector('input[type="search"]'));
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "absent");
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await wait("empty search", () => document.body.innerText.includes("No servers match"));
     await click("Clear search");
     await wait("server with missing mod", () => document.body.innerText.includes("Fixture Island"));
+    const region = document.querySelector('[data-server-id] [role="gridcell"]:nth-child(4)');
+    if (region.textContent !== "GB" || region.querySelector("img")) throw new Error("Unexpected default region");
     const actions = await wait("launch actions", () => document.querySelector(".signal-actions"));
     const [detailsAction, playAction] = actions.querySelectorAll("button");
     if (detailsAction.offsetHeight !== playAction.offsetHeight) throw new Error("Launch actions are misaligned");
@@ -60,6 +90,23 @@
     await click("Apply filters");
     await wait("filters closed", () => !document.querySelector('[role="dialog"]'));
     await wait("saved filter", () => JSON.parse(localStorage.getItem("filters"))?.noPassword);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "Island");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await click("Filters");
+    (
+      await wait("clear inside filter menu", () =>
+        Array.from(document.querySelectorAll(".signal-filters button")).find(
+          (button) => button.textContent.trim() === "Clear filters",
+        ),
+      )
+    ).click();
+    await wait(
+      "cleared without applying",
+      () =>
+        !document.querySelector(".signal-filters") && JSON.parse(localStorage.getItem("filters"))?.noPassword === false,
+    );
+    if (input.value !== "Island") throw new Error("Clear filters removed the search");
+    await click("Clear search");
     await click("Add to favourites");
     await click("Favourites");
     await wait("saved favourite", () => localStorage.getItem("favourites")?.includes("192.0.2.1"));
@@ -159,6 +206,12 @@
         document.querySelector("#theme") &&
         document.querySelector("#compact-servers")?.getAttribute("aria-checked") === "true",
     );
+    (await wait("country flags", () => document.querySelector("#country-flags"))).click();
+    (await wait("full country names", () => document.querySelector("#full-country-names"))).click();
+    await wait("saved country display", () => {
+      const settings = JSON.parse(localStorage.getItem("settings"));
+      return settings.showCountryFlags && settings.showFullCountryNames;
+    });
     findSetting("discord");
     await wait("discord result", () => document.querySelector("#discord-status"));
     document.querySelector('[role="dialog"] [aria-label="Clear search"]').click();
@@ -189,6 +242,12 @@
       () => document.querySelector("[data-server-id]")?.getBoundingClientRect().height === 36,
     );
     await wait("restored favourite", () => document.querySelector('[aria-label="Remove from favourites"]'));
+    if (document.querySelector(".signal-setup, .signal-tour")) throw new Error("Welcome repeated");
+    if (document.body.innerText.includes("Keep 100%")) throw new Error("Interface size suggestion repeated");
+    await wait("restored country display", () => {
+      const region = document.querySelector('[data-server-id] [role="gridcell"]:nth-child(4)');
+      return region?.textContent === "United Kingdom" && region.querySelector("img")?.naturalWidth > 0;
+    });
     await wait("restored recent", () => document.querySelector('button[title="Recent (1)"]'));
     (
       await wait("quick join after reload", () =>
@@ -214,6 +273,10 @@
       (error) => finish(String(error)),
     );
   });
-  if (!reloaded) localStorage.setItem("settings", JSON.stringify({ language: "en-GB" }));
-  localStorage.setItem("setupDone", "true");
+  // A 4K screen at 125% desktop scaling, independent of the test runner's monitor.
+  Object.defineProperties(window.screen, { width: { value: 3072 }, height: { value: 1728 } });
+  if (!reloaded) {
+    localStorage.setItem("settings", JSON.stringify({ language: "en-GB" }));
+    localStorage.setItem("setupDone", "false");
+  }
 })();
