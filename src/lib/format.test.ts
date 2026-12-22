@@ -9,6 +9,7 @@ import {
   formatBytes,
   joinAddress,
   joinLink,
+  readableServerName,
   withReportedSizes,
 } from "./format";
 import type { ModProgress } from "./types";
@@ -115,6 +116,19 @@ describe("joinLink", () => {
     const server = { ip: "1.2.3.4", gamePort: 2302 };
     expect(joinAddress(server)).toBe("1.2.3.4:2302");
     expect(joinLink(server)).toBe("https://flarelauncher.app/join/1.2.3.4:2302");
+  });
+});
+
+describe("readableServerName", () => {
+  const name = (name: string) => readableServerName({ name, ip: "192.0.2.1", gamePort: 2702 });
+
+  it("uses the game address for invisible names", () => {
+    expect(name("\u0001".repeat(63))).toBe("192.0.2.1:2702");
+    expect(name(" \u200b ")).toBe("192.0.2.1:2702");
+  });
+
+  it("keeps multilingual names and emoji intact while removing controls", () => {
+    expect(name("\u0001世界\r\nВыживание 👨‍🚀")).toBe("世界 Выживание 👨‍🚀");
   });
 });
 

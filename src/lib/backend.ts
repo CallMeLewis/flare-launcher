@@ -5,6 +5,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { backendText } from "./backend-messages";
+import { readableServerName } from "./format";
 import type {
   AppMenu,
   BackendText,
@@ -34,12 +35,19 @@ export const hasSystemTitleBar = (window as { __systemTitleBar?: boolean }).__sy
 
 const preview = () => import("./preview-backend");
 
+function withReadableName(row: ServerRow): ServerRow {
+  const name = readableServerName(row);
+  return name === row.name ? row : { ...row, name };
+}
+
 export const backend = {
   population: (id: string) => invoke<[number, number][]>("population", { id }),
   importDzsa: () => invoke<string[] | null>("import_dzsa"),
   serverNotification: (title: string, name: string) => invoke<void>("server_notification", { title, name }),
-  fetchServers: (): Promise<ServerList> =>
-    isPreview ? preview().then((p) => p.fetchServers()) : invoke("fetch_servers"),
+  fetchServers: async (): Promise<ServerList> => {
+    const list = await (isPreview ? preview().then((p) => p.fetchServers()) : invoke<ServerList>("fetch_servers"));
+    return { ...list, servers: list.servers.map(withReadableName) };
+  },
 
   serverMods: (id: string): Promise<Mod[]> =>
     isPreview ? preview().then((p) => p.serverMods(id)) : invoke("server_mods", { id }),
@@ -48,17 +56,18 @@ export const backend = {
     isPreview ? preview().then((p) => p.pingServers(ids)) : invoke("ping_servers", { ids }),
 
   /** Searches the local network for servers. Their rows have no mod positions. */
-  searchLan: (): Promise<ServerRow[]> => (isPreview ? Promise.resolve([]) : invoke("search_lan")),
+  searchLan: async (): Promise<ServerRow[]> =>
+    isPreview ? [] : (await invoke<ServerRow[]>("search_lan")).map(withReadableName),
 
   /** Asks saved servers missing from the server list for their details. Resolves to those that answered. */
-  queryServers: (ids: string[]): Promise<ServerRow[]> =>
-    isPreview ? Promise.resolve([]) : invoke("query_servers", { ids }),
+  queryServers: async (ids: string[]): Promise<ServerRow[]> =>
+    isPreview ? [] : (await invoke<ServerRow[]>("query_servers", { ids })).map(withReadableName),
 
   /** Finds a server from an address the player typed, such as `192.168.1.20:2302`. */
   findServer: (address: string): Promise<ServerRow> =>
     isPreview
       ? Promise.reject("Joining by address only works in the desktop app.")
-      : invoke("find_server", { address }),
+      : invoke<ServerRow>("find_server", { address }).then(withReadableName),
 
   detectInstall: (dayzDir: string): Promise<Install | null> =>
     isPreview ? preview().then((p) => p.PREVIEW_INSTALL) : invoke("detect_install", { dayzDir: dayzDir || null }),

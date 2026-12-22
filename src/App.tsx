@@ -22,7 +22,7 @@ import { DEFAULT_SETTINGS, restoreSettings } from "@/lib/settings";
 import { storedValue, useStoredState } from "@/hooks/use-stored-state";
 import { useSubscribedMods } from "@/hooks/use-subscribed-mods";
 import { backend, errorMessage, hasSystemTitleBar } from "@/lib/backend";
-import { withReportedSizes } from "@/lib/format";
+import { readableServerName, withReportedSizes } from "@/lib/format";
 import { followLanguage } from "@/lib/i18n";
 import { launchArgs } from "@/lib/launch-options";
 import { modState, needsDownload, serverCounts, type ModJob } from "@/lib/mods";
@@ -282,7 +282,7 @@ export function App() {
       servers.status !== "loading"
         ? Object.values(savedServers)
             .filter((row) => !byId.has(row.id) && (favourites.has(row.id) || recents.has(row.id)))
-            .map((row) => ({ ...row, players: 0 }))
+            .map((row) => ({ ...row, name: readableServerName(row), players: 0 }))
         : [],
     [servers.status, savedServers, byId, favourites, recents],
   );

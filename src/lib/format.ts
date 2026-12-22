@@ -7,6 +7,12 @@ export function joinAddress(server: Pick<ServerRow, "ip" | "gamePort">): string 
   return `${server.ip}:${server.gamePort}`;
 }
 
+/** Some servers advertise only control characters. Keep readable Unicode and fall back to the join address. */
+export function readableServerName(server: Pick<ServerRow, "name" | "ip" | "gamePort">): string {
+  const name = server.name.replace(/\p{Cc}+/gu, " ").trim();
+  return /[^\s\p{Cf}]/u.test(name) ? name : joinAddress(server);
+}
+
 /**
  * A link to share a server by. It opens a page that opens the launcher on the server, or offers the launcher to
  * download, as links to the launcher's own scheme can't be clicked in most chat apps.
