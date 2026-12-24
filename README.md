@@ -21,8 +21,10 @@ version in [CHANGELOG.md](CHANGELOG.md).
 
 You need Steam with DayZ installed.
 
-- **Windows 10 and 11:** run the installer. Windows may say it protected your PC because the installer isn't signed
-  yet: choose More info, then Run anyway.
+- **Windows 10 and 11** — Download from the official site above or the [GitHub releases](https://github.com/CallMeLewis/flare-launcher/releases).
+  The installer is signed. SmartScreen can still warn about a new release. Check Properties → Digital Signatures,
+  select the signature and open Details. Verify the signature is valid and the publisher matches the official release.
+  Stop if the signature is missing, invalid or unexpected.
 - **Linux:** choose the `.deb` (Ubuntu, Debian, Mint), the `.rpm` (Fedora, openSUSE) or the AppImage (Steam Deck,
   Arch and any other Linux). Open the `.deb` or `.rpm` to install it. For the AppImage, allow it to run as a program
   (right-click it, then Properties), double-click it, and choose Add when it offers to add itself to your app menu.
