@@ -2,6 +2,17 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.6 - 2026-12-24
+
+- Action needed: password parameters are no longer allowed in Settings > Game > Extra parameters, so any saved password parameter and all options after it have been removed. If you had one there, enter server passwords when joining instead and add back any other options you still need.
+- New Settings > Privacy page with controls for Live server queries, Discord activity, Remember recently joined servers, clearing recent server history, forgetting all saved server passwords, sending problem reports and reading the privacy policy offline. Turning Live server queries off stops automatic background checks and alerts while still letting you refresh or join servers directly.
+- First-time setup now lets you choose Live server queries and Discord activity before Flare contacts individual servers or shares activity. Discord activity now starts off on new installations.
+- Before downloading Workshop mods for the first time, Flare now shows a one-time notice explaining that Steam subscribes your account to them and may keep downloading if you cancel in Flare.
+- Problem reports now show the full details before sending, include simplified operating system details and standard failure categories instead of detailed logs, and keep recent diagnostic events optional and off by default.
+- The public server list now uses only Flare's own list and no longer falls back to another source if it is unavailable.
+- The Mods page now shows subscriptions only for the Steam account currently signed in, updating when you switch accounts and asking you to sign in to Steam when no account is active.
+- Fixed servers that report an invalid DayZ version showing a false version mismatch warning, displaying it in the server panel or appearing in the Game version filter.
+
 ## 2.1.0-beta.5 - 2026-12-24
 
 - When Steam isn't running, Flare now offers to open Steam and continue your mod download or unsubscribe once it starts. It also retries briefly if Steam is still signing in.
