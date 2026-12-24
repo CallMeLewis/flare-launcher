@@ -354,6 +354,10 @@ msgstr "Mises à jour automatiques"
 msgid "Back"
 msgstr "Retour"
 
+#: src/components/usage-settings.tsx
+msgid "Basic usage statistics"
+msgstr "Statistiques d’utilisation de base"
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "BattlEye on"
@@ -384,6 +388,7 @@ msgstr "Parcourir les serveurs"
 #: src/components/privacy-settings.tsx
 #: src/components/report-dialog.tsx
 #: src/components/server-password-dialog.tsx
+#: src/components/usage-settings.tsx
 #: src/components/workshop-consent.tsx
 #: src/lib/backend.ts
 msgid "Cancel"
@@ -477,6 +482,10 @@ msgstr "Choisissez le comportement de Flare."
 #: src/lib/shared-messages.ts
 msgid "Choose which builds to receive."
 msgstr "Choisissez les versions à recevoir."
+
+#: src/components/usage-settings.tsx
+msgid "Choose which statistics to share with Flare. You can change this at any time in Settings → Privacy."
+msgstr "Choisissez les statistiques à partager avec Flare. Vous pouvez modifier ce choix à tout moment dans Paramètres → Confidentialité."
 
 #: src/App.tsx
 #: src/components/filter-menu.tsx
@@ -742,9 +751,29 @@ msgstr "DayZ est introuvable. Indiquez le dossier de DayZ dans les Paramètres."
 msgid "DayZ_x64.exe isn't in that folder. Choose the folder DayZ is installed in."
 msgstr "DayZ_x64.exe n’est pas dans ce dossier. Choisissez le dossier où DayZ est installé."
 
+#: src/components/usage-settings.tsx
+msgid "Delete detailed data"
+msgstr "Supprimer les données détaillées"
+
+#: src/components/usage-settings.tsx
+msgid "Delete the detailed data for this installation and turn off both settings? Basic counts have no installation ID, so they can’t be removed individually."
+msgstr "Supprimer les données détaillées de cette installation et désactiver les deux options ? Les totaux de base ne comportent aucun identifiant d’installation et ne peuvent donc pas être supprimés individuellement."
+
 #: src/components/mods-page.tsx
 msgid "Deselect every mod shown"
 msgstr "Désélectionner tous les mods affichés"
+
+#: src/components/usage-settings.tsx
+msgid "Detailed usage data"
+msgstr "Données d’utilisation détaillées"
+
+#: src/components/usage-settings.tsx
+msgid "Detailed usage data deleted."
+msgstr "Données d’utilisation détaillées supprimées."
+
+#: src/components/usage-settings.tsx
+msgid "Detailed usage statistics"
+msgstr "Statistiques d’utilisation détaillées"
 
 #: src/components/server-detail.tsx
 msgid "Details"
@@ -769,6 +798,10 @@ msgstr "Activité Discord"
 #: src/components/report-dialog.tsx
 msgid "Don't include passwords or personal details."
 msgstr "N'incluez pas de mots de passe ni d'informations personnelles."
+
+#: src/components/usage-settings.tsx
+msgid "Don’t share"
+msgstr "Ne pas partager"
 
 #: src/components/map-count-dialog.tsx
 msgid "Don't show again"
@@ -947,6 +980,10 @@ msgstr "Configuration initiale"
 msgid "Flare adds your character name, the server address and its mods automatically."
 msgstr "Flare ajoute automatiquement le nom de votre personnage, l’adresse du serveur et ses mods."
 
+#: src/components/usage-settings.tsx
+msgid "Flare couldn’t delete your detailed data. Sharing is off. Try again when you’re online."
+msgstr "Flare n’a pas pu supprimer vos données détaillées. Le partage est désactivé. Réessayez une fois en ligne."
+
 #: src/hooks/use-app-menu-offer.ts
 msgid "Flare Launcher is in your app menu"
 msgstr "Flare Launcher est dans votre menu des applications"
@@ -1012,6 +1049,10 @@ msgstr "Passer directement au chargement."
 #: src/components/mods-page.tsx
 msgid "Have Steam check your mods' files and download again any that are missing"
 msgstr "Faire vérifier par Steam les fichiers de vos mods et retélécharger ceux qui manquent"
+
+#: src/components/usage-settings.tsx
+msgid "Help us understand how often people return to Flare and launch DayZ. It sends your Flare version, operating system and update channel without an installation ID."
+msgstr "Aidez-nous à savoir à quelle fréquence les joueurs utilisent Flare, reviennent et lancent DayZ. Flare envoie sa version, votre système d’exploitation et le canal de mise à jour sans identifiant d’installation."
 
 #: src/components/game-start-dialog.tsx
 msgid "Hide"
@@ -1599,6 +1640,10 @@ msgid "Problem report"
 msgstr "Signaler un problème"
 
 #: src/components/privacy-settings.tsx
+msgid "Read the details offline in English."
+msgstr "Consultez les détails hors ligne en anglais."
+
+#: src/components/privacy-settings.tsx
 msgid "Read the policy offline in English."
 msgstr "Lire la politique hors ligne en anglais."
 
@@ -1762,6 +1807,10 @@ msgstr "Identique à la mienne"
 #: src/components/filter-menu.tsx
 msgid "Same as mine <0>({gameVersion})</0>"
 msgstr "Identique à la mienne <0>({gameVersion})</0>"
+
+#: src/components/usage-settings.tsx
+msgid "Save choices"
+msgstr "Enregistrer mes choix"
 
 #: src/components/privacy-settings.tsx
 msgid "Save the last 30 servers on this computer."
@@ -1934,6 +1983,10 @@ msgstr "Paramètres"
 #: src/components/settings-dialog.tsx
 msgid "Setup"
 msgstr "Configuration"
+
+#: src/components/usage-settings.tsx
+msgid "Share which features you use and how long you’re active. Flare also records server list load times and whether DayZ launches, mod downloads and file checks succeed. Flare links these details to a random installation ID for 90 days."
+msgstr "Partagez les fonctions utilisées et votre temps d’activité. Flare enregistre aussi le temps de chargement de la liste des serveurs et le résultat des lancements de DayZ, des téléchargements de mods et des vérifications de fichiers. Flare associe ces données à un identifiant d’installation aléatoire pendant 90 jours."
 
 #: src/components/privacy-settings.tsx
 msgid "Show browsing and game time on Discord while Flare is open. Your server stays private."
@@ -2398,6 +2451,10 @@ msgstr "Réessayer"
 msgid "Trying again…"
 msgstr "Nouvelle tentative…"
 
+#: src/components/usage-settings.tsx
+msgid "Turn off both settings and delete the detailed data linked to this installation."
+msgstr "Désactivez les deux options et supprimez les données détaillées liées à cette installation."
+
 #: src/components/server-activity.tsx
 msgid "Turn on live server queries in Privacy to use alerts."
 msgstr "Activez l’interrogation des serveurs en direct dans Confidentialité pour utiliser les alertes."
@@ -2497,6 +2554,11 @@ msgstr "Mises à jour"
 msgid "Updating mods"
 msgstr "Mise à jour des mods"
 
+#: src/components/privacy-settings.tsx
+#: src/components/usage-settings.tsx
+msgid "Usage statistics"
+msgstr "Statistiques d’utilisation"
+
 #: src/components/interface-size-offer.tsx
 msgid "Use {percent}%"
 msgstr "Utiliser {percent} %"
@@ -2583,6 +2645,10 @@ msgstr "Version non confirmée"
 msgid "Version, updates and release notes."
 msgstr "Version, mises à jour et notes de version."
 
+#: src/components/privacy-settings.tsx
+msgid "View details"
+msgstr "Voir les détails"
+
 #: src/components/report-dialog.tsx
 msgid "View full report"
 msgstr "Voir le rapport complet"
@@ -2638,6 +2704,10 @@ msgstr "Le nom visible par les autres joueurs de DayZ."
 #: src/components/report-dialog.tsx
 msgid "What were you doing? (optional)"
 msgstr "Que faisiez-vous ? (facultatif)"
+
+#: src/components/privacy-settings.tsx
+msgid "What’s collected"
+msgstr "Données collectées"
 
 #: src/lib/shared-messages.ts
 msgid "What's new"

@@ -25,11 +25,14 @@
       "setup privacy defaults",
       () =>
         document.querySelector("#setup-discord-status")?.getAttribute("aria-checked") === "false" &&
+        document.querySelector("#setup-basic-stats")?.getAttribute("aria-checked") === "true" &&
+        document.querySelector("#setup-extended-stats")?.getAttribute("aria-checked") === "false" &&
         document.querySelector("#setup-live-queries")?.getAttribute("aria-checked") === "true",
     );
     await new Promise((resolve) => setTimeout(resolve, 500));
     if (await window.__TAURI_INTERNALS__.invoke("query_count")) throw new Error("Queried servers during setup");
     if (localStorage.getItem("settings").includes("private-test")) throw new Error("Saved password survived migration");
+    if (localStorage.getItem("usageDays")) throw new Error("Usage recorded before setup finished");
     await click("Take a tour");
     async function tourStep(title, selector) {
       await wait(title, () => {
@@ -245,6 +248,13 @@
       () => document.querySelector("#compact-servers") && !document.querySelector("#discord-status"),
     );
     await chooseSection("Privacy");
+    (await wait("extended analytics", () => document.querySelector("#extended-stats"))).click();
+    await wait("extended opt-in", () => JSON.parse(localStorage.getItem("settings")).extendedStats);
+    document.querySelector("#basic-stats").click();
+    await wait("both tiers off", () => {
+      const settings = JSON.parse(localStorage.getItem("settings"));
+      return !settings.basicStats && !settings.extendedStats && document.querySelector("#extended-stats").disabled;
+    });
     (await wait("disable live queries", () => document.querySelector("#live-queries"))).click();
     await wait("queries disabled", () => JSON.parse(localStorage.getItem("settings")).liveQueries === false);
     (await wait("privacy report", () => document.querySelector("#privacy-report"))).click();
@@ -273,6 +283,20 @@
     await wait("saved profile", () => JSON.parse(localStorage.getItem("settings")).profileName === "Fixture Player");
   }
   async function afterReload() {
+    const basic = await wait("upgrade choices", () => document.querySelector("#setup-basic-stats"));
+    if (basic.getAttribute("aria-checked") !== "true" || localStorage.getItem("usageDays"))
+      throw new Error("Upgrade shared before review");
+    document.querySelector("#setup-extended-stats").click();
+    await wait(
+      "draft opt-in",
+      () => document.querySelector("#setup-extended-stats").getAttribute("aria-checked") === "true",
+    );
+    if (JSON.parse(localStorage.getItem("settings")).extendedStats) throw new Error("Draft consent persisted");
+    document.querySelector('[role="dialog"] [data-slot="dialog-close"]').click();
+    await wait("dismissed upgrade", () => {
+      const saved = JSON.parse(localStorage.getItem("settings"));
+      return saved.usageReviewed && !saved.basicStats && !saved.extendedStats;
+    });
     await wait(
       "persisted compact rows",
       () => document.querySelector("[data-server-id]")?.getBoundingClientRect().height === 36,
@@ -313,6 +337,14 @@
       !localStorage.getItem("savedServers").includes("Fixture Island")
     )
       throw new Error("Clear removed a favourite");
+    document.querySelector("#usage-info").click();
+    const details = await wait("usage details", () =>
+      Array.from(document.querySelectorAll('[role="dialog"]')).find((d) =>
+        d.innerText.includes("Launcher usage statistics"),
+      ),
+    );
+    details.querySelector('[data-slot="dialog-close"]').click();
+    await wait("usage details closed", () => document.querySelectorAll('[role="dialog"]').length === 1);
     document.querySelector("#policy").click();
     const policy = await window.__TAURI_INTERNALS__.invoke("offline_policy");
     const paragraphs = policy
@@ -351,6 +383,11 @@
       () => {
         if (reloaded) return finish(null);
         const saved = JSON.parse(localStorage.getItem("settings"));
+        // Simulate an upgrade from a release with no usage choices.
+        if (!saved.usageReviewed || saved.basicStats || saved.extendedStats) throw new Error("Privacy settings lost");
+        delete saved.basicStats;
+        delete saved.extendedStats;
+        delete saved.usageReviewed;
         localStorage.setItem("settings", JSON.stringify({ ...saved, afterLaunch: "close" }));
         sessionStorage.setItem("reloaded", "true");
         location.reload();

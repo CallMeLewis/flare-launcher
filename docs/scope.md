@@ -35,7 +35,9 @@ These ideas come up, and the answer is no unless this document is changed first:
 - No mod authoring, packing or publishing.
 - No news, adverts, promoted servers or anything that ranks servers for reasons other than the player's own filters.
 - No support for games other than DayZ.
-- No player analytics, unique player IDs or behavioural tracking. Automatic update checks and downloads record only
+- No analytics about individual players or game servers. Basic launcher usage statistics count activity, returns and
+  detected starts without an installation ID. Only an explicit opt-in allows a random installation ID for 90 days
+  of detailed usage statistics. Both controls live in Privacy. Automatic update checks and downloads record only
   aggregate counts by country, version, platform and channel, and automatic checks can be turned off in Settings >
   About. Problem reports are voluntary and shown in full before sending. They cover fixed failure categories, launcher
   and Steam setup, optional fixed diagnostic events and any note the player chooses to write.

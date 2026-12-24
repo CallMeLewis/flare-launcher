@@ -20,6 +20,8 @@ import { useLan } from "@/hooks/use-lan";
 import { usePings } from "@/hooks/use-pings";
 import { useServers } from "@/hooks/use-servers";
 import { useAppMenuOffer } from "@/hooks/use-app-menu-offer";
+import { active, configureUsage, launched, measure, finishUsage } from "@/lib/usage";
+import { UsageNotice } from "@/components/usage-settings";
 import { DEFAULT_SETTINGS, restoreSettings } from "@/lib/settings";
 import { storedValue, useStoredState } from "@/hooks/use-stored-state";
 import { useSubscribedMods } from "@/hooks/use-subscribed-mods";
@@ -144,6 +146,7 @@ export function App() {
   }, []);
   const changeView = (next: View) => {
     setAddressId(null);
+    measure(next);
     setView(next);
   };
   const report = useReportRequest();
@@ -165,6 +168,18 @@ export function App() {
       setSettings(settings);
   }, [settings, storedSettings, setSettings]);
   const [setupOpen, setSetupOpen] = useState(setupDone ? undefined : true);
+  const { usageReviewed } = settings;
+  useEffect(() => {
+    if (!setupDone || !usageReviewed) return;
+    configureUsage(settings.basicStats, settings.extendedStats);
+    if (!settings.basicStats) return;
+    window.addEventListener("pointerdown", active);
+    window.addEventListener("keydown", active);
+    return () => {
+      window.removeEventListener("pointerdown", active);
+      window.removeEventListener("keydown", active);
+    };
+  }, [settings.basicStats, settings.extendedStats, setupDone, usageReviewed]);
   const liveQueries = setupDone && !setupOpen && settings.liveQueries;
   const pings = usePings(liveQueries);
   const shareActivity = setupDone && !setupOpen && settings.discordStatus;
@@ -518,6 +533,7 @@ export function App() {
     async (server: ServerRow, password = "", mode: "join" | "list" | "mods" = "join") => {
       const startGame = mode !== "mods";
       if (playing.current) return;
+      let starting = false;
       // Claimed straight away, as looking up a saved password can wait on the keyring.
       playing.current = true;
       try {
@@ -583,9 +599,17 @@ export function App() {
           const queued = missing.map((id) => ({ id, status: "queued" as const, downloaded: 0, total: 0 }));
           const { sizes, outdated } = check;
           setJob({ ...job, phase: "downloading", progress: queued, sizes, outdated });
-          const finished = await downloads.run(missing, (progress) =>
-            setJob((current) => current && { ...current, progress, sizes: withReportedSizes(current.sizes, progress) }),
-          );
+          const finished = await downloads
+            .run(missing, (progress) =>
+              setJob(
+                (current) => current && { ...current, progress, sizes: withReportedSizes(current.sizes, progress) },
+              ),
+            )
+            .catch((e: unknown) => {
+              measure("downloadFailed");
+              throw e;
+            });
+          if (finished) measure("download");
           setInstallVersion((version) => version + 1);
           void refreshMods();
           if (finished === null) return;
@@ -608,6 +632,7 @@ export function App() {
         setJob({ ...job, phase: "starting", startsGame: true });
         const start: GameStart = { server, modCount: ids.length, stage: "starting" };
         showGameStart(start);
+        starting = true;
         await backend.launch({
           serverId: server.id,
           dayzDir: settings.dayzDir || null,
@@ -619,6 +644,8 @@ export function App() {
           setRecentIds((ids) => [server.id, ...ids.filter((id) => id !== server.id)].slice(0, MAX_RECENT));
         // Joining keeps showing DayZ starting until the game is running: on Linux, Steam and Proton take a while first.
         const action = await waitForStart(backend, settings.afterLaunch);
+        if (action === "slow") measure("slow");
+        else launched();
         if (action === "slow") {
           if (gameStartShown.current) showGameStart({ ...start, stage: "slow" });
           else
@@ -633,8 +660,9 @@ export function App() {
           showGameStart(null);
         }
         if (action === "minimise") void backend.minimiseWindow();
-        if (action === "close") void backend.closeWindow();
+        if (action === "close") void finishUsage().then(() => backend.closeWindow());
       } catch (e) {
+        if (starting) measure("failed");
         setInstallVersion((version) => version + 1);
         if (gameStartShown.current) {
           setGameStart((current) => current && { ...current, stage: "failed", error: errorMessage(e), failure: e });
@@ -679,6 +707,7 @@ export function App() {
         // Progress arriving after the job ended is dropped, so it can't bring the finished job back.
         const finished = await downloads.run(ids, (progress) => setModJob((current) => current && { kind, progress }));
         if (finished === null) return;
+        if (finished) measure(kind === "verify" ? "verify" : "download");
         if (kind === "verify") {
           if (finished) {
             toast.success(t`Mods verified`, {
@@ -697,6 +726,7 @@ export function App() {
           });
         }
       } catch (e) {
+        measure(kind === "verify" ? "verifyFailed" : "downloadFailed");
         toast.error(
           kind === "verify" ? t`Couldn't verify the mods` : t`Couldn't update the mods`,
           reportable(kind === "verify" ? "modVerify" : "modUpdate", e, errorMessage(e)),
@@ -1020,6 +1050,9 @@ export function App() {
         </Suspense>
       )}
 
+      {setupDone && !usageReviewed && (
+        <UsageNotice settings={settings} done={(next) => setSettings({ ...next, usageReviewed: true })} />
+      )}
       {setupOpen !== undefined && (
         <Suspense fallback={null}>
           <FirstRunDialog
@@ -1029,6 +1062,7 @@ export function App() {
             onChange={setSettings}
             onDone={(tour) => {
               setSetupOpen(false);
+              setSettings({ ...settings, usageReviewed: true });
               setSetupDone(true);
               if (tour) startTour();
             }}

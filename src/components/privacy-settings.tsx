@@ -1,3 +1,4 @@
+import { UsageSettings } from "./usage-settings";
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toast } from "sonner";
@@ -51,6 +52,7 @@ export function ActivitySettings({ settings, set, setup = false }: Choices & { s
           onCheckedChange={(liveQueries) => set({ liveQueries })}
         />
       </SettingRow>
+      {setup && <UsageSettings setup settings={settings} set={set} />}
     </>
   );
 }
@@ -65,6 +67,7 @@ export function PrivacySettings({
   const [action, confirm] = useState<"history" | "passwords" | null>(null);
   const [busy, setBusy] = useState(false);
   const [showPolicy, setShowPolicy] = useState(false);
+  const [usageOnly, setUsageOnly] = useState(false);
   const clear = t`Clear history`;
   const forget = t`Forget passwords`;
   async function remove() {
@@ -87,6 +90,22 @@ export function PrivacySettings({
     <>
       <SettingsGroup showTitle title={t`Activity`}>
         <ActivitySettings settings={settings} set={set} />
+      </SettingsGroup>
+      <SettingsGroup showTitle title={t`Usage statistics`}>
+        <UsageSettings settings={settings} set={set} />
+        <SettingRow id="usage-info" label={t`What’s collected`} description={t`Read the details offline in English.`}>
+          <Button
+            id="usage-info"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setUsageOnly(true);
+              setShowPolicy(true);
+            }}
+          >
+            <Trans>View details</Trans>
+          </Button>
+        </SettingRow>
       </SettingsGroup>
       <SettingsGroup showTitle title={t`Local data`}>
         <SettingRow
@@ -139,7 +158,15 @@ export function PrivacySettings({
           </Button>
         </SettingRow>
         <SettingRow id="policy" label={t`Privacy policy`} description={t`Read the policy offline in English.`}>
-          <Button id="policy" variant="secondary" size="sm" onClick={() => setShowPolicy(true)}>
+          <Button
+            id="policy"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setUsageOnly(false);
+              setShowPolicy(true);
+            }}
+          >
             <Trans>View policy</Trans>
           </Button>
         </SettingRow>
@@ -171,14 +198,18 @@ export function PrivacySettings({
       </AlertDialog>
       <Dialog open={showPolicy} onOpenChange={setShowPolicy}>
         <DialogContent className="signal-dialog max-w-2xl">
-          <DialogTitle>
-            <Trans>Privacy policy</Trans>
-          </DialogTitle>
+          <DialogTitle>{usageOnly ? t`Usage statistics` : t`Privacy policy`}</DialogTitle>
           <DialogDescription className="sr-only">
-            <Trans>Read the policy offline in English.</Trans>
+            {usageOnly ? t`Read the details offline in English.` : t`Read the policy offline in English.`}
           </DialogDescription>
           <div className="selectable max-h-[65vh] overflow-auto pr-3 text-sm leading-relaxed" tabIndex={0}>
-            {policy
+            {(usageOnly
+              ? policy.slice(
+                  policy.indexOf("## Launcher usage statistics"),
+                  policy.indexOf("## Updates and aggregate counts"),
+                )
+              : policy
+            )
               .trim()
               .split(/\r?\n\r?\n/)
               .map((part) =>

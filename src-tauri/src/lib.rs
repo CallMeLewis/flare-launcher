@@ -15,6 +15,7 @@ mod query;
 mod report;
 mod servers;
 mod steam;
+mod usage;
 mod workshop;
 
 use std::sync::Arc;
@@ -146,6 +147,7 @@ pub fn run() {
       credentials::forget_password,
       credentials::forget_passwords,
       discord::set_discord_presence,
+      usage::send_usage,
       report::prepare_report,
       report::send_report,
       report::log_interface_error,

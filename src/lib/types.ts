@@ -151,6 +151,9 @@ export type Settings = {
   /** Whether Discord shows the player using the launcher and in game, never which server. */
   discordStatus: boolean;
   liveQueries: boolean;
+  usageReviewed: boolean;
+  basicStats: boolean;
+  extendedStats: boolean;
   rememberRecent: boolean;
 };
 

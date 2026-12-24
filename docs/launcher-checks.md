@@ -19,7 +19,7 @@ The scenario walks through the desktop flows in sequence.
   launch request, no password appears in extra parameters and the timeout dialog remains available with close-on-launch
   enabled.
 
-The privacy checks cover setup defaults, password removal from old settings, Workshop consent, Steam sign-out, report previews with and without diagnostic events, live queries, clearing and disabling history, and opening the offline policy.
+The privacy checks cover setup defaults, the upgrade prompt, switching off both usage settings, the usage details, password removal from old settings, Workshop consent, Steam sign-out, report previews with and without diagnostic events, live queries, clearing and disabling history, and opening the offline policy.
 
 The command prints each step. A failed assertion, unexpected interface error, early exit or timeout fails the run. Use the package script so the fixture receives its isolated Tauri configuration. The scenario covers the built UI and IPC, leaving the production Steam integration and actual game startup to separate live checks.
 

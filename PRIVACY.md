@@ -4,7 +4,7 @@ Last updated 24 December 2026.
 
 ## Privacy at a glance
 
-- No advertising, behavioural tracking or unique player or device IDs.
+- No advertising. Basic usage statistics are on by default without an installation ID. Detailed usage statistics are off by default and use a random installation ID if enabled.
 - No Flare account is needed to browse servers or play.
 - Flare does not sell your personal information.
 - Remembered server passwords are stored in your computer's credential store.
@@ -55,6 +55,24 @@ In v2.0.0 and v2.1.0-beta.5, Discord activity is on by default and you can disab
 
 When Discord activity is enabled, Flare connects to the Discord desktop app on your computer over its local connection to show when you are browsing servers or in game and when play started. It never shares which server you are viewing or playing on. Discord controls who can see your activity under Discord's own policy. Turning the setting off disconnects immediately.
 
+## Launcher usage statistics
+
+From v2.1.0-beta.7, you can choose what to share during setup or when upgrading. Flare waits until you finish setup or answer the upgrade prompt before sending usage statistics. You can change your choices in Settings → Privacy. Turning off basic usage statistics also turns off detailed usage statistics. Automatic updates and voluntary problem reports have separate controls.
+
+Basic usage statistics help me see how often people return to Flare and launch DayZ. Flare saves three dates on your computer, using UTC. These are the first and most recent days you used Flare while sharing statistics and the first day it detected DayZ running in the most recent week you launched it.
+
+Once a day when you use Flare, it reports whether you’re new or returning, whether this is your first visit this week or month and whether it’s been 1, 7 or 30 days since you started sharing. It includes your Flare version, operating system and update channel. Each time Flare detects DayZ starting, it counts that launch separately and reports whether it’s the first that week.
+
+Basic counts include no installation ID or saved dates. The server adds them to combined totals, so individual contributions can’t be removed. Turning off basic usage statistics clears the dates on your computer.
+
+Detailed usage statistics are off by default. They help me spot problems and understand which parts of Flare people use. Daily records cover how often you open Flare, the minutes you’re active, the sections you visit, how long the server list takes to load and whether it loads successfully. They also include the results of DayZ launches, mod downloads, updates and file checks.
+
+If you turn on detailed usage statistics, Flare creates a random secret on your computer and sends it with each detailed update. The server uses a one-way hash of that secret as an installation ID to link records from the same installation across days.
+
+Neither setting shares your Steam ID, server addresses, searches, mod names or passwords. Flare sends usage statistics to stats.darkzone.dev. Cloudflare sees your IP address to handle requests and apply rate limits. The usage database does not store IP addresses.
+
+Turning off detailed usage statistics stops new reports. Flare keeps the secret on your computer so you can delete past records or resume sharing under the same ID. To delete those records, choose Delete detailed data in Settings → Privacy. This turns both settings off and asks the server to delete the detailed records for this installation. Flare removes the local secret once deletion succeeds. If you’re offline, try again when you reconnect. If you clear Flare’s app data first, you lose the secret needed to request deletion.
+
 ## Updates and aggregate counts
 
 Installed copies check updates.darkzone.dev on startup and every 6 hours unless you disable automatic updates in Settings → About. Checks send the app version, operating system, installation format and update channel, without any unique player or device ID. Update downloads also contact GitHub.
@@ -91,7 +109,7 @@ An automated crawler hosted on Hetzner in Finland queries public DayZ servers ov
 
 ## Operator dashboard
 
-The private dashboard at stats.darkzone.dev is password-protected for my own use and stores daily aggregate update checks, download counts, blocked firewall paths, GitHub download counts and voluntary problem reports in a Cloudflare D1 database.
+The private dashboard at stats.darkzone.dev is password-protected for my own use and stores daily aggregate update checks, download counts, blocked firewall paths, GitHub download counts, basic usage totals, optional detailed usage statistics and voluntary problem reports in a Cloudflare D1 database.
 
 For security, failed dashboard sign-in attempts temporarily record the requesting IP address and timestamp in D1 for 15 minutes to prevent password guessing. My signed-in dashboard session uses a strictly necessary signed cookie lasting 30 days.
 
@@ -112,6 +130,8 @@ Delivering the server list, live player counts, population charts, website downl
 Discord activity is on by default in v2.0.0 and v2.1.0-beta.5. I rely on legitimate interests in providing game status sharing for players and their friends. You can turn it off in Settings → Launcher. New installations from v2.1.0-beta.6 start with this feature off. Upgrades can retain an earlier setting, including an enabled one. You can change it in Settings → Privacy at any time.
 
 Automatic update checks and aggregate update and download counts without unique identifiers rely on legitimate interests in keeping the launcher secure and up to date and measuring aggregate adoption, with automatic checks configurable in Settings → About.
+
+For basic usage statistics I rely on legitimate interests in improving the launcher where permitted. Detailed usage statistics rely on your consent. You can withdraw it in Settings → Privacy without affecting processing before withdrawal.
 
 Voluntary problem reports sent to stats.darkzone.dev rely on your voluntary choice to review and submit a report, together with legitimate interests in diagnosing and fixing software faults.
 
@@ -158,6 +178,8 @@ The public server list and live player counts on servers.darkzone.dev refresh co
 Voluntary problem reports on stats.darkzone.dev are kept while needed to diagnose, fix and verify software issues and until manually deleted, with no automatic expiry currently configured.
 
 Emails sent to privacy@flarelauncher.app, security@flarelauncher.app, support@flarelauncher.app and contact@flarelauncher.app are kept in my Microsoft inbox while needed to handle your message and maintain a record of any request or resolution, and until manually deleted, with no automatic expiry currently configured.
+
+Detailed usage records are kept for 90 UTC days and removed at the next scheduled clean-up, or sooner if you choose Delete detailed data in Settings → Privacy.
 
 The stats dashboard stores daily aggregate totals without unique IDs or IP addresses in D1 with no automatic expiry and keeps collection run logs for 30 days. Failed dashboard sign-in attempts on stats.darkzone.dev are removed after 15 minutes on the next sign-in attempt. Rate-limit counters apply only for their 1-minute counting window. Cloudflare, Hetzner, Microsoft and other external services and network providers set their own retention periods for their operational logs and analytics under their own privacy policies, and Flare does not set a single retention period for those services.
 

@@ -18,6 +18,9 @@ const base: Settings = {
   afterLaunch: "keep",
   discordStatus: false,
   liveQueries: true,
+  usageReviewed: false,
+  basicStats: true,
+  extendedStats: false,
   rememberRecent: true,
 };
 

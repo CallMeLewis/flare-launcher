@@ -18,6 +18,9 @@ export const DEFAULT_SETTINGS: Settings = {
   afterLaunch: "keep",
   discordStatus: false,
   liveQueries: true,
+  usageReviewed: false,
+  basicStats: true,
+  extendedStats: false,
   rememberRecent: true,
 };
 
@@ -42,5 +45,7 @@ export function restoreSettings(stored: Partial<Settings>): Settings {
   if (!["close", "minimise"].includes(settings.afterLaunch)) settings.afterLaunch = "keep";
   if (!(settings.uiScale >= 0.9 && settings.uiScale <= 1.5)) settings.uiScale = 1;
   settings.extraArgs = safeParameters(settings.extraArgs);
+  if (typeof stored.basicStats !== "boolean") settings.usageReviewed = false;
+  if (!settings.basicStats || stored.basicStats !== true) settings.extendedStats = false;
   return settings;
 }

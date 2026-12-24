@@ -185,6 +185,10 @@ the launcher has it.
   using fixed failure categories and optional diagnostic events. The native sender checks that the report matches a
   recent preview. Reports go to the stats dashboard (stats.darkzone.dev), where they're read on its Reports page.
   A debug build sends them to `DZSL_REPORT_URL` instead when it's set.
+- `src/lib/usage.ts` counts UTC periods locally after setup or upgrade review. Basic submissions have no ID.
+  The optional detailed usage credential authorises deletion, so keep it out of logs and reports. `src-tauri/src/usage.rs`
+  sends to the dashboard's `POST /api/usage`. Debug builds only send when `FLARE_USAGE_TEST_URL` points at a
+  test endpoint. Apply the dashboard's 0003 migration and deploy the Worker before releasing a sending build.
 - `PRIVACY.md` supplies the offline policy in Settings → Privacy. Keep the download site's `/privacy` page in sync.
 - `src-tauri/src/app_menu.rs`: on Linux, moves the AppImage to `~/Applications` and adds it to the app menu.
 - `src-tauri/src/desktop.rs`: on Linux, integrates the window theme and title bar buttons and clears AppImage

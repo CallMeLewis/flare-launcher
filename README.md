@@ -44,6 +44,9 @@ You need Steam with DayZ installed.
 
 ## Privacy
 
+From v2.1.0-beta.7, basic usage statistics count active installations, repeat use and detected DayZ starts without an installation ID.
+You can turn them off during setup or in Settings → Privacy. Detailed usage statistics are optional and off by default.
+
 Read the [privacy policy](PRIVACY.md) for how Flare Launcher handles network requests and local data. From v2.1.0-beta.6, Settings → Privacy provides controls for live server queries, Discord activity, recent
 servers, saved passwords, diagnostic reports and an offline copy of the policy, with initial choices during first-time
 setup.

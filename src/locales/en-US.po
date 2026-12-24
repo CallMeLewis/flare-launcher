@@ -354,6 +354,10 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#: src/components/usage-settings.tsx
+msgid "Basic usage statistics"
+msgstr ""
+
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
 msgid "BattlEye on"
@@ -384,6 +388,7 @@ msgstr ""
 #: src/components/privacy-settings.tsx
 #: src/components/report-dialog.tsx
 #: src/components/server-password-dialog.tsx
+#: src/components/usage-settings.tsx
 #: src/components/workshop-consent.tsx
 #: src/lib/backend.ts
 msgid "Cancel"
@@ -476,6 +481,10 @@ msgstr ""
 
 #: src/lib/shared-messages.ts
 msgid "Choose which builds to receive."
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Choose which statistics to share with Flare. You can change this at any time in Settings → Privacy."
 msgstr ""
 
 #: src/App.tsx
@@ -742,8 +751,28 @@ msgstr ""
 msgid "DayZ_x64.exe isn't in that folder. Choose the folder DayZ is installed in."
 msgstr ""
 
+#: src/components/usage-settings.tsx
+msgid "Delete detailed data"
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Delete the detailed data for this installation and turn off both settings? Basic counts have no installation ID, so they can’t be removed individually."
+msgstr ""
+
 #: src/components/mods-page.tsx
 msgid "Deselect every mod shown"
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Detailed usage data"
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Detailed usage data deleted."
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Detailed usage statistics"
 msgstr ""
 
 #: src/components/server-detail.tsx
@@ -768,6 +797,10 @@ msgstr ""
 
 #: src/components/report-dialog.tsx
 msgid "Don't include passwords or personal details."
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Don’t share"
 msgstr ""
 
 #: src/components/map-count-dialog.tsx
@@ -947,6 +980,10 @@ msgstr ""
 msgid "Flare adds your character name, the server address and its mods automatically."
 msgstr ""
 
+#: src/components/usage-settings.tsx
+msgid "Flare couldn’t delete your detailed data. Sharing is off. Try again when you’re online."
+msgstr ""
+
 #: src/hooks/use-app-menu-offer.ts
 msgid "Flare Launcher is in your app menu"
 msgstr ""
@@ -1011,6 +1048,10 @@ msgstr ""
 
 #: src/components/mods-page.tsx
 msgid "Have Steam check your mods' files and download again any that are missing"
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Help us understand how often people return to Flare and launch DayZ. It sends your Flare version, operating system and update channel without an installation ID."
 msgstr ""
 
 #: src/components/game-start-dialog.tsx
@@ -1599,6 +1640,10 @@ msgid "Problem report"
 msgstr ""
 
 #: src/components/privacy-settings.tsx
+msgid "Read the details offline in English."
+msgstr ""
+
+#: src/components/privacy-settings.tsx
 msgid "Read the policy offline in English."
 msgstr ""
 
@@ -1761,6 +1806,10 @@ msgstr ""
 
 #: src/components/filter-menu.tsx
 msgid "Same as mine <0>({gameVersion})</0>"
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Save choices"
 msgstr ""
 
 #: src/components/privacy-settings.tsx
@@ -1933,6 +1982,10 @@ msgstr ""
 
 #: src/components/settings-dialog.tsx
 msgid "Setup"
+msgstr ""
+
+#: src/components/usage-settings.tsx
+msgid "Share which features you use and how long you’re active. Flare also records server list load times and whether DayZ launches, mod downloads and file checks succeed. Flare links these details to a random installation ID for 90 days."
 msgstr ""
 
 #: src/components/privacy-settings.tsx
@@ -2398,6 +2451,10 @@ msgstr ""
 msgid "Trying again…"
 msgstr ""
 
+#: src/components/usage-settings.tsx
+msgid "Turn off both settings and delete the detailed data linked to this installation."
+msgstr ""
+
 #: src/components/server-activity.tsx
 msgid "Turn on live server queries in Privacy to use alerts."
 msgstr ""
@@ -2497,6 +2554,11 @@ msgstr ""
 msgid "Updating mods"
 msgstr ""
 
+#: src/components/privacy-settings.tsx
+#: src/components/usage-settings.tsx
+msgid "Usage statistics"
+msgstr ""
+
 #: src/components/interface-size-offer.tsx
 msgid "Use {percent}%"
 msgstr ""
@@ -2583,6 +2645,10 @@ msgstr ""
 msgid "Version, updates and release notes."
 msgstr ""
 
+#: src/components/privacy-settings.tsx
+msgid "View details"
+msgstr ""
+
 #: src/components/report-dialog.tsx
 msgid "View full report"
 msgstr ""
@@ -2637,6 +2703,10 @@ msgstr ""
 
 #: src/components/report-dialog.tsx
 msgid "What were you doing? (optional)"
+msgstr ""
+
+#: src/components/privacy-settings.tsx
+msgid "What’s collected"
 msgstr ""
 
 #: src/lib/shared-messages.ts

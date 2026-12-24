@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { measure } from "@/lib/usage";
 import { backend, errorMessage } from "@/lib/backend";
 import type { ServerList, ServerRow } from "@/lib/types";
 
@@ -26,12 +27,15 @@ export function useServers(onRefreshFailed: (message: string) => void): ServersS
   const refresh = useCallback(() => {
     // Coalesce overlapping calls: each one downloads the list, or at least its player counts.
     inFlight.current ??= (async () => {
+      const start = performance.now();
       setRefreshing(true);
       try {
         setList(await backend.fetchServers());
+        measure("list", performance.now() - start);
         loaded.current = true;
         setStatus("ready");
       } catch (e) {
+        measure("listFailed");
         const message = errorMessage(e);
         if (loaded.current) {
           onRefreshFailed(message);
