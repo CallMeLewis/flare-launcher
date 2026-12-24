@@ -108,6 +108,7 @@ fn main() {
       }
       let answer = match invoke.message.command() {
         "query_count" => json!(QUERY_COUNT.load(SeqCst)),
+        "offline_policy" => json!(include_str!("../../../PRIVACY.md")),
         "steam_running" => json!(true),
         "saved_password" => json!("fixture-password"),
         "set_discord_presence" => {

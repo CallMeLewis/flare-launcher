@@ -186,6 +186,12 @@ export function PrivacySettings({
                   <h3 key={part} className="mb-1 mt-4 font-semibold">
                     {part.slice(3)}
                   </h3>
+                ) : part.startsWith("- ") ? (
+                  <ul key={part} className="mb-2 list-disc space-y-1 pl-5">
+                    {part.split(/\r?\n/).map((line) => (
+                      <li key={line}>{line.slice(2)}</li>
+                    ))}
+                  </ul>
                 ) : part.startsWith("# ") ? null : (
                   <p key={part} className="mb-2">
                     {part}

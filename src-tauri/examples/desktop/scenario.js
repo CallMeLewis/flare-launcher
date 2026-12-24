@@ -314,10 +314,19 @@
     )
       throw new Error("Clear removed a favourite");
     document.querySelector("#policy").click();
+    const policy = await window.__TAURI_INTERNALS__.invoke("offline_policy");
+    const paragraphs = policy
+      .trim()
+      .split(/\r?\n+/)
+      .slice(1);
     (
       await wait("offline policy", () =>
         Array.from(document.querySelectorAll('[role="dialog"]'))
-          .find((d) => d.innerText.includes("Network services"))
+          .find(
+            (d) =>
+              d.querySelectorAll("li").length === 6 &&
+              paragraphs.every((part) => d.innerText.includes(part.replace(/^(##|-) /, ""))),
+          )
           ?.querySelector('[data-slot="dialog-close"]'),
       )
     ).click();
