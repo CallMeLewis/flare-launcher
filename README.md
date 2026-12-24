@@ -25,9 +25,6 @@ version in [CHANGELOG.md](CHANGELOG.md).
 You need Steam with DayZ installed.
 
 - **Windows 10 and 11.** Download from the official site above or the [GitHub releases](https://github.com/CallMeLewis/flare-launcher/releases).
-  The installer is signed. SmartScreen can still warn about a new release. Check Properties → Digital Signatures,
-  select the signature and open Details. Verify the signature is valid and the publisher matches the official release.
-  Stop if the signature is missing, invalid or unexpected.
 - **Linux.** Choose the `.deb` (Ubuntu, Debian, Mint), the `.rpm` (Fedora, openSUSE) or the AppImage (Steam Deck,
   Arch and any other Linux). Open the `.deb` or `.rpm` to install it. For the AppImage, allow it to run as a program
   (right-click it, then Properties), double-click it, and add it to your app menu during first-time setup or when
@@ -35,32 +32,21 @@ You need Steam with DayZ installed.
 
 ## What it does
 
-In stable 2.0, Flare Launcher includes these core features.
-
-- Lists about 10,000 DayZ servers, with live ping and player counts.
-- Search by server name, map, address or mod, and narrow the list with filters for map, version, mods, ping, server
-  type and more.
-- Keeps your favourite, recently joined and LAN servers at hand, plus direct lookup with Join by IP.
-- Shows the mods a server needs below the list and in Details. Play downloads any that are missing or out of date, then
-  starts DayZ and joins.
-- Download mods only in Details and the server menu gets a server's mods without starting the game, and the Workshop
-  mods page updates, verifies and unsubscribes mods.
-- Launch options for common DayZ startup settings, plus your own.
-- Light and dark themes, interface scaling, five languages and stable and beta update channels.
-
-The 2.1 beta channel (up to 2.1.0-beta.5) adds these improvements.
-
-- Server discovery with the Ready to play filter, Find similar servers, Population and alerts, and favourites import
-  from a compatible launcher settings file.
-- Per-mod updates on the Workshop mods page, plus an automatic Steam startup prompt for mod downloads and unsubscribes.
-- The Welcome tour, searchable Settings, and optional country flags and full country names in Region.
+- Browse around 10,000 DayZ servers with live ping and player counts, then filter by map, mod, ping, version, server
+  type or servers ready to play.
+- Keep favourite, recent and LAN servers at hand, join directly by IP, find similar servers and check population charts
+  or alerts.
+- Inspect the mods a server requires, download them without starting the game, and update, verify or unsubscribe from
+  Workshop mods in one place.
+- Launch DayZ and join in one click, automatically downloading any missing or outdated mods through Steam with your
+  DayZ startup options applied.
+- Customise the launcher with light and dark themes, interface scaling, multiple languages and searchable settings.
 
 ## Privacy
 
-Read the [privacy policy](PRIVACY.md). Unreleased builds on `main` after 2.1.0-beta.5 add Settings → Privacy with the
-full controls for live server queries, Discord activity, recent servers, saved passwords, diagnostic reports and the
-offline privacy policy. First-time setup lets you choose live server queries and Discord activity before browsing
-starts. Stable 2.0 and beta builds up to 2.1.0-beta.5 do not include the Privacy section yet.
+Read the [privacy policy](PRIVACY.md) for how Flare Launcher handles network requests and local data. From v2.1 stable,
+Settings → Privacy will provide controls for live server queries, Discord activity, recent servers, saved passwords,
+diagnostic reports and an offline copy of the policy, with initial choices during first-time setup.
 
 ## Building it yourself
 
