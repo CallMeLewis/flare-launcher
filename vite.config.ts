@@ -23,6 +23,21 @@ export default defineConfig({
   // Flags stay separate files, so only the ones on screen load, rather than all of them inside the app's code.
   build: { assetsInlineLimit: (file) => (file.includes("country-flag-icons") ? false : undefined) },
   plugins: [react(), lingui({ macroTransform: true, failOnCompileError: true }), tailwindcss()],
+  // Both desktop WebViews support WOFF2. Keep every script and weight, omit the legacy fallback.
+  css: {
+    postcss: {
+      plugins: [
+        {
+          postcssPlugin: "woff2-only",
+          Declaration(decl) {
+            if (decl.prop === "src" && decl.value.includes(".woff2")) {
+              decl.value = decl.value.replace(/,\s*url\([^)]+\.woff['"]?\)\s*format\(['"]woff['"]\)/g, "");
+            }
+          },
+        },
+      ],
+    },
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
