@@ -20,7 +20,7 @@ export function useSubscribedMods(install: Install | null | undefined, dayzDir: 
   const latest = useRef(0);
   const active = useRef<number | null>(null);
   const refresh = useCallback(
-    async (onlyIfChanged = false) => {
+    async (onlyIfChanged = false, fresh = false) => {
       if (!install) return;
       const observed = latest.current;
       const session = await backend.subscriptionSession().catch(() => null);
@@ -35,7 +35,7 @@ export function useSubscribedMods(install: Install | null | undefined, dayzDir: 
       }
       setState((previous) => ({ ...(changed ? empty : previous), session, refreshing: true }));
       try {
-        const mods = await backend.subscribedMods(dayzDir, session, online);
+        const mods = await backend.subscribedMods(dayzDir, session, online, fresh);
         if (request !== latest.current) return;
         if (!mods) active.current = null;
         setState(mods ? { ...empty, mods, session, status: "ready" } : { ...empty, status: "signedOut" });
@@ -58,13 +58,24 @@ export function useSubscribedMods(install: Install | null | undefined, dayzDir: 
     void refresh();
     const check = () => void refresh(true);
     const focus = () => void refresh(!online);
-    const timer = setInterval(check, 5000);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const watch = () => {
+      clearInterval(timer);
+      if (!document.hidden) timer = setInterval(check, 5000);
+    };
+    const visibility = () => {
+      watch();
+      if (!document.hidden) check();
+    };
+    watch();
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("focus", focus);
     return () => {
+      document.removeEventListener("visibilitychange", visibility);
       invalidate();
       clearInterval(timer);
       window.removeEventListener("focus", focus);
     };
   }, [install, refresh, online, invalidate]);
-  return { ...state, refresh: useCallback(() => refresh(), [refresh]) };
+  return { ...state, refresh: useCallback(() => refresh(false, true), [refresh]) };
 }

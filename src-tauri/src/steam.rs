@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use serde::Serialize;
@@ -33,22 +33,31 @@ impl Install {
   }
 
   /// Steam's record of the Workshop folder: which mods are installed and who is subscribed to them.
-  fn workshop_record(&self) -> WorkshopRecord {
+  fn workshop_record(&self) -> Arc<WorkshopRecord> {
+    type Cached = (PathBuf, SystemTime, u64, Arc<WorkshopRecord>);
+    static LAST: Mutex<Option<Cached>> = Mutex::new(None);
     let manifest = self
       .workshop_dir
       .parent()
       .and_then(Path::parent)
       .map(|workshop| workshop.join(format!("appworkshop_{DAYZ_APP_ID}.acf")));
-    manifest
-      .and_then(|path| std::fs::read_to_string(path).ok())
-      .map(|acf| parse_workshop_record(&acf))
-      .unwrap_or_default()
-  }
-
-  /// When Steam last updated each installed mod.
-  fn installed_update_times(&self) -> HashMap<u64, u64> {
-    let record = self.workshop_record();
-    record.installed.into_iter().filter_map(|(id, item)| Some((id, item.time_updated?))).collect()
+    let Some(path) = manifest else { return Arc::default() };
+    let Ok(mut file) = std::fs::File::open(&path) else { return Arc::default() };
+    let stamp = file.metadata().ok().and_then(|m| Some((m.modified().ok()?, m.len())));
+    let mut last = LAST.lock().unwrap();
+    if let Some((old, modified, size, record)) = &*last
+      && *old == path
+      && stamp == Some((*modified, *size))
+    {
+      return record.clone();
+    }
+    let mut acf = String::new();
+    if std::io::Read::read_to_string(&mut file, &mut acf).is_err() {
+      return Arc::default();
+    }
+    let record = Arc::new(parse_workshop_record(&acf));
+    *last = stamp.map(|(modified, size)| (path, modified, size, record.clone()));
+    record
   }
 
   /// A mod counts as installed once Steam has put files in its folder.
@@ -461,23 +470,35 @@ pub struct ModCheck {
 /// are known.
 #[tauri::command]
 pub async fn installed_mods(
+  cache: tauri::State<'_, crate::workshop::WorkshopCache>,
+  fresh: bool,
   http: tauri::State<'_, reqwest::Client>,
   dayz_dir: Option<String>,
   ids: Vec<u64>,
 ) -> crate::error::Result<ModCheck> {
-  let Some(install) = locate(dayz_dir.as_deref()) else { return Ok(ModCheck::default()) };
-  let workshop = crate::workshop::item_details(&http, &ids).await.unwrap_or_else(|e| {
+  if ids.is_empty() {
+    return Ok(ModCheck::default());
+  }
+  let Some(install) = blocking(move || locate(dayz_dir.as_deref())).await? else { return Ok(ModCheck::default()) };
+  let workshop = cache.lookup(&http, &ids, fresh).await.unwrap_or_else(|e| {
     log::warn!("could not check the Workshop for mod updates: {e}");
     HashMap::new()
   });
-  let local = install.installed_update_times();
-  let mut check = ModCheck::default();
-  for id in ids.into_iter().filter(|&id| install.is_mod_installed(id)) {
-    let latest = workshop.get(&id).and_then(|item| item.time_updated);
-    check.record(id, local.get(&id).copied(), latest);
-  }
-  check.sizes = workshop.into_iter().filter_map(|(id, item)| Some((id, item.size?))).collect();
-  Ok(check)
+  blocking(move || {
+    let local = install.workshop_record();
+    let mut check = ModCheck::default();
+    for id in ids.into_iter().filter(|&id| install.is_mod_installed(id)) {
+      let latest = workshop.get(&id).and_then(|item| item.time_updated);
+      check.record(id, local.installed.get(&id).and_then(|item| item.time_updated), latest);
+    }
+    check.sizes = workshop.into_iter().filter_map(|(id, item)| Some((id, item.size?))).collect();
+    check
+  })
+  .await
+}
+
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> crate::error::Result<T> {
+  tokio::task::spawn_blocking(work).await.map_err(|e| crate::error::Error::msg(e.to_string()))
 }
 
 /// A mod the player is subscribed to.
@@ -503,36 +524,46 @@ pub struct SubscribedMod {
 /// latest versions from the Workshop. `None` when DayZ isn't found.
 #[tauri::command]
 pub async fn subscribed_mods(
+  cache: tauri::State<'_, crate::workshop::WorkshopCache>,
+  fresh: bool,
   session: u64,
   online: bool,
   http: tauri::State<'_, reqwest::Client>,
   dayz_dir: Option<String>,
 ) -> crate::error::Result<Option<Vec<SubscribedMod>>> {
-  let Some(install) = locate(dayz_dir.as_deref()) else { return Ok(None) };
-  let Some(account) = active_account() else { return Ok(None) };
-  let record = install.workshop_record();
-  let ids = subscribed_ids(&record, Some(account));
-  if subscription_session() != Some(session) || active_account() != Some(account) {
+  let Some((install, record, ids)) = blocking(move || {
+    let install = locate(dayz_dir.as_deref())?;
+    let account = active_account()?;
+    let record = install.workshop_record();
+    let ids = subscribed_ids(&record, Some(account));
+    if subscription_session() != Some(session) || active_account() != Some(account) {
+      return None;
+    }
+    Some((install, record, ids))
+  })
+  .await?
+  else {
     return Ok(None);
-  }
+  };
   let workshop = if online {
-    crate::workshop::item_details(&http, &ids)
+    cache
+      .lookup(&http, &ids, fresh)
       .await
       .map_err(|e| log::warn!("could not look up subscribed mods on the Workshop: {e}"))
       .ok()
   } else {
     None
   };
-  if subscription_session() != Some(session) {
-    return Ok(None);
-  }
-  Ok(Some(
-    ids
+  blocking(move || {
+    let mods = ids
       .into_iter()
       .map(|id| {
         let item = workshop.as_ref().map(|items| items.get(&id));
         let local = record.installed.get(&id);
         let name = item.flatten().and_then(|item| item.title.clone()).or_else(|| {
+          if !online {
+            return None;
+          }
           let meta = std::fs::read_to_string(install.mod_dir(id).join("meta.cpp")).ok()?;
           parse_meta_name(&meta)
         });
@@ -546,8 +577,10 @@ pub async fn subscribed_mods(
           removed: item.is_some_and(|item| item.is_none()),
         }
       })
-      .collect(),
-  ))
+      .collect();
+    (subscription_session() == Some(session)).then_some(mods)
+  })
+  .await
 }
 
 /// Never combine accounts when Steam is signed out.

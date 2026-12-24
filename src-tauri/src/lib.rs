@@ -104,6 +104,7 @@ pub fn run() {
         .build(),
     )
     .manage(http)
+    .manage(workshop::WorkshopCache::default())
     .manage(population::PopulationCache::default())
     .manage(servers::ServerCache::default())
     .manage(servers::OwnCache::default())

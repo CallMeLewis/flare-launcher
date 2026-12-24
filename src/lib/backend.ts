@@ -95,10 +95,10 @@ export const backend = {
   /** On Linux, the system's memory map limit when it's too low for DayZ, or `null` when it's fine. */
   lowMapCount: (): Promise<number | null> => (isPreview ? Promise.resolve(null) : invoke("low_map_count")),
 
-  installedMods: (dayzDir: string, ids: number[]): Promise<ModCheck> =>
+  installedMods: (dayzDir: string, ids: number[], fresh = true): Promise<ModCheck> =>
     isPreview
       ? preview().then((p) => p.installedMods(ids))
-      : invoke("installed_mods", { dayzDir: dayzDir || null, ids }),
+      : invoke("installed_mods", { dayzDir: dayzDir || null, ids, fresh }),
 
   /**
    * Asks the server which mods it runs now, and which of those installed here it runs a different version of. Finds
@@ -111,10 +111,15 @@ export const backend = {
 
   /** Changes on sign-in or sign-out without passing the account number to the webview. */
   subscriptionSession: (): Promise<number | null> => (isPreview ? Promise.resolve(1) : invoke("subscription_session")),
-  subscribedMods: (dayzDir: string, session: number, online: boolean): Promise<SubscribedMod[] | null> =>
+  subscribedMods: (
+    dayzDir: string,
+    session: number,
+    online: boolean,
+    fresh: boolean,
+  ): Promise<SubscribedMod[] | null> =>
     isPreview
       ? preview().then((p) => p.subscribedMods())
-      : invoke("subscribed_mods", { session, online, dayzDir: dayzDir || null }),
+      : invoke("subscribed_mods", { session, online, fresh, dayzDir: dayzDir || null }),
 
   /** Unsubscribes from the mods in Steam, which then removes them from this computer. */
   unsubscribeMods: async (

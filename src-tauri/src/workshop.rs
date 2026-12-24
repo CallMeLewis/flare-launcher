@@ -86,26 +86,97 @@ pub struct WorkshopItem {
 /// The Workshop takes this many mods per request.
 const DETAILS_PER_REQUEST: usize = 100;
 
+const DETAIL_TTL: Duration = Duration::from_secs(60);
+const MAX_DETAILS: usize = 2048;
+type Items = HashMap<u64, WorkshopItem>;
+
+#[derive(Default)]
+pub struct WorkshopCache {
+  entries: Mutex<HashMap<u64, (Instant, WorkshopItem)>>,
+  // Overlapping background lookups can reuse the first answer. Play never waits here.
+  background: tokio::sync::Mutex<()>,
+}
+
+impl WorkshopCache {
+  pub async fn lookup(&self, http: &reqwest::Client, ids: &[u64], fresh: bool) -> Result<Items> {
+    self.lookup_with(ids, fresh, |missing| async move { item_details(http, &missing).await }).await
+  }
+
+  async fn lookup_with<F, Fut>(&self, ids: &[u64], fresh: bool, fetch: F) -> Result<Items>
+  where
+    F: FnOnce(Vec<u64>) -> Fut,
+    Fut: std::future::Future<Output = Result<Items>>,
+  {
+    let _guard = if fresh { None } else { Some(self.background.lock().await) };
+    let started = Instant::now();
+    let mut items = Items::new();
+    let mut missing = Vec::new();
+    let mut seen = HashSet::new();
+    {
+      let cache = self.entries.lock().unwrap();
+      for &id in ids {
+        if id == 0 || !seen.insert(id) {
+          continue;
+        }
+        if !fresh
+          && let Some((at, item)) = cache.get(&id)
+          && at.elapsed() < DETAIL_TTL
+        {
+          items.insert(id, item.clone());
+        } else {
+          missing.push(id);
+        }
+      }
+    }
+    if !missing.is_empty() {
+      let found = fetch(missing.clone()).await?;
+      let mut cache = self.entries.lock().unwrap();
+      cache.retain(|_, (at, _)| at.elapsed() < DETAIL_TTL);
+      for id in missing {
+        // A slower background response must not overwrite a newer manual refresh.
+        if cache.get(&id).is_some_and(|(at, _)| *at > started) {
+          continue;
+        }
+        cache.remove(&id);
+        if cache.len() < MAX_DETAILS
+          && let Some(item) = found.get(&id)
+        {
+          cache.insert(id, (started, item.clone()));
+        }
+      }
+      items.extend(found);
+    }
+    Ok(items)
+  }
+}
+
 /// Looks the mods up on the Workshop. Mods the Workshop doesn't have, such as removed or private ones, are left out.
 pub async fn item_details(http: &reqwest::Client, ids: &[u64]) -> Result<HashMap<u64, WorkshopItem>> {
-  let mut items = HashMap::new();
-  let ids: Vec<_> = ids.iter().copied().filter(|&id| id != 0).collect();
-  for chunk in ids.chunks(DETAILS_PER_REQUEST) {
-    let mut form = vec![("itemcount".to_string(), chunk.len().to_string())];
-    form.extend(chunk.iter().enumerate().map(|(i, id)| (format!("publishedfileids[{i}]"), id.to_string())));
-    let details: DetailsResponse = http
-      .post(DETAILS_URL)
-      .form(&form)
-      // Checked whenever a server is opened, so a slow answer must not hold up the panel for long.
-      .timeout(Duration::from_secs(10))
-      .send()
-      .await?
-      .error_for_status()?
-      .json()
-      .await?;
-    items.extend(details_by_id(details));
-  }
-  Ok(items)
+  use futures::{StreamExt, TryStreamExt, stream};
+  let requests: Vec<_> = ids
+    .chunks(DETAILS_PER_REQUEST)
+    .map(|chunk| async move {
+      let chunk: Vec<_> = chunk.iter().copied().filter(|id| *id != 0).collect();
+      if chunk.is_empty() {
+        return Ok::<_, reqwest::Error>(Vec::new());
+      }
+      let mut form = vec![("itemcount".to_string(), chunk.len().to_string())];
+      form.extend(chunk.iter().enumerate().map(|(i, id)| (format!("publishedfileids[{i}]"), id.to_string())));
+      let details: DetailsResponse = http
+        .post(DETAILS_URL)
+        .form(&form)
+        // Checked whenever a server is opened, so a slow answer must not hold up the panel for long.
+        .timeout(Duration::from_secs(10))
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+      Ok(details_by_id(details).collect::<Vec<_>>())
+    })
+    .collect();
+  let batches: Vec<_> = stream::iter(requests).buffer_unordered(3).try_collect().await?;
+  Ok(batches.into_iter().flatten().collect())
 }
 
 /// The mods in an answer from the Workshop that it still has.
@@ -711,6 +782,30 @@ pub async fn unsubscribe_mods(
 mod tests {
   use super::*;
   use proptest::prelude::*;
+
+  #[tokio::test]
+  async fn background_checks_share_results_and_manual_checks_refresh_them() {
+    let cache = WorkshopCache::default();
+    let item = |size| WorkshopItem { title: None, time_updated: None, size: Some(size) };
+    let first = cache.lookup_with(&[1, 1, 0], false, |ids| async move {
+      assert_eq!(ids, [1]);
+      tokio::task::yield_now().await;
+      Ok(HashMap::from([(1, item(2))]))
+    });
+    let second = cache.lookup_with(&[1, 2], false, |ids| async move {
+      assert_eq!(ids, [2]);
+      Ok(HashMap::from([(2, item(3))]))
+    });
+    let (a, b) = tokio::join!(biased; first,second);
+    assert_eq!(a.unwrap()[&1], item(2));
+    assert_eq!(b.unwrap().len(), 2);
+    cache.lookup_with(&[1], true, |_| async { Ok(HashMap::from([(1, item(4))])) }).await.unwrap();
+    let updated = cache.lookup_with(&[1], false, |_| async { panic!("cache miss") }).await.unwrap();
+    assert_eq!(updated[&1], item(4));
+    cache.entries.lock().unwrap().get_mut(&1).unwrap().0 -= DETAIL_TTL;
+    let expired = cache.lookup_with(&[1], false, |_| async { Ok(Items::new()) }).await.unwrap();
+    assert!(expired.is_empty());
+  }
 
   #[test]
   fn retries_startup_failures_but_stops_on_cancellation_or_version_mismatch() {

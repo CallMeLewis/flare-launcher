@@ -231,9 +231,23 @@ export function ServerDetail({
   }, [copied]);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+    if (unlisted || !server.time) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const update = () => setNow(Date.now());
+    const sync = () => {
+      clearInterval(timer);
+      if (!document.hidden) {
+        update();
+        timer = setInterval(update, 30_000);
+      }
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      clearInterval(timer);
+    };
+  }, [unlisted, server.time]);
 
   /** Takes in what the server said about its own mods: which it runs now, and which differ from the copies here. */
   const takeAnswer = useCallback(
@@ -276,6 +290,7 @@ export function ServerDetail({
         .installedMods(
           dayzDir,
           mods.map((mod) => mod.steamWorkshopId),
+          manual,
         )
         .catch(() => null);
       if (check === latestCheck.current) {
@@ -295,9 +310,20 @@ export function ServerDetail({
   // Also re-check when the window regains focus, in case mods changed in Steam.
   useEffect(() => {
     const recheck = () => void checkMods();
-    recheck();
-    window.addEventListener("focus", recheck);
-    return () => window.removeEventListener("focus", recheck);
+    // Skip rows the player passes through while navigating with the keyboard.
+    const generation = latestCheck.current;
+    const timer = setTimeout(() => {
+      if (generation === latestCheck.current) recheck();
+    }, 200);
+    const focus = () => {
+      clearTimeout(timer);
+      recheck();
+    };
+    window.addEventListener("focus", focus);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", focus);
+    };
   }, [checkMods, installVersion]);
 
   /** Asks the server again for its players, queue and mods, and checks the mods here against them. */
