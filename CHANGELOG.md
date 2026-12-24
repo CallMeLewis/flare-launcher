@@ -2,6 +2,10 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.7 - 2026-12-24
+
+- Choose which usage statistics to share during setup, when upgrading or in Settings > Privacy. Basic counts of repeat visits and DayZ launches are on by default without an installation ID. Detailed statistics are off by default and use a random installation ID for 90 days. You can delete those records in Settings > Privacy.
+
 ## 2.1.0-beta.6 - 2026-12-24
 
 - Action needed: password parameters are no longer allowed in Settings > Game > Extra parameters, so any saved password parameter and all options after it have been removed. If you had one there, enter server passwords when joining instead and add back any other options you still need.
