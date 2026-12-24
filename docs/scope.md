@@ -11,6 +11,10 @@ Before adding one, name the problem a player runs into and how they'll know it's
 feature is no reason on its own to add it. If speeding up an existing action, clarifying a message or removing a
 step solves the same problem, do that first.
 
+**Keep Flare lightweight, fast and focused.** Avoid feature creep, extra dependencies, background work and interface
+clutter. Any new feature has to earn its cost in startup time, memory, CPU, disk space and ongoing maintenance.
+Improve what already exists before adding something new.
+
 Flare Launcher helps a player **find a DayZ server, get its mods and join it**. Everything it does should serve one of
 those three steps:
 
