@@ -102,7 +102,7 @@ type Props = {
   onVerify: (ids: number[]) => void;
   onCancelUpdate: () => void;
   /** Resolves once Steam has unsubscribed; rejects with a message to show. */
-  onUnsubscribe: (ids: number[]) => Promise<void>;
+  onUnsubscribe: (ids: number[], progress: (completed: number) => void) => Promise<boolean>;
   onOpenSettings: () => void;
   onBrowseServers: () => void;
 };
@@ -352,9 +352,9 @@ export function ModsPage({
         open={confirming.open}
         favouritesUsing={favouritesUsing}
         onClose={() => setConfirming((current) => ({ ...current, open: false }))}
-        onConfirm={async (ids) => {
+        onConfirm={async (ids, progress) => {
           try {
-            await onUnsubscribe(ids);
+            if (!(await onUnsubscribe(ids, progress))) return;
             setSelected((current) => new Set([...current].filter((id) => !ids.includes(id))));
             const unsubscribed = ids.length;
             toast.success(
@@ -818,10 +818,11 @@ function UnsubscribeDialog({
   open: boolean;
   favouritesUsing: ReadonlyMap<number, string[]>;
   onClose: () => void;
-  onConfirm: (ids: number[]) => Promise<void>;
+  onConfirm: (ids: number[], progress: (completed: number) => void) => Promise<void>;
 }) {
   const { t, i18n } = useLingui();
   const [working, setWorking] = useState(false);
+  const [completed, setCompleted] = useState(0);
 
   const one = list.length === 1;
   const size = list.reduce((sum, mod) => sum + (mod.installed ? (mod.size ?? 0) : 0), 0);
@@ -905,14 +906,23 @@ function UnsubscribeDialog({
             onClick={(event) => {
               // Stays open until Steam answers.
               event.preventDefault();
+              setCompleted(0);
               setWorking(true);
-              void onConfirm(list.map((mod) => mod.id)).finally(() => setWorking(false));
+              void onConfirm(
+                list.map((mod) => mod.id),
+                setCompleted,
+              ).finally(() => setWorking(false));
             }}
           >
             {working ? (
               <>
                 <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />
                 <Trans>Unsubscribing…</Trans>
+                {!one && (
+                  <span role="status" className="data">
+                    {completed} / {modCount}
+                  </span>
+                )}
               </>
             ) : (
               <Trans>Unsubscribe</Trans>

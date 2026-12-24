@@ -553,6 +553,8 @@ export function App() {
         setJob({ ...job, phase: "checking" });
         const mods = await backend.serverMods(server.id);
         const ids = mods.map((mod) => mod.steamWorkshopId);
+        if (ids.includes(0))
+          throw new Error(t`A required mod has no Workshop ID. Ask the server owner for installation instructions.`);
         const check = await backend.installedMods(settings.dayzDir, ids);
         const installed = new Set(check.installed);
         const missing = ids.filter((id) => !installed.has(id));
@@ -575,6 +577,7 @@ export function App() {
           );
           setInstallVersion((version) => version + 1);
           void refreshMods();
+          if (finished === null) return;
           if (!finished) {
             toast.info(t`Download cancelled`, {
               description: t`Steam will finish downloading these mods in the background.`,
@@ -651,6 +654,7 @@ export function App() {
       try {
         // Progress arriving after the job ended is dropped, so it can't bring the finished job back.
         const finished = await downloads.run(ids, (progress) => setModJob((current) => current && { kind, progress }));
+        if (finished === null) return;
         if (kind === "verify") {
           if (finished) {
             toast.success(t`Mods verified`, {
@@ -687,17 +691,19 @@ export function App() {
   const verifyMods = useCallback((ids: number[]) => void runModJob("verify", ids), [runModJob]);
 
   const unsubscribeMods = useCallback(
-    async (ids: number[]) => {
+    async (ids: number[], progress: (completed: number) => void) => {
       if (playing.current) throw new Error(t`Wait for the mods to finish downloading, then try again.`);
       playing.current = true;
       try {
-        await backend.unsubscribeMods(ids);
-        setUnsubscribedIds((current) => new Set([...current, ...ids]));
+        return await backend.unsubscribeMods(ids, (completed, removed) => {
+          progress(completed);
+          if (removed.length) setUnsubscribedIds((current) => new Set([...current, ...removed]));
+        });
       } finally {
         playing.current = false;
         setInstallVersion((version) => version + 1);
+        void refreshMods();
       }
-      void refreshMods();
     },
     [refreshMods, t],
   );

@@ -14,6 +14,11 @@ export function backendText({ message, values }: BackendText): string {
  * with the Rust code.
  */
 export const BACKEND_MESSAGES = [
+  msg({ message: "A required mod has no Workshop ID. Ask the server owner for installation instructions." }),
+  msg({
+    message:
+      "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods.",
+  }),
   msg({ message: "Couldn't find {host}. Check the address and try again." }),
   msg({ message: "Couldn't reach the server list: {error}" }),
   msg({ message: "DayZ couldn't be started: {error}" }),

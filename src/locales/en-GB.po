@@ -202,6 +202,11 @@ msgstr "7 days"
 msgid "A few choices before your first game. You can change any of them later in Settings."
 msgstr "A few choices before your first game. You can change any of them later in Settings."
 
+#: src/App.tsx
+#: src/lib/backend-messages.ts
+msgid "A required mod has no Workshop ID. Ask the server owner for installation instructions."
+msgstr "A required mod has no Workshop ID. Ask the server owner for installation instructions."
+
 #: src/components/server-activity.tsx
 msgid "A slot is available"
 msgstr "A slot is available"
@@ -374,6 +379,7 @@ msgstr "Browse servers"
 #: src/components/mods-page.tsx
 #: src/components/report-dialog.tsx
 #: src/components/server-password-dialog.tsx
+#: src/lib/backend.ts
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1359,6 +1365,10 @@ msgstr "No response"
 msgid "No servers match"
 msgstr "No servers match"
 
+#: src/components/server-detail.tsx
+msgid "No Workshop ID"
+msgstr "No Workshop ID"
+
 #: src/lib/continents.ts
 msgid "North America"
 msgstr "North America"
@@ -1460,6 +1470,14 @@ msgstr "Open Settings"
 #: src/components/welcome-tour.tsx
 msgid "Open Settings and choose Appearance to change the interface size, use shorter rows or show country flags."
 msgstr "Open Settings and choose Appearance to change the interface size, use shorter rows or show country flags."
+
+#: src/lib/backend.ts
+msgid "Open Steam"
+msgstr "Open Steam"
+
+#: src/lib/backend.ts
+msgid "Open Steam and sign in to continue. Flare will retry automatically."
+msgstr "Open Steam and sign in to continue. Flare will retry automatically."
 
 #: src/App.tsx
 msgid "Other servers"
@@ -1942,6 +1960,7 @@ msgid "Steam couldn't be opened: {error}"
 msgstr "Steam couldn't be opened: {error}"
 
 #: src/lib/backend-messages.ts
+#: src/lib/backend.ts
 msgid "Steam couldn't be reached. Make sure Steam is running and you're signed in, then try again."
 msgstr "Steam couldn't be reached. Make sure Steam is running and you're signed in, then try again."
 
@@ -1992,6 +2011,10 @@ msgstr "Steam removes them from this computer, freeing <0>{freed}</0>. A server 
 #: src/components/mods-page.tsx
 msgid "Steam removes them from this computer. A server that needs them downloads them again when you join."
 msgstr "Steam removes them from this computer. A server that needs them downloads them again when you join."
+
+#: src/lib/backend-messages.ts
+msgid "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods."
+msgstr "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods."
 
 #: src/lib/backend-messages.ts
 msgid "Steam wasn't found on this computer. Install Steam, then try again."

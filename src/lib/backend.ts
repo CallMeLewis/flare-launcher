@@ -3,7 +3,8 @@ import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { open } from "@tauri-apps/plugin-dialog";
+import { confirm, open } from "@tauri-apps/plugin-dialog";
+import { ensureSteam } from "./play";
 import { backendText } from "./backend-messages";
 import { readableServerName } from "./format";
 import type {
@@ -38,6 +39,25 @@ const preview = () => import("./preview-backend");
 function withReadableName(row: ServerRow): ServerRow {
   const name = readableServerName(row);
   return name === row.name ? row : { ...row, name };
+}
+
+async function prepareSteam(cancelled: () => boolean) {
+  const result = await ensureSteam(
+    {
+      running: () => invoke<boolean>("steam_running"),
+      offer: () =>
+        confirm(t`Open Steam and sign in to continue. Flare will retry automatically.`, {
+          title: "Flare Launcher",
+          okLabel: t`Open Steam`,
+          cancelLabel: t`Cancel`,
+        }),
+      open: () => invoke<void>("open_steam"),
+    },
+    cancelled,
+  );
+  if (result === "timeout")
+    throw new Error(t`Steam couldn't be reached. Make sure Steam is running and you're signed in, then try again.`);
+  return result === "ready" && !cancelled();
 }
 
 export const backend = {
@@ -94,8 +114,21 @@ export const backend = {
     isPreview ? preview().then((p) => p.subscribedMods()) : invoke("subscribed_mods", { dayzDir: dayzDir || null }),
 
   /** Unsubscribes from the mods in Steam, which then removes them from this computer. */
-  unsubscribeMods: (ids: number[]): Promise<void> =>
-    isPreview ? preview().then((p) => p.unsubscribeMods(ids)) : invoke("unsubscribe_mods", { ids }),
+  unsubscribeMods: async (
+    ids: number[],
+    onProgress: (completed: number, removed: number[]) => void,
+  ): Promise<boolean> => {
+    if (isPreview) {
+      await preview().then((p) => p.unsubscribeMods(ids));
+      onProgress(ids.length, ids);
+      return true;
+    }
+    if (!(await prepareSteam(() => false))) return false;
+    const channel = new Channel<{ completed: number; removed: number[] }>();
+    channel.onmessage = ({ completed, removed }) => onProgress(completed, removed);
+    await invoke("unsubscribe_mods", { ids, onProgress: channel });
+    return true;
+  },
 
   launch: (request: LaunchRequest): Promise<void> =>
     isPreview ? Promise.reject("Launching only works in the desktop app.") : invoke("launch", { request }),
@@ -122,11 +155,16 @@ export const backend = {
     isPreview ? Promise.resolve(true) : invoke("wait_for_game", { timeoutSecs }),
 
   /**
-   * Subscribes to the mods in Steam and waits for them to install. Resolves to
-   * `false` if the player cancelled.
+   * Subscribes to the mods in Steam and waits for them to install. Cancellation
+   * returns `null` before the download starts and `false` once Steam has taken over.
    */
-  downloadMods: (ids: number[], onProgress: (progress: ModProgress[]) => void): Promise<boolean> => {
+  downloadMods: async (
+    ids: number[],
+    onProgress: (progress: ModProgress[]) => void,
+    cancelled: () => boolean,
+  ): Promise<boolean | null> => {
     if (isPreview) return Promise.reject("Downloading mods only works in the desktop app.");
+    if (!(await prepareSteam(cancelled))) return null;
     const channel = new Channel<ModProgress[]>();
     channel.onmessage = onProgress;
     return invoke("download_mods", { ids, onProgress: channel });

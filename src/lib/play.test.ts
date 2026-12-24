@@ -1,6 +1,61 @@
 import { expect, it, vi } from "vitest";
 import type { backend } from "./backend";
-import { createDownloads, waitForStart } from "./play";
+import { createDownloads, ensureSteam, waitForStart } from "./play";
+
+function steam() {
+  return {
+    running: vi.fn<() => Promise<boolean>>(async () => false),
+    offer: vi.fn<() => Promise<boolean>>(async () => true),
+    open: vi.fn<() => Promise<void>>(async () => {}),
+  };
+}
+
+it("uses a running Steam directly and honours a declined start", async () => {
+  const api = steam();
+  api.running.mockResolvedValueOnce(true);
+  expect(await ensureSteam(api, () => false)).toBe("ready");
+  expect(api.offer).not.toHaveBeenCalled();
+  api.offer.mockResolvedValueOnce(false);
+  expect(await ensureSteam(api, () => false)).toBe("cancelled");
+  expect(api.open).not.toHaveBeenCalled();
+});
+
+it("opens Steam once, waits for startup and bounds the wait", async () => {
+  vi.useFakeTimers();
+  try {
+    const api = steam();
+    api.running.mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const ready = ensureSteam(api, () => false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await ready).toBe("ready");
+    expect(api.open).toHaveBeenCalledOnce();
+    const stalled = ensureSteam(api, () => false);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(await stalled).toBe("timeout");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("doesn't resume a cancelled join when Steam starts", async () => {
+  const api = steam();
+  const start = vi.fn<() => void>();
+  const downloads = createDownloads({
+    cancelModDownload: async () => {},
+    downloadMods: async (_, __, cancelled) => {
+      if ((await ensureSteam(api, cancelled)) !== "ready") return null;
+      start();
+      return true;
+    },
+  });
+  api.offer.mockImplementationOnce(async () => {
+    downloads.cancel();
+    return true;
+  });
+  expect(await downloads.run([42], vi.fn<() => void>())).toBeNull();
+  expect(api.open).not.toHaveBeenCalled();
+  expect(start).not.toHaveBeenCalled();
+});
 
 it.each(["close", "minimise", "keep"] as const)("only applies %s once DayZ is running", async (action) => {
   const waitForGame = vi.fn<typeof backend.waitForGame>().mockResolvedValueOnce(false).mockResolvedValueOnce(true);

@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use steamworks::{Client, DownloadItemResult, ItemState, PublishedFileId, SteamAPIInitError};
+use steamworks::{Client, DownloadItemResult, ItemState, PublishedFileId, SteamAPIInitError, SteamError};
 use tauri::State;
 use tauri::ipc::Channel;
 
@@ -89,6 +89,7 @@ const DETAILS_PER_REQUEST: usize = 100;
 /// Looks the mods up on the Workshop. Mods the Workshop doesn't have, such as removed or private ones, are left out.
 pub async fn item_details(http: &reqwest::Client, ids: &[u64]) -> Result<HashMap<u64, WorkshopItem>> {
   let mut items = HashMap::new();
+  let ids: Vec<_> = ids.iter().copied().filter(|&id| id != 0).collect();
   for chunk in ids.chunks(DETAILS_PER_REQUEST) {
     let mut form = vec![("itemcount".to_string(), chunk.len().to_string())];
     form.extend(chunk.iter().enumerate().map(|(i, id)| (format!("publishedfileids[{i}]"), id.to_string())));
@@ -149,8 +150,38 @@ fn status_of(state: ItemState, failed: bool) -> ModStatus {
   )
 }
 
-fn connect() -> Result<Client> {
-  Client::init_app(DAYZ_APP_ID).map_err(|e| {
+// The process can be running before Steam has signed in and made its IPC connection available.
+fn connect_with_retry<T>(
+  mut init: impl FnMut() -> std::result::Result<T, SteamAPIInitError>,
+  mut wait: impl FnMut(Duration) -> bool,
+) -> std::result::Result<T, SteamAPIInitError> {
+  let mut result = init();
+  for delay in [250, 500, 1000, 2000, 2000, 2000, 2000] {
+    if !matches!(result, Err(SteamAPIInitError::NoSteamClient(_) | SteamAPIInitError::FailedGeneric(_)))
+      || !wait(Duration::from_millis(delay))
+    {
+      break;
+    }
+    result = init();
+  }
+  result
+}
+
+fn connect(cancelled: &AtomicBool) -> Result<Client> {
+  let result = connect_with_retry(
+    || Client::init_app(DAYZ_APP_ID),
+    |delay| {
+      let until = Instant::now() + delay;
+      while Instant::now() < until {
+        if cancelled.load(Ordering::Relaxed) {
+          return false;
+        }
+        std::thread::sleep(POLL_INTERVAL.min(until.saturating_duration_since(Instant::now())));
+      }
+      !cancelled.load(Ordering::Relaxed)
+    },
+  );
+  result.map_err(|e| {
     let (SteamAPIInitError::FailedGeneric(detail)
     | SteamAPIInitError::NoSteamClient(detail)
     | SteamAPIInitError::VersionMismatch(detail)) = &e;
@@ -171,10 +202,18 @@ fn connect() -> Result<Client> {
 }
 
 /// Whether the Steam client is still running.
-fn steam_running() -> bool {
+#[tauri::command]
+pub fn steam_running() -> bool {
   // SAFETY: takes no arguments and only asks Steam's library whether the client is up, which is safe at any time once
   // it has loaded.
   unsafe { steamworks::sys::SteamAPI_IsSteamRunning() }
+}
+
+pub(crate) fn validate_ids(ids: &[u64]) -> Result<()> {
+  if ids.contains(&0) {
+    return Err(text!("A required mod has no Workshop ID. Ask the server owner for installation instructions.").into());
+  }
+  Ok(())
 }
 
 /// Subscribes to the mods and waits for Steam to finish installing them.
@@ -183,7 +222,12 @@ fn steam_running() -> bool {
 /// For a mod already installed, Steam first checks its files against the Workshop's list and downloads again any that
 /// are missing or the wrong size, so this also verifies mods.
 fn download(ids: &[u64], cancelled: &AtomicBool, mut report: impl FnMut(&[ModProgress])) -> Result<bool> {
-  let client = connect()?;
+  validate_ids(ids)?;
+  let connection = connect(cancelled);
+  if cancelled.load(Ordering::Relaxed) {
+    return Ok(false);
+  }
+  let client = connection?;
   let ugc = client.ugc();
   let failed = Arc::new(Mutex::new(HashSet::new()));
   let finished = Arc::new(Mutex::new(HashSet::new()));
@@ -295,49 +339,117 @@ fn download(ids: &[u64], cancelled: &AtomicBool, mut report: impl FnMut(&[ModPro
   }
 }
 
-/// How long Steam gets to confirm the player has unsubscribed.
+/// Keep the number of outstanding Steam calls bounded even for a whole mod library.
+const UNSUBSCRIBE_BATCH: usize = 16;
 const UNSUBSCRIBE_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Unsubscribes from the mods. Steam then removes them from this computer.
-fn unsubscribe(ids: &[u64]) -> Result<()> {
-  let client = connect()?;
-  let ugc = client.ugc();
-  let answers = Arc::new(Mutex::new(HashMap::new()));
-  for &id in ids {
-    let answers = answers.clone();
-    ugc.unsubscribe_item(PublishedFileId(id), move |result| {
-      if let Err(e) = &result {
-        log::warn!("Steam could not unsubscribe from mod {id}: {e}");
-      }
-      answers.lock().unwrap().insert(id, result.is_ok());
-    });
-  }
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UnsubscribeProgress {
+  /// Number processed so far, including failures.
+  completed: usize,
+  /// Newly confirmed removals only. Steam's local inventory may take a while to catch up.
+  removed: Vec<u64>,
+}
 
-  let deadline = std::time::Instant::now() + UNSUBSCRIBE_TIMEOUT;
-  loop {
-    client.run_callbacks();
-    let answers = answers.lock().unwrap();
-    if answers.len() == ids.len() {
-      let failures = answers.values().filter(|ok| !**ok).count();
-      if failures == 0 {
-        return Ok(());
+fn unsubscribe(ids: &[u64], report: impl FnMut(UnsubscribeProgress)) -> Result<()> {
+  let client = connect(&AtomicBool::new(false))?;
+  let ugc = client.ugc();
+  unsubscribe_batches(ids, report, std::thread::sleep, |batch| {
+    let (tx, rx) = std::sync::mpsc::channel();
+    for &id in batch {
+      let tx = tx.clone();
+      ugc.unsubscribe_item(PublishedFileId(id), move |result| {
+        let _ = tx.send((id, result));
+      });
+    }
+    let deadline = Instant::now() + UNSUBSCRIBE_TIMEOUT;
+    let mut answers = Vec::new();
+    loop {
+      client.run_callbacks();
+      answers.extend(rx.try_iter());
+      if answers.len() == batch.len() || Instant::now() >= deadline {
+        return answers;
       }
+      std::thread::sleep(POLL_INTERVAL);
+    }
+  })
+}
+
+type UnsubscribeAnswer = (u64, std::result::Result<(), SteamError>);
+
+fn unsubscribe_batches(
+  ids: &[u64],
+  mut report: impl FnMut(UnsubscribeProgress),
+  mut wait: impl FnMut(Duration),
+  mut request: impl FnMut(&[u64]) -> Vec<UnsubscribeAnswer>,
+) -> Result<()> {
+  validate_ids(ids)?;
+  let mut seen = HashSet::new();
+  let unique: Vec<_> = ids.iter().copied().filter(|id| seen.insert(*id)).collect();
+  let mut failures = 0;
+  let mut completed = 0;
+  for batch in unique.chunks(UNSUBSCRIBE_BATCH) {
+    let mut pending = batch.to_vec();
+    for attempt in 0..=2 {
+      if attempt > 0 {
+        wait(Duration::from_secs(attempt));
+      }
+      let answers = request(&pending);
+      let timed_out = answers.len() != pending.len();
+      let mut removed = Vec::new();
+      pending.clear();
+      for (id, answer) in answers {
+        match answer {
+          Ok(()) => removed.push(id),
+          Err(e) => {
+            log::warn!("Steam could not unsubscribe from mod {id}: {e}");
+            if matches!(
+              e,
+              SteamError::NoConnection
+                | SteamError::Timeout
+                | SteamError::IOFailure
+                | SteamError::Busy
+                | SteamError::ServiceUnavailable
+                | SteamError::RateLimitExceeded
+            ) {
+              pending.push(id);
+              continue;
+            }
+            failures += 1;
+          }
+        }
+        completed += 1;
+      }
+      report(UnsubscribeProgress { completed, removed });
+      // Never resend an operation whose outcome is unknown, or keep submitting batches during an outage.
+      if timed_out {
+        return Err(
+          text!("Steam didn't answer in time. Make sure Steam is running and you're signed in, then try again.").into(),
+        );
+      }
+      if pending.is_empty() {
+        break;
+      }
+    }
+    if !pending.is_empty() {
       return Err(
         text!(
-          "Steam couldn't unsubscribe you from {failures, plural, one {# mod} other {# mods}}. Try again.",
-          failures = failures
+          "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods."
         )
         .into(),
       );
     }
-    drop(answers);
-    if std::time::Instant::now() > deadline {
-      return Err(
-        text!("Steam didn't answer in time. Make sure Steam is running and you're signed in, then try again.").into(),
-      );
-    }
-    std::thread::sleep(POLL_INTERVAL);
   }
+  if failures > 0 {
+    return Err(
+      text!(
+        "Steam couldn't unsubscribe you from {failures, plural, one {# mod} other {# mods}}. Try again.",
+        failures = failures
+      )
+      .into(),
+    );
+  }
+  Ok(())
 }
 
 /// Linux only: the launcher started again with [`HELPER_ARG`] runs one download and exits, which is what makes
@@ -352,7 +464,7 @@ pub mod helper {
 
   use serde::{Deserialize, Serialize};
 
-  use super::{ModProgress, POLL_INTERVAL};
+  use super::{ModProgress, POLL_INTERVAL, UnsubscribeProgress};
   use crate::error::{Error, Result, Text};
   use crate::text;
 
@@ -366,6 +478,7 @@ pub mod helper {
   #[serde(rename_all = "camelCase")]
   enum HelperMessage {
     Progress(Vec<ModProgress>),
+    Unsubscribed(UnsubscribeProgress),
     /// `true` once every mod is installed, `false` if cancelled.
     Done(bool),
     Failed(Text),
@@ -397,10 +510,11 @@ pub mod helper {
     let ids: Vec<u64> = args.filter_map(|id| id.parse().ok()).collect();
     let mut out = std::io::stdout();
     if arg == UNSUBSCRIBE_ARG {
-      let (message, code) = match super::unsubscribe(&ids) {
-        Ok(()) => (HelperMessage::Done(true), 0),
-        Err(e) => (HelperMessage::Failed(helper_failure(e)), 1),
-      };
+      let (message, code) =
+        match super::unsubscribe(&ids, |progress| send(&mut out, &HelperMessage::Unsubscribed(progress))) {
+          Ok(()) => (HelperMessage::Done(true), 0),
+          Err(e) => (HelperMessage::Failed(helper_failure(e)), 1),
+        };
       send(&mut out, &HelperMessage::Log(crate::report::recent_lines()));
       send(&mut out, &message);
       return Some(code);
@@ -426,10 +540,15 @@ pub mod helper {
   }
 
   /// Reads the helper's messages until it says how the download ended.
-  fn read_outcome(output: impl Read, mut report: impl FnMut(&[ModProgress])) -> Result<bool> {
+  fn read_outcome(
+    output: impl Read,
+    mut report: impl FnMut(&[ModProgress]),
+    mut unsubscribed: impl FnMut(UnsubscribeProgress),
+  ) -> Result<bool> {
     for line in BufReader::new(output).lines() {
       match serde_json::from_str(&line?) {
         Ok(HelperMessage::Progress(progress)) => report(&progress),
+        Ok(HelperMessage::Unsubscribed(progress)) => unsubscribed(progress),
         Ok(HelperMessage::Done(finished)) => return Ok(finished),
         Ok(HelperMessage::Failed(text)) => return Err(text.into()),
         Ok(HelperMessage::Log(lines)) => lines.into_iter().for_each(crate::report::record_line),
@@ -459,7 +578,7 @@ pub mod helper {
         }
         drop(stdin);
       });
-      let outcome = read_outcome(stdout, report);
+      let outcome = read_outcome(stdout, report, |_| {});
       drop(stop);
       outcome
     });
@@ -468,11 +587,11 @@ pub mod helper {
   }
 
   /// Runs [`super::unsubscribe`] in a helper.
-  pub fn unsubscribe(ids: &[u64]) -> Result<()> {
+  pub fn unsubscribe(ids: &[u64], report: impl FnMut(UnsubscribeProgress)) -> Result<()> {
     let mut command = Command::new(std::env::current_exe()?);
     command.arg(UNSUBSCRIBE_ARG).args(ids.iter().map(u64::to_string)).stdin(Stdio::null()).stdout(Stdio::piped());
     let mut child = command.spawn().map_err(|e| text!("Steam couldn't be asked: {error}", error = e))?;
-    let outcome = read_outcome(child.stdout.take().expect("piped stdout"), |_| {});
+    let outcome = read_outcome(child.stdout.take().expect("piped stdout"), |_| {}, report);
     let _ = child.wait();
     outcome.map(|_| ())
   }
@@ -490,16 +609,30 @@ pub mod helper {
       send(&mut output, &HelperMessage::Progress(progress.clone()));
       send(&mut output, &HelperMessage::Done(true));
       let mut reported = Vec::new();
-      assert!(read_outcome(output.as_slice(), |p| reported.push(p.to_vec())).unwrap());
+      assert!(read_outcome(output.as_slice(), |p| reported.push(p.to_vec()), |_| {}).unwrap());
       assert_eq!(reported, vec![progress]);
+    }
+
+    #[test]
+    fn reports_partial_removals_before_a_helper_failure() {
+      let mut output = Vec::new();
+      let progress = UnsubscribeProgress { completed: 1, removed: vec![13] };
+      send(&mut output, &HelperMessage::Unsubscribed(progress.clone()));
+      send(&mut output, &HelperMessage::Failed(text!("Steam couldn't be reached.")));
+      let mut seen = Vec::new();
+      assert!(read_outcome(output.as_slice(), |_| panic!(), |p| seen.push(p)).is_err());
+      assert_eq!(seen, [progress]);
     }
 
     #[test]
     fn reports_a_helper_failure_or_crash() {
       let mut output = Vec::new();
       send(&mut output, &HelperMessage::Failed(text!("Steam couldn't be reached.")));
-      assert_eq!(read_outcome(output.as_slice(), |_| {}).unwrap_err().to_string(), "Steam couldn't be reached.");
-      assert!(read_outcome(b"Steam crashed\n".as_slice(), |_| {}).is_err());
+      assert_eq!(
+        read_outcome(output.as_slice(), |_| {}, |_| {}).unwrap_err().to_string(),
+        "Steam couldn't be reached."
+      );
+      assert!(read_outcome(b"Steam crashed\n".as_slice(), |_| {}, |_| {}).is_err());
     }
 
     #[test]
@@ -507,7 +640,7 @@ pub mod helper {
       let mut output = Vec::new();
       send(&mut output, &HelperMessage::Log(vec!["WARN Steam did not accept a download request for mod 9".into()]));
       send(&mut output, &HelperMessage::Done(true));
-      assert!(read_outcome(output.as_slice(), |_| {}).unwrap());
+      assert!(read_outcome(output.as_slice(), |_| {}, |_| {}).unwrap());
       assert!(crate::report::recent_lines().iter().any(|line| line.ends_with("for mod 9")));
     }
   }
@@ -554,13 +687,22 @@ pub fn cancel_mod_download(downloads: State<'_, Arc<Downloads>>) {
 
 /// Unsubscribes from the mods, so Steam removes them from this computer.
 #[tauri::command]
-pub async fn unsubscribe_mods(downloads: State<'_, Arc<Downloads>>, ids: Vec<u64>) -> Result<()> {
+pub async fn unsubscribe_mods(
+  downloads: State<'_, Arc<Downloads>>,
+  ids: Vec<u64>,
+  on_progress: Channel<UnsubscribeProgress>,
+) -> Result<()> {
   let downloads = downloads.inner().clone();
   // One Steam connection at a time.
   if downloads.running.swap(true, Ordering::SeqCst) {
     return Err(text!("Mods are being downloaded. Try again once they've finished.").into());
   }
-  let outcome = tauri::async_runtime::spawn_blocking(move || run_unsubscribe(&ids)).await;
+  let outcome = tauri::async_runtime::spawn_blocking(move || {
+    run_unsubscribe(&ids, |progress| {
+      let _ = on_progress.send(progress);
+    })
+  })
+  .await;
   downloads.running.store(false, Ordering::SeqCst);
   outcome.map_err(|e| text!("Unsubscribing stopped unexpectedly: {error}", error = e))?
 }
@@ -569,6 +711,108 @@ pub async fn unsubscribe_mods(downloads: State<'_, Arc<Downloads>>, ids: Vec<u64
 mod tests {
   use super::*;
   use proptest::prelude::*;
+
+  #[test]
+  fn retries_startup_failures_but_stops_on_cancellation_or_version_mismatch() {
+    let mut attempts = [
+      Err(SteamAPIInitError::NoSteamClient("IPC".into())),
+      Err(SteamAPIInitError::FailedGeneric("ConnectToGlobalUser".into())),
+      Ok(()),
+    ]
+    .into_iter();
+    assert!(connect_with_retry(|| attempts.next().unwrap(), |_| true).is_ok());
+    assert!(
+      connect_with_retry::<()>(|| Err(SteamAPIInitError::VersionMismatch("update".into())), |_| panic!()).is_err()
+    );
+    let mut attempts = 0;
+    let _ = connect_with_retry::<()>(
+      || {
+        attempts += 1;
+        Err(SteamAPIInitError::NoSteamClient("IPC".into()))
+      },
+      |_| false,
+    );
+    assert_eq!(attempts, 1);
+  }
+
+  #[test]
+  fn whole_library_is_bounded_and_each_removal_reported_once() {
+    let mut ids: Vec<_> = (1..=706).collect();
+    ids.push(1);
+    let mut removed = Vec::new();
+    unsubscribe_batches(
+      &ids,
+      |p| {
+        removed.extend(p.removed);
+        assert_eq!(removed.len(), p.completed);
+      },
+      |_| panic!("unexpected retry"),
+      |batch| {
+        assert!(batch.len() <= 16);
+        batch.iter().map(|&id| (id, Ok(()))).collect()
+      },
+    )
+    .unwrap();
+    assert_eq!(removed, ids[..706]);
+  }
+
+  #[test]
+  fn retries_only_transient_failures_and_keeps_partial_successes() {
+    let mut calls = Vec::new();
+    let mut progress = Vec::new();
+    let mut delays = Vec::new();
+    let error = unsubscribe_batches(
+      &[1, 2, 3],
+      |p| progress.push(p),
+      |d| delays.push(d.as_secs()),
+      |batch| {
+        calls.push(batch.to_vec());
+        match calls.len() {
+          1 => vec![(2, Err(SteamError::NoConnection)), (3, Err(SteamError::AccessDenied)), (1, Ok(()))],
+          2 => vec![(2, Err(SteamError::Busy))],
+          _ => vec![(2, Ok(()))],
+        }
+      },
+    )
+    .unwrap_err();
+    assert_eq!(calls, [vec![1, 2, 3], vec![2], vec![2]]);
+    assert_eq!(delays, [1, 2]);
+    assert_eq!(progress[0].removed, [1]);
+    assert_eq!(progress[2], UnsubscribeProgress { completed: 3, removed: vec![2] });
+    let Error::Text(error) = error else { panic!() };
+    assert_eq!(error.values["failures"], 1);
+  }
+
+  #[test]
+  fn stops_on_connection_loss_or_missing_callbacks() {
+    let ids: Vec<_> = (1..=48).collect();
+    let mut attempts = 0;
+    let err = unsubscribe_batches(
+      &ids,
+      |_| {},
+      |_| {},
+      |batch| {
+        attempts += 1;
+        assert_eq!(batch, &ids[..16]);
+        batch.iter().map(|&id| (id, Err(SteamError::NoConnection))).collect()
+      },
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("connection"));
+    assert_eq!(attempts, 3);
+    let mut removed = Vec::new();
+    let err =
+      unsubscribe_batches(&ids, |p| removed.extend(p.removed), |_| panic!(), |_| vec![(1, Ok(()))]).unwrap_err();
+    assert!(err.to_string().contains("time"));
+    assert_eq!(removed, [1]);
+  }
+
+  #[tokio::test]
+  async fn zero_ids_never_reach_steam_or_the_details_endpoint() {
+    assert!(item_details(&reqwest::Client::new(), &[0]).await.unwrap().is_empty());
+    assert!(download(&[1, 0], &AtomicBool::new(false), |_| panic!()).unwrap_err().to_string().contains("Workshop ID"));
+    assert!(validate_ids(&[]).is_ok());
+  }
 
   proptest! {
     #[test]

@@ -121,6 +121,8 @@ pub fn run() {
       launch::launch,
       launch::wait_for_game,
       launch::open_workshop_page,
+      launch::open_steam,
+      workshop::steam_running,
       launch::low_map_count,
       workshop::download_mods,
       workshop::cancel_mod_download,

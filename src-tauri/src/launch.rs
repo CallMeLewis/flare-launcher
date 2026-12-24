@@ -173,6 +173,7 @@ pub fn launch(cache: State<'_, ServerCache>, request: LaunchRequest) -> Result<(
   let install = steam::locate(request.dayz_dir.as_deref())
     .ok_or_else(|| text!("DayZ wasn't found. Set the DayZ folder in Settings."))?;
 
+  crate::workshop::validate_ids(&mod_ids)?;
   let missing = mod_ids.iter().filter(|&&id| !install.is_mod_installed(id)).count();
   if missing > 0 {
     return Err(
@@ -258,11 +259,20 @@ fn too_low(map_count: &str) -> Option<u64> {
 /// Opens a mod's Workshop page in the Steam client so it can be subscribed to.
 #[tauri::command]
 pub fn open_workshop_page(app: AppHandle, id: u64) -> Result<()> {
-  let url = format!("steam://url/CommunityFilePage/{id}");
+  crate::workshop::validate_ids(&[id])?;
+  open_steam_url(app, &format!("steam://url/CommunityFilePage/{id}"))
+}
+
+#[tauri::command]
+pub fn open_steam(app: AppHandle) -> Result<()> {
+  open_steam_url(app, "steam://open/main")
+}
+
+fn open_steam_url(app: AppHandle, url: &str) -> Result<()> {
   #[cfg(target_os = "linux")]
   let opened = {
     let _ = app;
-    crate::desktop::open(&url).map_err(|e| e.to_string())
+    crate::desktop::open(url).map_err(|e| e.to_string())
   };
   #[cfg(not(target_os = "linux"))]
   let opened = app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string());

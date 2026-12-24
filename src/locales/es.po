@@ -202,6 +202,11 @@ msgstr "7 días"
 msgid "A few choices before your first game. You can change any of them later in Settings."
 msgstr "Unas cuantas opciones antes de tu primera partida. Puedes cambiar cualquiera de ellas más adelante en Ajustes."
 
+#: src/App.tsx
+#: src/lib/backend-messages.ts
+msgid "A required mod has no Workshop ID. Ask the server owner for installation instructions."
+msgstr "Un mod necesario no tiene ID de Workshop. Pide al propietario del servidor instrucciones para instalarlo."
+
 #: src/components/server-activity.tsx
 msgid "A slot is available"
 msgstr "Hay una plaza libre"
@@ -374,6 +379,7 @@ msgstr "Ver servidores"
 #: src/components/mods-page.tsx
 #: src/components/report-dialog.tsx
 #: src/components/server-password-dialog.tsx
+#: src/lib/backend.ts
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1359,6 +1365,10 @@ msgstr "Sin respuesta"
 msgid "No servers match"
 msgstr "Ningún servidor coincide"
 
+#: src/components/server-detail.tsx
+msgid "No Workshop ID"
+msgstr "Sin ID de Workshop"
+
 #: src/lib/continents.ts
 msgid "North America"
 msgstr "América del Norte"
@@ -1460,6 +1470,14 @@ msgstr "Abrir Ajustes"
 #: src/components/welcome-tour.tsx
 msgid "Open Settings and choose Appearance to change the interface size, use shorter rows or show country flags."
 msgstr "En Ajustes → Apariencia puedes cambiar el tamaño de la interfaz, reducir la altura de las filas o mostrar las banderas de los países."
+
+#: src/lib/backend.ts
+msgid "Open Steam"
+msgstr "Abrir Steam"
+
+#: src/lib/backend.ts
+msgid "Open Steam and sign in to continue. Flare will retry automatically."
+msgstr "Abre Steam e inicia sesión para continuar. Flare volverá a intentarlo automáticamente."
 
 #: src/App.tsx
 msgid "Other servers"
@@ -1942,6 +1960,7 @@ msgid "Steam couldn't be opened: {error}"
 msgstr "No se pudo abrir Steam: {error}"
 
 #: src/lib/backend-messages.ts
+#: src/lib/backend.ts
 msgid "Steam couldn't be reached. Make sure Steam is running and you're signed in, then try again."
 msgstr "No se pudo conectar con Steam. Asegúrate de que Steam esté abierto y de haber iniciado sesión, y vuelve a intentarlo."
 
@@ -1992,6 +2011,10 @@ msgstr "Steam los eliminará de este equipo y liberará <0>{freed}</0>. Si un se
 #: src/components/mods-page.tsx
 msgid "Steam removes them from this computer. A server that needs them downloads them again when you join."
 msgstr "Steam los eliminará de este equipo. Si un servidor los necesita, se volverán a descargar cuando te unas."
+
+#: src/lib/backend-messages.ts
+msgid "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods."
+msgstr "Steam ha dejado de responder a las solicitudes de cancelación de suscripción. Comprueba tu conexión a Steam y vuelve a intentarlo con los mods restantes."
 
 #: src/lib/backend-messages.ts
 msgid "Steam wasn't found on this computer. Install Steam, then try again."

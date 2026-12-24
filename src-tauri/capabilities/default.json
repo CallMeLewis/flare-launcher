@@ -11,6 +11,7 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-start-dragging",
     "dialog:allow-open",
+    "dialog:allow-message",
     "flare-updater:default"
   ]
 }

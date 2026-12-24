@@ -389,7 +389,7 @@ export function ServerDetail({
   };
   const modRow = (mod: Mod) => (
     <ModRow
-      key={mod.steamWorkshopId}
+      key={mod.steamWorkshopId || mod.name}
       mod={mod}
       size={modSize(mod.steamWorkshopId)}
       installed={installed ? installed.has(mod.steamWorkshopId) : null}
@@ -604,7 +604,7 @@ export function ServerDetail({
                     const size = modSize(mod.steamWorkshopId);
                     return (
                       <button
-                        key={mod.steamWorkshopId}
+                        key={mod.steamWorkshopId || mod.name}
                         className="flex min-w-0 items-center gap-3 rounded-md bg-warning/10 font-medium text-warning focus-visible:outline-2 dark:bg-[#322b26]"
                         title={mod.name}
                         onClick={() => setExpanded(true)}
@@ -932,7 +932,9 @@ function ModRow({
         {mod.name}
       </span>
       {status === "missing" && size && <span className="data shrink-0 text-xs text-muted-foreground">{size}</span>}
-      {status === "downloading" || status === "queued" ? (
+      {!mod.steamWorkshopId ? (
+        <span className="shrink-0 text-xs text-warning">{t`No Workshop ID`}</span>
+      ) : status === "downloading" || status === "queued" ? (
         <span className="data shrink-0 text-xs text-muted-foreground">
           {status === "queued" ? t`Waiting` : percent === null ? t`Starting` : `${percent}%`}
         </span>
