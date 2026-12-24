@@ -14,13 +14,15 @@ step solves the same problem, do that first.
 Flare Launcher helps a player **find a DayZ server, get its mods and join it**. Everything it does should serve one of
 those three steps:
 
-- **Find:** the server list, search, filters, sorting, favourites, recent servers, the LAN list and adding a server by
-  address.
-- **Prepare:** the server panel's details, checking, downloading and updating mods, and the Mods page for keeping them
-  in order.
-- **Join:** Play, passwords, starting DayZ the right way on each platform, and the settings for how DayZ starts.
+- **Finding a server** covers the server list, search, filters, sorting, similar servers, population charts and alerts,
+  favourites, recent servers, the LAN list, adding a server by address and join links.
+- **Preparing to play** covers the server panel's details, checking, downloading and updating mods, and the Workshop
+  mods page for keeping them in order.
+- **Joining a server** covers Play, passwords, starting DayZ the right way on each platform, and the settings for how
+  DayZ starts.
 
-Around that sits what any desktop app needs: updating itself, languages, themes, interface size and first-time setup.
+Around that sits what any desktop app needs, including updates, languages, themes, interface size, privacy controls and
+first-time setup.
 
 ## What it won't do
 
@@ -33,9 +35,10 @@ These ideas come up, and the answer is no unless this document is changed first:
 - No mod authoring, packing or publishing.
 - No news, adverts, promoted servers or anything that ranks servers for reasons other than the player's own filters.
 - No support for games other than DayZ.
-- No telemetry or usage tracking. When something fails, the player can choose to send a report they've seen in full:
-  what failed and how the launcher and Steam are set up, never server names, addresses or anything that identifies
-  them.
+- No player analytics, unique player IDs or behavioural tracking. Automatic update checks and downloads record only
+  aggregate counts by country, version, platform and channel, and automatic checks can be turned off in Settings >
+  About. Problem reports are voluntary and shown in full before sending. They cover fixed failure categories, launcher
+  and Steam setup, optional fixed diagnostic events and any note the player chooses to write.
 - No features that only work on one platform, unless the other platform has no equivalent need.
 
 ## Questions to ask of a new feature

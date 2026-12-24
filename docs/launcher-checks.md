@@ -6,7 +6,18 @@ Run these commands at the repository root with the usual desktop development dep
 
 `pnpm test:desktop` builds the production frontend and embeds it in a separate Tauri example. It needs a graphical desktop and the platform webview. On a headless Linux machine, run it under Xvfb. The private test window stays visible on Linux so WebKitGTK can run animations. It is hidden on Windows. The fixture has its own application identifier and registers simulated commands for Steam, DayZ, server discovery and updates. It never starts the normal launcher.
 
-The scenario searches the server list, applies a filter, saves a favourite, cancels a download as Steam reports completion, retries and joins. It checks recent servers, incomplete mod checks, recovery on refresh and the Workshop warning. It then updates one mod from its row and the remaining mods from the toolbar, checking which IDs reach the download command. It changes the profile, reloads the WebView, checks saved lists and joins before the normal startup folder check finishes. The simulated game times out with close-on-launch enabled. The fixture checks the profile in the native launch request and requires the timeout dialog to remain available.
+The scenario walks through the desktop flows in sequence.
+
+- Onboarding and browsing, covering the welcome tour, the interface size offer, server search, direct-join validation,
+  filter behaviour, favourites import and Population and alerts.
+- Downloads and mod checks, covering download cancellation as Steam reports completion, retry and join, recent servers,
+  incomplete mod checks, recovery on refresh, the Workshop warning, single-mod row updates and bulk toolbar updates.
+- Settings and reload persistence, covering Settings search, Region display switches, the expanded launch-arguments
+  preview, character name changes, persisted preferences after reloading the WebView and quick-joining ahead of the
+  debounced folder check.
+- Launch checks and timeout handling, verifying that the character name and saved server password reach the native
+  launch request, no password appears in extra parameters and the timeout dialog remains available with close-on-launch
+  enabled.
 
 The privacy checks cover setup defaults, password removal from old settings, Workshop consent, Steam sign-out, report previews with and without diagnostic events, live queries, clearing and disabling history, and opening the offline policy.
 

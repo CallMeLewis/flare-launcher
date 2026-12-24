@@ -5,8 +5,8 @@ Linux: see [Windows and Linux](#windows-and-linux).
 
 ## Run it
 
-Needs Node.js 24, pnpm 11 and rustup, which installs the Rust version pinned in `rust-toolchain.toml` the first time
-it's used. On Linux, Tauri also needs the WebKitGTK development packages.
+Needs Node.js (`^24.13.0 || >=26.0.0`), pnpm (`pnpm@11.22.0`) and rustup, which installs the Rust version pinned in
+`rust-toolchain.toml` the first time it's used. On Linux, Tauri also needs the WebKitGTK development packages.
 
 ```sh
 pnpm install
@@ -21,12 +21,20 @@ worked on. Launching and mod downloads only work in the desktop app.
 ## Test
 
 ```sh
-pnpm test                                   # frontend and release script unit tests
-cd src-tauri && cargo test --workspace      # backend and updater unit tests
-cd src-tauri && cargo test -- --ignored     # live checks against the real server list and Workshop
-pnpm lint                                   # lint the frontend and scripts (cargo clippy covers the backend)
-pnpm format                                 # format the frontend and backend; CI fails on unformatted code
+pnpm test                                                          # frontend and release script unit tests
+pnpm test:desktop                                                  # built UI and IPC scenario in an isolated desktop fixture
+pnpm bench:servers                                                 # 10,000-row server list sort and search benchmark
+cargo test --manifest-path src-tauri/Cargo.toml --workspace        # backend and updater unit tests
+cargo test --manifest-path src-tauri/Cargo.toml -- --ignored       # live checks against the real server list and Workshop
+pnpm lint                                                          # lint the frontend and scripts (cargo clippy covers the backend)
+pnpm format                                                        # format the frontend and backend
+pnpm format:check                                                  # check formatting without modifying files (CI fails on diffs)
 ```
+
+See [launcher-checks.md](launcher-checks.md) for what `pnpm test:desktop` and `pnpm bench:servers` cover.
+
+`.github/workflows/verification.yml` runs nightly and on manual dispatch in GitHub Actions. It checks the Kani proofs in
+`src-tauri/proofs.rs` on Linux and runs expanded property-test suites with `PROPTEST_CASES=1024` and `FC_RUNS=1024`.
 
 ## Build
 
@@ -39,7 +47,8 @@ pnpm dist         # Windows installer, on Windows
 Cross-building for Windows needs `nsis`, `lld`, `llvm`, `clang`, `cargo-xwin` and the `x86_64-pc-windows-msvc` Rust
 target (`rustup target add x86_64-pc-windows-msvc`, again after each Rust version bump). The installer lands in
 `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`.
-`cargo check --target x86_64-pc-windows-msvc` type-checks the Windows-only code without a full build.
+`cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc` type-checks the Windows-only code
+without a full build.
 
 `pnpm dist:linux` needs podman. It builds inside Ubuntu 22.04 (`scripts/linux-build.Containerfile`), because Linux
 programs only run on systems at least as new as the one they were built on: built there, they run on Ubuntu 22.04,
@@ -127,7 +136,8 @@ it.
 The interface is translated with [Lingui](https://lingui.dev). It's written in British English (`en-GB`), which is
 also what any other language falls back to, and comes in American English (`en-US`), French (`fr`), German (`de`)
 and Spanish (`es`) too. Each language's catalogue is a file in `src/locales/`, packaged with the app as a file of its
-own and loaded when chosen in Settings > Launcher. System, the default, uses the computer's language when the launcher has it.
+own and loaded when chosen in Settings > Appearance. Match this computer, the default, uses the computer's language when
+the launcher has it.
 
 - To add a language, add it to `locales` in `lingui.config.ts`, to `Locale` in `src/lib/types.ts` and to `LOCALES` in
   `src/lib/i18n.ts` (named in itself), run `pnpm i18n`, then translate every entry of its new `.po` file. A test fails
@@ -151,9 +161,9 @@ own and loaded when chosen in Settings > Launcher. System, the default, uses the
 
 - `src/`: the interface. `App.tsx` holds the state, `components/` the screens, `lib/filter.ts` the filtering and
   sorting, `lib/backend.ts` every call into Rust, `lib/i18n.ts` loading languages and `locales/` their catalogues.
-- `src/ui/`: the window frame (title bar, sidebar, settings dialog and updates), the theme in `theme.css`, and in
-  `components/` the basic components everything is built from: buttons, dialogs, menus and so on. Its text is
-  translated through the list in `src/lib/shared-messages.ts`, which a test keeps in step with `src/ui/lib/messages.ts`.
+- `src/ui/`: the window frame (title bar, top navigation, settings dialog and updates), the theme in `theme.css`, and in
+  `components/` the basic controls such as buttons, dialogs and menus. Its text is translated through the list in
+  `src/lib/shared-messages.ts`, which a test keeps in step with `src/ui/lib/messages.ts`.
 - `src-tauri/src/servers.rs`: downloads and caches the server list. A refresh downloads only the player counts when
   the list hasn't changed. A server the list marked verified keeps its badge for an hour while the list leaves it out,
   as during a restart, or the fallback list is in use.
@@ -177,15 +187,37 @@ own and loaded when chosen in Settings > Launcher. System, the default, uses the
   A debug build sends them to `DZSL_REPORT_URL` instead when it's set.
 - `PRIVACY.md` supplies the offline policy in Settings → Privacy. Keep the download site's `/privacy` page in sync.
 - `src-tauri/src/app_menu.rs`: on Linux, moves the AppImage to `~/Applications` and adds it to the app menu.
+- `src-tauri/src/desktop.rs`: on Linux, integrates the window theme and title bar buttons and clears AppImage
+  environment variables before launching desktop programs.
+- `src-tauri/src/credentials.rs`: stores and removes remembered server passwords in Windows Credential Manager or Linux
+  Secret Service.
+- `src-tauri/src/lan.rs`: searches the local network and looks up servers directly by address.
+- `src-tauri/src/population.rs`: fetches partitioned hourly population history from `servers.darkzone.dev`.
+- `src-tauri/src/discovery.rs`: imports favourites from a DZSA `settings.json` file and shows desktop notifications for
+  server alerts.
 - `src-tauri/src/links.rs`: reads join links, which select a server for the player to join. They're shared as
   `https://flarelauncher.app/join/<address>`, a page on the download site that opens the launcher.
+- `src-tauri/proofs.rs`: Kani formal verification proofs for Workshop status classification and A2S wire decoding.
 - `src-tauri/windows/installer-hooks.nsh`: removes an install made under the launcher's old name.
 - `scripts/`: the release tooling. `publish-update.ts` gives the release script in `scripts/release/` the launcher's
   builds. `CHANGELOG.md` holds every version's notes, read through `scripts/release/changelog.js`.
 - `docs/scope.md`: what the launcher is for, what it won't do, and how to judge a new feature.
 - `docs/design.md`: the visual rules the launcher follows.
+- `docs/launcher-checks.md`: the desktop test fixture scenario and server list benchmark.
 - `docs/commit-messages.md`: how commit messages are written.
+- `docs/release-notes.md`: how release notes in `CHANGELOG.md` are written.
 - `src-tauri/icons/source.svg`: the icon artwork. Regenerate the icon set with `pnpm tauri icon src-tauri/icons/source.svg`.
+
+## Before pushing
+
+1. Review the full set of outgoing commits and the state of the project they produce.
+2. Check `README.md` and all other project documentation, including the guides in `docs/`, root-level notices,
+   privacy information and generated references. Verify that the documented behaviour, commands, requirements
+   and links are current, even in files the commits leave untouched.
+3. Correct stale documentation and include the fixes in the push. Regenerate affected references from their
+   sources. Follow [release-notes.md](release-notes.md) for changelog entries.
+4. Check the final outgoing changes to confirm the documentation fixes are committed. If anything remains
+   unverified, flag it before pushing.
 
 ## Releasing
 

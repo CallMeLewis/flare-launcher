@@ -43,8 +43,8 @@ which describe every change for developers: see [commit-messages.md](commit-mess
   problem is gone. Lead with the result, not how it was built.
   Prefer "Mods a server needs now download while you watch, then the game starts on its own." over "Added Steamworks
   UGC subscription and polling of item download state."
-- Say where to find anything new: in the sidebar, next to Play, in Settings > Launcher. Players don't use what they
-  can't find.
+- Say where to find anything new, such as in the top bar, in Details or in Settings > Appearance. Players don't use what
+  they can't find.
 - Use plain language and the launcher's own words (button labels, filter names, Settings > Game). No
   developer terms, internal names, error codes, ticket numbers or file, class or variable names.
 - Don't name other launchers or services, including where the server list comes from.
@@ -85,8 +85,8 @@ where it helps ("New ...", "Fixed ...", "Removed ..."):
 1. **Action needed**: changes that need the player to do something. They go first, start with "Action needed:", and
    say what changed, who it affects and what to do, on one line. For example: "Action needed: the DayZ folder setting
    has been reset. If DayZ isn't found through Steam, choose its folder again in Settings > Folders."
-2. **Added**: new features, options or capabilities. "New Download mods only option next to Play, to get a server's
-   mods without starting DayZ."
+2. **Added**: new features, options or capabilities. "New Download mods only option in Details and the server menu, to
+   get a server's mods without starting DayZ."
 3. **Improved**: existing features that work better, faster or more conveniently. "Ping now shows the real network
    delay instead of how long a server takes to answer."
 4. **Changed**: existing behaviour that intentionally works differently, not just better.

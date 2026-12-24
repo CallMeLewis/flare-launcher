@@ -19,9 +19,9 @@ Use bundled Barlow Condensed for section headings, IBM Plex Sans for controls an
 
 ## Density
 
-At 2560 × 1440 with normal interface scaling, allow 80px for the title bar, 88px for the toolbar, 48px for column headings and 144px for the launch deck. This leaves 1080px for 20 standard rows or 27 compact rows. A maximised Windows client can be one pixel shorter. Round the deck height down so the last row still fits. Warnings, background jobs and the favourites divider can reduce the row count.
+Fixed chrome takes 246px of vertical space at normal interface scaling, with 48px for the title bar, 60px for the toolbar, 36px for column headings and 102px for the launch deck. The Workshop mods footer is 92px high. Server and mod rows are 44px high, compact server rows are 36px high and the favourites divider is 28px high. Keep the virtualiser and rendered rows at the same height.
 
-Server and mod rows are 44px high. Compact server rows are 36px high. Keep the virtualiser and rendered rows at the same height. Interface scaling changes the effective viewport. Below 1024px navigation uses icons and the table omits Time. The deck hides its artwork below 1280px.
+At 2560 × 1440 with normal interface scaling, 1194px remains for rows, fitting 27 full standard rows or 33 compact rows. At the default 1440 × 860 window (1120 × 640 minimum), 614px remains for 13 standard rows or 17 compact rows. Warnings, background jobs and the favourites divider reduce the row count, and interface scaling changes the effective viewport. Below 1024px navigation uses icons and the table omits In-game time. Below 1100px active filter chips fold into the Filters count. Below 1280px the deck hides its artwork and Settings shows its icon only.
 
 After setup, a desktop with at least 3000 × 1600 logical pixels can show a one-time offer to enlarge the interface. Suggest 125%, or 150% on a desktop of at least 3600 × 2000 when the window can still fit 1120 × 640 after zooming. Leave the size unchanged until the player chooses. Remember either answer and respect manual size changes in Settings > Appearance.
 
@@ -34,7 +34,7 @@ Standard buttons are 36px high with 6px corners. Use 30px for compact controls. 
 ## Server browser
 
 - Keep the selected server when it remains in the list. Otherwise show the first available server. An address lookup may select a server outside the current filters. Leave empty lists clear of launch controls.
-- Each list has its own search and filters. Apply commits the choices and Escape discards them. Clear filters resets the filters immediately, keeps the search and closes the menu. Standing preferences for All servers persist between sessions. Pinned favourites in All servers still follow the search and stay above the filtered results.
+- Each list has its own search and filters. Apply filters commits the choices and Escape discards them. Clear filters resets the filters immediately, keeps the search and closes the menu. Standing preferences for All servers persist between sessions. Outside Ready to play and Find similar servers, pinned favourites in All servers still follow the search and stay above the filtered results.
 - The server count doubles as a refresh button. F5 also refreshes the current list. Settings > Appearance > Server list holds the Compact view, Show country flags and Show full country names switches. All three persist independently. Region defaults to a two-letter code.
 - Up and Down select rows, Home and End jump, Enter plays and Shift+F10 opens the row menu. Keep focus distinct from selection.
 - Details grows the launch bar upward from its fixed bottom edge. The image fills the bar's height. The server name, copyable address and Play move up together, revealing settings and required mods beneath them. Show missing mods first, then any version differences. Respect reduced motion. Escape returns focus to Details.
