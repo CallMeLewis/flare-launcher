@@ -367,8 +367,8 @@ pub fn game_version(dayz_dir: &Path) -> Option<String> {
   {
     return version.clone();
   }
-  // Read whole rather than mapped, so Steam is never kept from updating the file.
-  let version = std::fs::read(&exe).ok().and_then(|bytes| product_version(&bytes)).and_then(|v| short_version(&v));
+  // Avoid keeping a file mapping open across Steam updates.
+  let version = std::fs::File::open(&exe).ok().and_then(product_version).and_then(|v| short_version(&v));
   if version.is_none() {
     log::warn!("could not read the DayZ version from {}", exe.display());
   }
@@ -377,9 +377,22 @@ pub fn game_version(dayz_dir: &Path) -> Option<String> {
 }
 
 /// The ProductVersion in a program's version information, such as `1.30.164200.56`.
-fn product_version(bytes: &[u8]) -> Option<String> {
+fn product_version(mut file: impl std::io::Read + std::io::Seek) -> Option<String> {
   use pelite::pe64::{Pe, PeFile};
-  let info = PeFile::from_bytes(bytes).ok()?.resources().ok()?.version_info().ok()?;
+  use std::io::{Read, SeekFrom};
+  // The section table is in the headers. Read only the resources it points to.
+  let mut headers = Vec::new();
+  file.by_ref().take(65536).read_to_end(&mut headers).ok()?;
+  let pe = PeFile::from_bytes(&headers).ok()?;
+  let dir = pe.data_directory().get(pelite::image::IMAGE_DIRECTORY_ENTRY_RESOURCE)?;
+  let offset = pe.rva_to_file_offset(dir.VirtualAddress).ok()?;
+  file.seek(SeekFrom::Start(offset as u64)).ok()?;
+  if dir.Size > 16 * 1024 * 1024 {
+    return None;
+  }
+  let mut resources = Vec::new();
+  file.take(u64::from(dir.Size)).read_to_end(&mut resources).ok()?;
+  let info = pelite::resources::Resources::new(&resources, dir).version_info().ok()?;
   let language = *info.translation().first()?;
   info.value(language, "ProductVersion")
 }
@@ -581,7 +594,7 @@ mod tests {
 
   #[test]
   fn reads_no_version_from_a_file_that_isnt_a_program() {
-    assert_eq!(product_version(b"not a program"), None);
+    assert_eq!(product_version(std::io::Cursor::new(b"not a program")), None);
   }
 
   #[test]
