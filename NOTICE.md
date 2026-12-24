@@ -1,7 +1,7 @@
 # Third-party components
 
-Flare Launcher's own code is under the GNU General Public License v3 (see [LICENSE](LICENSE)). It also ships these
-components, which keep their own licences.
+Flare Launcher's own code is under the GNU General Public License v3 or later (see [LICENSE](LICENSE)). It also ships
+these components, which keep their own licences.
 
 ## Steamworks API
 
@@ -29,7 +29,7 @@ The images remain the property of their owners and are outside the licence for F
 | alteria | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3296994216) | [Image](https://images.steamusercontent.com/ugc/17611093240321424085/92F0F7F95E65994E5CA82B048C6F7576293DE2CF/) |
 | banov | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2415195639) | [Image](https://images.steamusercontent.com/ugc/12829672934503044063/8C2985CC064367533C4281CB8B415DD584018BD3/) |
 | bitterroot | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2906823750) | [Image](https://images.steamusercontent.com/ugc/2030595258165405405/7EB0E9BCD0A8D1814C85BE2F07D94ED48D9D6794/) |
-| chernarus2035 | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3638582966) | [Image](https://images.steamusercontent.com/ugc/13796124490528855127/93E75ED63CA33836C6EED61D3F222D9F481B30E5/) |
+| chernarus2035 | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3638582966) | Original no longer available<!-- https://images.steamusercontent.com/ugc/13796124490528855127/93E75ED63CA33836C6EED61D3F222D9F481B30E5/ --> |
 | chiemsee | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1580589252) | [Image](https://images.steamusercontent.com/ugc/775121827164181838/20DE9A92491C5E97647666CFADC648E5F164C04B/) |
 | deerisle | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1602372402) | [Image](https://images.steamusercontent.com/ugc/1603799371841456551/E105E78302070FF6FFCC08B44D731F86F038A1A2/) |
 | esseker | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2462896799) | [Image](https://images.steamusercontent.com/ugc/1763698400349238715/4F0A641B4F196D5E61933AAD2C6AD1A3BB57DA08/) |
@@ -49,6 +49,14 @@ The launcher bundles these fonts under the SIL Open Font License 1.1.
 - [Barlow Condensed](licenses/OFL-barlow-condensed.txt) © 2017 The Barlow Project Authors
 - [IBM Plex Sans](licenses/OFL-ibm-plex-sans.txt) © 2019 IBM Corp.
 - [JetBrains Mono](licenses/OFL-jetbrains-mono.txt) © 2020 The JetBrains Mono Project Authors
+
+## Country data and flags
+
+- `src-tauri/data/countries.bin` is derived by `scripts/update-countries.ts` from IPv4 ranges in the free
+  [IP Geolocation by DB-IP](https://db-ip.com) IP to Country Lite database, under CC BY 4.0 and also credited in
+  Settings > About.
+- Country flag SVGs come from [`country-flag-icons`](https://www.npmjs.com/package/country-flag-icons), under the
+  [MIT licence](licenses/MIT-country-flag-icons.txt).
 
 ## Libraries
 
