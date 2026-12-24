@@ -2,6 +2,12 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.5 - 2026-12-24
+
+- When Steam isn't running, Flare now offers to open Steam and continue your mod download or unsubscribe once it starts. It also retries briefly if Steam is still signing in.
+- On the Mods page, unsubscribing from multiple mods now shows progress, works through large selections in smaller groups and retries brief Steam errors. Any mods already removed stay cleared if Steam stops responding partway through.
+- Fixed servers that list a mod without a Workshop ID failing with unclear Steam errors. Those mods are now marked No Workshop ID in the server panel, and joining tells you to ask the server owner for installation instructions.
+
 ## 2.1.0-beta.4 - 2026-12-22
 
 - Take a guided tour of the server browser during first-time setup or from Settings > Launcher > Welcome tour.
