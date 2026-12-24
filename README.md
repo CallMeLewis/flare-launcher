@@ -8,10 +8,13 @@
   </p>
 </div>
 
-Flare Launcher is a server browser and mod launcher for DayZ, for Windows and Linux. Pick a server and press Play: it
+Flare Launcher is a server browser and mod launcher for DayZ, for Windows and Linux. Pick a server and press Play. It
 downloads the mods that server needs through Steam, then starts the game and joins.
 
-![Flare Launcher showing the server list](docs/screenshot.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/launcher-light.webp">
+  <img src="docs/launcher-dark.webp" alt="Flare Launcher 2.0 server browser">
+</picture>
 
 ## Download
 
@@ -21,30 +24,43 @@ version in [CHANGELOG.md](CHANGELOG.md).
 
 You need Steam with DayZ installed.
 
-- **Windows 10 and 11** — Download from the official site above or the [GitHub releases](https://github.com/CallMeLewis/flare-launcher/releases).
+- **Windows 10 and 11.** Download from the official site above or the [GitHub releases](https://github.com/CallMeLewis/flare-launcher/releases).
   The installer is signed. SmartScreen can still warn about a new release. Check Properties → Digital Signatures,
   select the signature and open Details. Verify the signature is valid and the publisher matches the official release.
   Stop if the signature is missing, invalid or unexpected.
-- **Linux:** choose the `.deb` (Ubuntu, Debian, Mint), the `.rpm` (Fedora, openSUSE) or the AppImage (Steam Deck,
+- **Linux.** Choose the `.deb` (Ubuntu, Debian, Mint), the `.rpm` (Fedora, openSUSE) or the AppImage (Steam Deck,
   Arch and any other Linux). Open the `.deb` or `.rpm` to install it. For the AppImage, allow it to run as a program
-  (right-click it, then Properties), double-click it, and choose Add when it offers to add itself to your app menu.
-  DayZ runs through Steam's Proton. Works on Ubuntu 22.04, Debian 12 and newer.
+  (right-click it, then Properties), double-click it, and add it to your app menu during first-time setup or when
+  prompted. DayZ runs through Steam's Proton. Works on Ubuntu 22.04, Debian 12 and newer.
 
 ## What it does
+
+In stable 2.0, Flare Launcher includes these core features.
 
 - Lists about 10,000 DayZ servers, with live ping and player counts.
 - Search by server name, map, address or mod, and narrow the list with filters for map, version, mods, ping, server
   type and more.
-- Keeps your favourite and recently joined servers at hand.
-- Shows the mods a server needs. Play downloads any that are missing or out of date, then starts DayZ and joins.
-- Download mods only gets a server's mods without starting the game.
+- Keeps your favourite, recently joined and LAN servers at hand, plus direct lookup with Join by IP.
+- Shows the mods a server needs below the list and in Details. Play downloads any that are missing or out of date, then
+  starts DayZ and joins.
+- Download mods only in Details and the server menu gets a server's mods without starting the game, and the Workshop
+  mods page updates, verifies and unsubscribes mods.
 - Launch options for common DayZ startup settings, plus your own.
-- Light and dark themes, and stable and beta update channels.
+- Light and dark themes, interface scaling, five languages and stable and beta update channels.
+
+The 2.1 beta channel (up to 2.1.0-beta.5) adds these improvements.
+
+- Server discovery with the Ready to play filter, Find similar servers, Population and alerts, and favourites import
+  from a compatible launcher settings file.
+- Per-mod updates on the Workshop mods page, plus an automatic Steam startup prompt for mod downloads and unsubscribes.
+- The Welcome tour, searchable Settings, and optional country flags and full country names in Region.
 
 ## Privacy
 
-Read the [privacy policy](PRIVACY.md) or open Settings → Privacy to manage live server queries, Discord activity,
-recent servers, saved passwords and diagnostic reports.
+Read the [privacy policy](PRIVACY.md). Unreleased builds on `main` after 2.1.0-beta.5 add Settings → Privacy with the
+full controls for live server queries, Discord activity, recent servers, saved passwords, diagnostic reports and the
+offline privacy policy. First-time setup lets you choose live server queries and Discord activity before browsing
+starts. Stable 2.0 and beta builds up to 2.1.0-beta.5 do not include the Privacy section yet.
 
 ## Building it yourself
 
@@ -52,9 +68,10 @@ See [docs/development.md](docs/development.md) for running it from source, tests
 
 ## Licence
 
-Flare Launcher is free software under the [GNU General Public License v3](LICENSE). The name and icon aren't covered
-by the licence: if you share a modified version, give it a name and icon of its own. See [TRADEMARKS.md](TRADEMARKS.md).
-Third-party components, including Steam's library and the fonts, are listed in [NOTICE.md](NOTICE.md).
+Flare Launcher is free software under the [GNU General Public License v3 or later](LICENSE) (`GPL-3.0-or-later`). The
+name and icon aren't covered by the licence. If you share a modified version, give it a name and icon of its own. See
+[TRADEMARKS.md](TRADEMARKS.md). Third-party components, including Steam's library, map artwork, country data, flags and
+fonts, are listed in [NOTICE.md](NOTICE.md).
 
 Flare Launcher is an independent project. It is not made or endorsed by Bohemia Interactive. DayZ is a trademark of
 Bohemia Interactive a.s.
