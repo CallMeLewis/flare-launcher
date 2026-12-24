@@ -1,7 +1,4 @@
-//! Reports a player chooses to send when something fails: what they were doing, the error, how the launcher and
-//! Steam are set up, and the launcher's last few log lines. The player sees the whole report before it's sent, and
-//! nothing is sent without them asking. A report never holds server names or addresses, and paths in it have the
-//! home folder replaced with `~`.
+//! Only fixed event descriptions go into optional, player-reviewed diagnostics.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -20,7 +17,7 @@ const REPORT_URL: &str = "https://stats.darkzone.dev/api/report";
 /// locally (`http://127.0.0.1:5174/api/report`).
 const TEST_URL_VAR: &str = "DZSL_REPORT_URL";
 
-/// How many log lines a report carries, the newest last.
+/// How many recent lines to retain in memory, the newest last.
 const KEPT_LINES: usize = 30;
 
 /// The longest note a player can add, in characters.
@@ -43,11 +40,11 @@ pub enum Problem {
   Update,
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
   problem: Problem,
-  /// The error as the interface received it: the launcher's own as `{message, values}`, anything else as text.
+  /// Fixed failure category without its arguments.
   error: Option<Value>,
   version: String,
   /// `windows` or `linux`.
@@ -105,7 +102,7 @@ pub fn keep_log() {
 }
 
 /// Logs panics, which a release build otherwise loses: it has no console, and a panic in a command leaves the interface
-/// waiting for an answer that never comes. Logged, it shows in the next report.
+/// waiting for an answer that never comes. Only the event category can appear in a report.
 pub fn log_panics() {
   let default = std::panic::take_hook();
   std::panic::set_hook(Box::new(move |info| {
@@ -126,7 +123,7 @@ pub fn log_panics() {
 /// The longest interface error kept, in characters: enough for the error and the first few components it passed through.
 const MAX_INTERFACE_ERROR: usize = 600;
 
-/// Logs an error the interface couldn't recover from, so the next report shows it.
+/// Logs an error the interface couldn't recover from. Its details stay local.
 #[tauri::command]
 pub fn log_interface_error(message: String) {
   let message: String = message.chars().take(MAX_INTERFACE_ERROR).collect();
@@ -147,6 +144,9 @@ pub fn recent_lines() -> Vec<String> {
   RECORDER.lines.lock().unwrap().iter().cloned().collect()
 }
 
+// Keep several previews so overlapping preparations never replace the snapshot being sent.
+static PREVIEWS: Mutex<VecDeque<Report>> = Mutex::new(VecDeque::new());
+
 /// Builds the report for a failure, for the player to look over before sending.
 #[tauri::command]
 pub async fn prepare_report(
@@ -154,13 +154,12 @@ pub async fn prepare_report(
   problem: Problem,
   error: Option<Value>,
   dayz_dir: Option<String>,
+  include_logs: bool,
 ) -> Report {
   let install = crate::steam::locate(dayz_dir.as_deref());
-  let home = std::env::home_dir();
-  let scrub = |text: &str| scrub_text(text, home.as_deref());
-  Report {
+  let report = Report {
     problem,
-    error: error.map(|error| scrub_error(error, &scrub)),
+    error: error.as_ref().map(safe_error),
     version: app.package_info().version.to_string(),
     platform: std::env::consts::OS.to_string(),
     install_format: tauri_plugin_flare_updater::install_format().to_string(),
@@ -170,14 +169,28 @@ pub async fn prepare_report(
     dayz_found: install.is_some(),
     game_version: install.as_ref().and_then(|install| crate::steam::game_version(&install.dayz_dir)),
     low_map_count: crate::launch::low_map_count(),
-    log: recent_lines().iter().map(|line| scrub(line)).collect(),
-  }
+    log: if include_logs {
+      recent_lines().iter().filter_map(|line| event_name(line).map(String::from)).collect()
+    } else {
+      vec![]
+    },
+  };
+  let mut previews = PREVIEWS.lock().unwrap();
+  previews.push_front(report.clone());
+  previews.truncate(4);
+  report
+}
+
+fn matches_preview(previews: &VecDeque<Report>, report: &Report, note: &str) -> bool {
+  note.chars().count() <= MAX_NOTE && previews.contains(report)
 }
 
 /// Sends a report the player has looked over, with their note.
 #[tauri::command]
 pub async fn send_report(http: tauri::State<'_, reqwest::Client>, report: Report, note: String) -> Result<()> {
-  let note: String = note.trim().chars().take(MAX_NOTE).collect();
+  if !matches_preview(&PREVIEWS.lock().unwrap(), &report, &note) {
+    return Err(text!("Reopen the report and review it again.").into());
+  }
   let url = cfg!(debug_assertions).then(|| std::env::var(TEST_URL_VAR).ok()).flatten();
   let failed = |error: String| text!("The report couldn't be sent: {error}", error = error);
   let response = http
@@ -193,122 +206,98 @@ pub async fn send_report(http: tauri::State<'_, reqwest::Client>, report: Report
 }
 
 fn system_name() -> String {
-  let name = sysinfo::System::long_os_version().unwrap_or_else(|| std::env::consts::OS.to_string());
-  match sysinfo::System::kernel_version() {
-    Some(kernel) if cfg!(target_os = "linux") => format!("{name}, kernel {kernel}"),
-    _ => name,
-  }
+  // No host name, custom kernel suffix or arbitrary OS release text.
+  let version = sysinfo::System::os_version().unwrap_or_default();
+  let number: String = version.chars().take_while(|c| c.is_ascii_digit() || *c == '.').take(16).collect();
+  format!("{} {number}", std::env::consts::OS).trim_end().to_string()
 }
 
-/// Keeps what helps to find the problem and leaves out what could say who or where the player is: numbers stay as
-/// they are, an `error` value from the system keeps its text with the home folder hidden, and every other value, such
-/// as a server's address, is left out.
-fn scrub_error(error: Value, scrub: &impl Fn(&str) -> String) -> Value {
-  match error {
-    Value::String(text) => Value::String(scrub(&text)),
-    Value::Object(mut fields) => {
-      if let Some(Value::Object(values)) = fields.get_mut("values") {
-        for (name, value) in values.iter_mut() {
-          *value = match value {
-            Value::Number(_) => value.clone(),
-            Value::String(text) if name == "error" => Value::String(scrub(text)),
-            _ => Value::String("(left out)".into()),
-          };
-        }
-      }
-      Value::Object(fields)
-    }
-    _ => Value::Null,
-  }
+fn safe_error(value: &Value) -> Value {
+  let message = value.get("message").and_then(Value::as_str).or_else(|| value.as_str()).unwrap_or_default();
+  let categories = [
+    ("Steam couldn't download", "Workshop download failed"),
+    ("Steam couldn't be reached", "Steam unavailable"),
+    ("Steam closed", "Steam closed"),
+    ("Steam couldn't unsubscribe", "Workshop unsubscribe failed"),
+    ("DayZ couldn't be started", "Game launch failed"),
+    ("DayZ wasn't found", "Game installation unavailable"),
+    ("The launcher couldn't make", "Mod directory unavailable"),
+    ("A required mod has no Workshop ID", "Missing Workshop ID"),
+    ("That server is no longer", "Server unavailable"),
+  ];
+  Value::from(
+    categories
+      .into_iter()
+      .find_map(|(prefix, label)| message.starts_with(prefix).then_some(label))
+      .unwrap_or("Other error"),
+  )
 }
 
-/// Replaces the home folder in paths with `~`, so the player's account name stays out of the report. Windows paths
-/// don't care about case and may be written with either slash.
-fn scrub_text(text: &str, home: Option<&std::path::Path>) -> String {
-  let Some(home) = home.map(|home| home.to_string_lossy().trim_end_matches(['/', '\\']).to_string()) else {
-    return text.to_string();
-  };
-  if home.len() < 2 {
-    return text.to_string();
-  }
-  if cfg!(windows) {
-    let text = replace_folder(text, &home, true);
-    replace_folder(&text, &home.replace('\\', "/"), true)
-  } else {
-    replace_folder(text, &home, false)
-  }
-}
-
-/// Replaces every copy of a folder's path with `~`, but not a longer name that starts the same, such as
-/// `/home/alexander` for `/home/alex`. Windows ignores the case of ASCII letters.
-fn replace_folder(text: &str, folder: &str, ignore_case: bool) -> String {
-  let (haystack, needle) =
-    if ignore_case { (text.to_ascii_lowercase(), folder.to_ascii_lowercase()) } else { (text.into(), folder.into()) };
-  let mut result = String::with_capacity(text.len());
-  let mut rest = 0;
-  for (start, _) in haystack.match_indices(&needle) {
-    let end = start + needle.len();
-    let whole = text[end..].chars().next().is_none_or(|next| !next.is_alphanumeric());
-    if start < rest || !whole {
-      continue;
-    }
-    result.push_str(&text[rest..start]);
-    result.push('~');
-    rest = end;
-  }
-  result.push_str(&text[rest..]);
-  result
+// Raw messages may contain paths, account numbers or third-party text. Never interpolate them.
+fn event_name(line: &str) -> Option<&'static str> {
+  const EVENTS: &[(&str, &str)] = &[
+    ("WARN could not create ", "Mod directory creation failed"),
+    ("WARN could not replace ", "Mod link replacement failed"),
+    ("WARN could not link ", "Mod link creation failed"),
+    ("WARN could not read the DayZ version", "Game version unavailable"),
+    ("WARN could not connect to Steam", "Steam connection failed"),
+    ("WARN could not check the Workshop", "Workshop check failed"),
+    ("WARN could not look up subscribed mods", "Subscription lookup failed"),
+    ("WARN Steam did not accept", "Download request declined"),
+    ("WARN no mod moved", "Download stalled"),
+    ("WARN Steam closed", "Steam closed"),
+    ("WARN Steam could not unsubscribe", "Unsubscribe failed"),
+    ("WARN server list:", "Server list request failed"),
+    ("ERROR Panicked", "Launcher error"),
+    ("ERROR Interface error:", "Interface error"),
+    ("INFO Discord status stopped:", "Discord connection closed"),
+  ];
+  EVENTS.iter().find_map(|(prefix, label)| line.starts_with(prefix).then_some(*label))
 }
 
 #[cfg(test)]
 mod tests {
-  use std::path::Path;
-
-  use serde_json::json;
-
   use super::*;
 
-  fn scrub(text: &str) -> String {
-    let home = if cfg!(windows) { r"C:\Users\Alex" } else { "/home/alex" };
-    scrub_text(text, Some(Path::new(home)))
+  #[test]
+  fn only_accepts_previewed_reports_and_bounded_notes() {
+    let mut report = Report {
+      problem: Problem::Join,
+      error: None,
+      version: "1.0".into(),
+      platform: "linux".into(),
+      install_format: "deb".into(),
+      channel: tauri_plugin_flare_updater::UpdateChannel::Stable,
+      system: "linux".into(),
+      steam: None,
+      dayz_found: false,
+      game_version: None,
+      low_map_count: None,
+      log: vec![],
+    };
+    assert!(!matches_preview(&VecDeque::new(), &report, ""));
+    let previews = VecDeque::from([report.clone()]);
+    assert!(matches_preview(&previews, &report, &"é".repeat(MAX_NOTE)));
+    assert!(!matches_preview(&previews, &report, &"é".repeat(MAX_NOTE + 1)));
+    report.log.push("unreviewed event".into());
+    assert!(!matches_preview(&previews, &report, ""));
+    report.log.clear();
+    report.error = Some(Value::from("unreviewed error"));
+    assert!(!matches_preview(&previews, &report, ""));
   }
 
   #[test]
-  fn hides_the_home_folder() {
-    if cfg!(windows) {
-      assert_eq!(scrub(r"Couldn't open c:\users\alex\Steam\x"), r"Couldn't open ~\Steam\x");
-      assert_eq!(scrub("Couldn't open C:/Users/Alex/Steam"), "Couldn't open ~/Steam");
-    } else {
-      assert_eq!(scrub("Couldn't open /home/alex/.steam/steam"), "Couldn't open ~/.steam/steam");
-    }
-    assert_eq!(scrub("Steam couldn't be reached."), "Steam couldn't be reached.");
-  }
-
-  #[test]
-  fn leaves_a_longer_folder_name_alone() {
-    let other = if cfg!(windows) { r"C:\Users\Alexander\x" } else { "/home/alexander/x" };
-    assert_eq!(scrub(other), other);
-  }
-
-  #[test]
-  fn keeps_counts_and_system_errors_but_leaves_out_other_values() {
-    let error = json!({
-      "message": "Couldn't find {host}. Check the address and try again.",
-      "values": { "host": "dayz.example.com", "failures": 2, "error": "Access is denied." },
-    });
+  fn excludes_free_text_and_unrecognised_events() {
+    let private = "D:/Alex/DayZ 192.0.2.1:2302 private.example -password=test 76561197960265728";
+    assert_eq!(event_name(&format!("WARN could not link {private}")), Some("Mod link creation failed"));
+    assert_eq!(event_name(private), None);
     assert_eq!(
-      scrub_error(error, &scrub),
-      json!({
-        "message": "Couldn't find {host}. Check the address and try again.",
-        "values": { "host": "(left out)", "failures": 2, "error": "Access is denied." },
-      })
+      safe_error(
+        &serde_json::json!({"message":"DayZ couldn't be started: {error}","values":{"error":private},"extra":private})
+      ),
+      "Game launch failed"
     );
-  }
-
-  #[test]
-  fn scrubs_errors_sent_as_text() {
-    let (path, scrubbed) = if cfg!(windows) { (r"C:\Users\Alex\x", r"~\x") } else { ("/home/alex/x", "~/x") };
-    assert_eq!(scrub_error(json!(format!("No such file: {path}")), &scrub), json!(format!("No such file: {scrubbed}")));
+    assert_eq!(safe_error(&Value::from(private)), "Other error");
   }
 
   #[test]

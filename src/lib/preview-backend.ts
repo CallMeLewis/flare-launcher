@@ -2,18 +2,7 @@
 // browser. Mirrors `src-tauri/src/servers.rs`.
 
 import { needsDownload } from "./mods";
-import type {
-  BackendText,
-  Install,
-  Mod,
-  ModCheck,
-  Ping,
-  Problem,
-  Report,
-  ServerList,
-  ServerRow,
-  SubscribedMod,
-} from "./types";
+import type { Install, Mod, ModCheck, Ping, Problem, Report, ServerList, ServerRow, SubscribedMod } from "./types";
 
 const OWN_LIST_URL = "https://servers.darkzone.dev/v1/servers";
 const OWN_LIVE_URL = "https://servers.darkzone.dev/v1/live";
@@ -236,6 +225,10 @@ export async function savePassword(serverId: string, password: string): Promise<
   passwords.set(serverId, password);
 }
 
+export function forgetPasswords() {
+  passwords.clear();
+}
+
 export async function forgetPassword(serverId: string): Promise<void> {
   passwords.delete(serverId);
 }
@@ -270,10 +263,10 @@ export async function unsubscribeMods(ids: number[]): Promise<void> {
 }
 
 /** A report like the backend builds, to work on the report dialog in a browser. */
-export async function prepareReport(problem: Problem, error: unknown): Promise<Report> {
+export async function prepareReport(problem: Problem, error: unknown, includeLogs: boolean): Promise<Report> {
   return {
     problem,
-    error: (error as BackendText | string | null) ?? null,
+    error: error ? "Other error" : null,
     version: __APP_VERSION__,
     platform: "linux",
     installFormat: "unknown",
@@ -283,7 +276,7 @@ export async function prepareReport(problem: Problem, error: unknown): Promise<R
     dayzFound: true,
     gameVersion: "1.30.164200",
     lowMapCount: null,
-    log: ["WARN could not connect to Steam: Steam is not running (NoSteamClient)"],
+    log: includeLogs ? ["Steam connection failed"] : [],
   };
 }
 

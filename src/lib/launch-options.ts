@@ -33,9 +33,14 @@ export const LAUNCH_OPTIONS: { key: Toggle; flag: string; label: MessageDescript
     },
   ];
 
+// Discard the tail on migration. A quoted password can contain spaces and option-like text.
+export function safeParameters(value: string): string {
+  return value.replace(/(^|\s)["']*[-+/]+password(?=["'=:\s]|$).*/is, "");
+}
+
 /** The extra startup flags the settings add to every launch. */
 export function launchArgs(settings: Settings): string {
   const flags = LAUNCH_OPTIONS.filter((option) => settings[option.key]).map((option) => option.flag);
-  const extra = settings.extraArgs.trim();
+  const extra = safeParameters(settings.extraArgs).trim();
   return [...flags, ...(extra ? [extra] : [])].join(" ");
 }

@@ -109,9 +109,12 @@ export const backend = {
       ? Promise.resolve({ mods: null, differing: [], unreadable: [] })
       : invoke("check_server_mods", { dayzDir: dayzDir || null, serverId }),
 
-  /** The mods the player is subscribed to. Resolves to `null` when DayZ isn't found. */
-  subscribedMods: (dayzDir: string): Promise<SubscribedMod[] | null> =>
-    isPreview ? preview().then((p) => p.subscribedMods()) : invoke("subscribed_mods", { dayzDir: dayzDir || null }),
+  /** Changes on sign-in or sign-out without passing the account number to the webview. */
+  subscriptionSession: (): Promise<number | null> => (isPreview ? Promise.resolve(1) : invoke("subscription_session")),
+  subscribedMods: (dayzDir: string, session: number, online: boolean): Promise<SubscribedMod[] | null> =>
+    isPreview
+      ? preview().then((p) => p.subscribedMods())
+      : invoke("subscribed_mods", { session, online, dayzDir: dayzDir || null }),
 
   /** Unsubscribes from the mods in Steam, which then removes them from this computer. */
   unsubscribeMods: async (
@@ -146,6 +149,9 @@ export const backend = {
     isPreview
       ? preview().then((p) => p.savePassword(serverId, password))
       : invoke("save_password", { serverId, password }),
+
+  forgetPasswords: (): Promise<void> =>
+    isPreview ? preview().then((p) => p.forgetPasswords()) : invoke("forget_passwords"),
 
   forgetPassword: (serverId: string): Promise<void> =>
     isPreview ? preview().then((p) => p.forgetPassword(serverId)) : invoke("forget_password", { serverId }),
@@ -231,11 +237,11 @@ export const backend = {
   },
 
   /** Builds a report of a failure for the player to look over. `error` is what the failed command rejected with. */
-  prepareReport: (problem: Problem, error: unknown, dayzDir: string): Promise<Report> => {
+  prepareReport: (problem: Problem, error: unknown, dayzDir: string, includeLogs: boolean): Promise<Report> => {
     const sent = error instanceof Error ? error.message : (error ?? null);
     return isPreview
-      ? preview().then((p) => p.prepareReport(problem, sent))
-      : invoke("prepare_report", { problem, error: sent, dayzDir: dayzDir || null });
+      ? preview().then((p) => p.prepareReport(problem, sent, includeLogs))
+      : invoke("prepare_report", { problem, error: sent, includeLogs, dayzDir: dayzDir || null });
   },
 
   /** Sends a report the player has looked over, with their note. */

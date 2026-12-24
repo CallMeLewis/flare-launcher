@@ -1,3 +1,4 @@
+import { safeParameters } from "./launch-options";
 import { LOCALES } from "./i18n";
 import type { Settings } from "./types";
 
@@ -15,7 +16,9 @@ export const DEFAULT_SETTINGS: Settings = {
   noPause: false,
   windowed: false,
   afterLaunch: "keep",
-  discordStatus: true,
+  discordStatus: false,
+  liveQueries: true,
+  rememberRecent: true,
 };
 
 /** At the default zoom, screen dimensions already account for desktop scaling.
@@ -38,5 +41,6 @@ export function restoreSettings(stored: Partial<Settings>): Settings {
   if (!["light", "dark"].includes(settings.theme)) settings.theme = "system";
   if (!["close", "minimise"].includes(settings.afterLaunch)) settings.afterLaunch = "keep";
   if (!(settings.uiScale >= 0.9 && settings.uiScale <= 1.5)) settings.uiScale = 1;
+  settings.extraArgs = safeParameters(settings.extraArgs);
   return settings;
 }

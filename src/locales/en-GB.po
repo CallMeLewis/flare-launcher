@@ -223,6 +223,10 @@ msgstr "About {duration} left"
 msgid "About {seconds} sec left"
 msgstr "About {seconds} sec left"
 
+#: src/components/privacy-settings.tsx
+msgid "Activity"
+msgstr "Activity"
+
 #: src/hooks/use-app-menu-offer.ts
 msgid "Add"
 msgstr "Add"
@@ -377,8 +381,10 @@ msgstr "Browse servers"
 
 #: src/components/join-address-dialog.tsx
 #: src/components/mods-page.tsx
+#: src/components/privacy-settings.tsx
 #: src/components/report-dialog.tsx
 #: src/components/server-password-dialog.tsx
+#: src/components/workshop-consent.tsx
 #: src/lib/backend.ts
 msgid "Cancel"
 msgstr "Cancel"
@@ -411,6 +417,10 @@ msgstr "Check for and download updates in the background."
 #: src/lib/shared-messages.ts
 msgid "Check for updates"
 msgstr "Check for updates"
+
+#: src/components/privacy-settings.tsx
+msgid "Check ping, players and mods automatically. Server operators can see your IP address."
+msgstr "Check ping, players and mods automatically. Server operators can see your IP address."
 
 #: src/components/shared-interface.tsx
 msgid "Check players, queue, ping and mods again from the server panel."
@@ -456,6 +466,10 @@ msgstr "Choose one to add it as a filter, or press Enter to search names for “
 msgid "Choose the DayZ folder"
 msgstr "Choose the DayZ folder"
 
+#: src/components/settings-dialog.tsx
+msgid "Choose what Flare shares and remembers."
+msgstr "Choose what Flare shares and remembers."
+
 #: src/components/first-run-dialog.tsx
 msgid "Choose what happens to Flare."
 msgstr "Choose what happens to Flare."
@@ -469,6 +483,10 @@ msgstr "Choose which builds to receive."
 #: src/components/server-toolbar.tsx
 msgid "Clear filters"
 msgstr "Clear filters"
+
+#: src/components/privacy-settings.tsx
+msgid "Clear history"
+msgstr "Clear history"
 
 #: src/components/mods-page.tsx
 #: src/components/server-toolbar.tsx
@@ -512,6 +530,7 @@ msgid "Continents"
 msgstr "Continents"
 
 #: src/components/server-password-dialog.tsx
+#: src/components/workshop-consent.tsx
 msgid "Continue"
 msgstr "Continue"
 
@@ -546,7 +565,6 @@ msgstr "Copy the commands"
 msgid "Couldn't add Flare Launcher to the app menu"
 msgstr "Couldn't add Flare Launcher to the app menu"
 
-#: src/App.tsx
 #: src/components/server-detail.tsx
 msgid "Couldn't check your mods"
 msgstr "Couldn't check your mods"
@@ -736,12 +754,15 @@ msgstr "Details"
 msgid "Details to send"
 msgstr "Details to send"
 
+#: src/components/privacy-settings.tsx
+msgid "Diagnostics"
+msgstr "Diagnostics"
+
 #: src/components/server-detail.tsx
 msgid "Different version from the server"
 msgstr "Different version from the server"
 
-#: src/components/first-run-dialog.tsx
-#: src/components/settings-dialog.tsx
+#: src/components/privacy-settings.tsx
 msgid "Discord activity"
 msgstr "Discord activity"
 
@@ -817,6 +838,10 @@ msgstr "Downloading update… {percent}%"
 msgid "Downloading version {version}… {percent}%"
 msgstr "Downloading version {version}… {percent}%"
 
+#: src/components/workshop-consent.tsx
+msgid "Downloading Workshop mods"
+msgstr "Downloading Workshop mods"
+
 #: src/lib/shared-messages.ts
 msgid "Downloading…"
 msgstr "Downloading…"
@@ -824,6 +849,11 @@ msgstr "Downloading…"
 #: src/App.tsx
 msgid "DZSA favourites added: {count}"
 msgstr "DZSA favourites added: {count}"
+
+#: src/components/settings-dialog.tsx
+#: src/lib/backend-messages.ts
+msgid "Enter passwords in the server password dialog."
+msgstr "Enter passwords in the server password dialog."
 
 #: src/components/server-password-dialog.tsx
 msgid "Enter server password"
@@ -945,6 +975,14 @@ msgstr "Follow {platform} or choose a theme."
 msgid "Follow {platform} or select a colour scheme."
 msgstr "Follow {platform} or select a colour scheme."
 
+#: src/components/privacy-settings.tsx
+msgid "Forget all saved server passwords? You will need to enter them again."
+msgstr "Forget all saved server passwords? You will need to enter them again."
+
+#: src/components/privacy-settings.tsx
+msgid "Forget passwords"
+msgstr "Forget passwords"
+
 #: src/components/settings-dialog.tsx
 msgid "Found automatically from Steam"
 msgstr "Found automatically from Steam"
@@ -1048,6 +1086,10 @@ msgstr "In game"
 msgid "In-game time"
 msgstr "In-game time"
 
+#: src/components/report-dialog.tsx
+msgid "Include recent diagnostic events"
+msgstr "Include recent diagnostic events"
+
 #: src/lib/shared-messages.ts
 msgid "Install and restart"
 msgstr "Install and restart"
@@ -1117,6 +1159,10 @@ msgstr "Keep 100%"
 msgid "Keep DayZ active when you switch windows."
 msgstr "Keep DayZ active when you switch windows."
 
+#: src/components/privacy-settings.tsx
+msgid "Keep favourites and saved passwords."
+msgstr "Keep favourites and saved passwords."
+
 #: src/lib/launch-options.ts
 msgid "Keep running in the background"
 msgstr "Keep running in the background"
@@ -1152,15 +1198,14 @@ msgstr "Learn how to find a server, manage mods and join a game."
 msgid "Leave blank to use the name set in DayZ."
 msgstr "Leave blank to use the name set in DayZ."
 
-#: src/components/first-run-dialog.tsx
-#: src/components/settings-dialog.tsx
-msgid "Lets your Discord friends see you're using Flare Launcher. It closes when DayZ starts, so they won't see when you're in game."
-msgstr "Lets your Discord friends see you're using Flare Launcher. It closes when DayZ starts, so they won't see when you're in game."
-
 #: src/components/settings-dialog.tsx
 #: src/lib/shared-messages.ts
 msgid "Light"
 msgstr "Light"
+
+#: src/components/privacy-settings.tsx
+msgid "Live server queries"
+msgstr "Live server queries"
 
 #: src/components/server-activity.tsx
 msgid "Loading population history…"
@@ -1173,6 +1218,10 @@ msgstr "Loading servers"
 #: src/components/mods-page.tsx
 msgid "Loading your mods"
 msgstr "Loading your mods"
+
+#: src/components/privacy-settings.tsx
+msgid "Local data"
+msgstr "Local data"
 
 #: src/lib/shared-messages.ts
 msgid "Made by {author}"
@@ -1479,6 +1528,10 @@ msgstr "Open Steam"
 msgid "Open Steam and sign in to continue. Flare will retry automatically."
 msgstr "Open Steam and sign in to continue. Flare will retry automatically."
 
+#: src/components/mods-page.tsx
+msgid "Open Steam and sign in to view your subscribed mods."
+msgstr "Open Steam and sign in to view your subscribed mods."
+
 #: src/App.tsx
 msgid "Other servers"
 msgstr "Other servers"
@@ -1531,10 +1584,23 @@ msgstr "Population and alerts"
 msgid "Population history is unavailable."
 msgstr "Population history is unavailable."
 
+#: src/components/settings-dialog.tsx
+msgid "Privacy"
+msgstr "Privacy"
+
+#: src/components/privacy-settings.tsx
+msgid "Privacy policy"
+msgstr "Privacy policy"
+
+#: src/components/privacy-settings.tsx
 #: src/components/report-dialog.tsx
 #: src/components/settings-dialog.tsx
 msgid "Problem report"
 msgstr "Problem report"
+
+#: src/components/privacy-settings.tsx
+msgid "Read the policy offline in English."
+msgstr "Read the policy offline in English."
 
 #: src/lib/shared-messages.ts
 msgid "Read what changed in this version."
@@ -1557,6 +1623,10 @@ msgstr "Real time until night falls on this server."
 #: src/components/app-sidebar.tsx
 msgid "Recent"
 msgstr "Recent"
+
+#: src/components/privacy-settings.tsx
+msgid "Recent servers"
+msgstr "Recent servers"
 
 #: src/components/shared-interface.tsx
 msgid "Refresh a single server"
@@ -1590,6 +1660,10 @@ msgstr "Reload"
 msgid "Remember password on this computer"
 msgstr "Remember password on this computer"
 
+#: src/components/privacy-settings.tsx
+msgid "Remember recently joined servers"
+msgstr "Remember recently joined servers"
+
 #: src/components/settings-dialog.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -1601,6 +1675,14 @@ msgstr "Remove {name}"
 #: src/components/server-table.tsx
 msgid "Remove {name} from favourites"
 msgstr "Remove {name} from favourites"
+
+#: src/components/privacy-settings.tsx
+msgid "Remove all Flare server passwords from this computer’s password store."
+msgstr "Remove all Flare server passwords from this computer’s password store."
+
+#: src/components/privacy-settings.tsx
+msgid "Remove all recent servers? Your favourites and passwords will stay saved."
+msgstr "Remove all recent servers? Your favourites and passwords will stay saved."
 
 #: src/components/server-toolbar.tsx
 msgid "Remove filter: {label}"
@@ -1618,6 +1700,10 @@ msgstr "Remove from favourites"
 #: src/components/settings-dialog.tsx
 msgid "Removed from the app menu"
 msgstr "Removed from the app menu"
+
+#: src/lib/backend-messages.ts
+msgid "Reopen the report and review it again."
+msgstr "Reopen the report and review it again."
 
 #: src/components/report-dialog.tsx
 msgid "Report sent"
@@ -1639,6 +1725,7 @@ msgstr "Restart to update to version {version}"
 msgid "Restore down"
 msgstr "Restore down"
 
+#: src/components/privacy-settings.tsx
 #: src/components/settings-dialog.tsx
 msgid "Review diagnostic information before sending."
 msgstr "Review diagnostic information before sending."
@@ -1676,9 +1763,21 @@ msgstr "Same as mine"
 msgid "Same as mine <0>({gameVersion})</0>"
 msgstr "Same as mine <0>({gameVersion})</0>"
 
+#: src/components/privacy-settings.tsx
+msgid "Save the last 30 servers on this computer."
+msgstr "Save the last 30 servers on this computer."
+
 #: src/components/welcome-tour.tsx
 msgid "Save your favourites"
 msgstr "Save your favourites"
+
+#: src/components/privacy-settings.tsx
+msgid "Saved server passwords"
+msgstr "Saved server passwords"
+
+#: src/components/privacy-settings.tsx
+msgid "Saved server passwords removed."
+msgstr "Saved server passwords removed."
 
 #: src/lib/shared-messages.ts
 msgid "Scale text, controls and server rows."
@@ -1742,6 +1841,7 @@ msgid "Send a report"
 msgstr "Send a report"
 
 #: src/components/game-start-dialog.tsx
+#: src/components/privacy-settings.tsx
 #: src/components/report-dialog.tsx
 #: src/components/settings-dialog.tsx
 #: src/lib/report.ts
@@ -1754,8 +1854,8 @@ msgid "Sending…"
 msgstr "Sending…"
 
 #: src/components/report-dialog.tsx
-msgid "Sends the details below to the launcher's developer to help fix the problem. Server names and addresses are left out."
-msgstr "Sends the details below to the launcher's developer to help fix the problem. Server names and addresses are left out."
+msgid "Sends the details below to the launcher's developer to help fix the problem. Only include a note if you want to share it."
+msgstr "Sends the details below to the launcher's developer to help fix the problem. Only include a note if you want to share it."
 
 #: src/components/server-table.tsx
 msgid "Server"
@@ -1835,6 +1935,10 @@ msgstr "Settings"
 msgid "Setup"
 msgstr "Setup"
 
+#: src/components/privacy-settings.tsx
+msgid "Show browsing and game time on Discord while Flare is open. Your server stays private."
+msgstr "Show browsing and game time on Discord while Flare is open. Your server stays private."
+
 #: src/components/settings-dialog.tsx
 msgid "Show country flags"
 msgstr "Show country flags"
@@ -1850,11 +1954,6 @@ msgstr "Show password"
 #: src/components/report-dialog.tsx
 msgid "Show summary"
 msgstr "Show summary"
-
-#: src/components/first-run-dialog.tsx
-#: src/components/settings-dialog.tsx
-msgid "Show when you’re using Flare Launcher."
-msgstr "Show when you’re using Flare Launcher."
 
 #: src/components/filter-menu.tsx
 #: src/lib/filter.ts
@@ -1943,6 +2042,10 @@ msgstr "Startup"
 msgid "Status"
 msgstr "Status"
 
+#: src/components/mods-page.tsx
+msgid "Steam account unavailable"
+msgstr "Steam account unavailable"
+
 #: src/App.tsx
 msgid "Steam checked {count, plural, one {# mod} other {# mods}} and downloaded again any files that were missing or incomplete."
 msgstr "Steam checked {count, plural, one {# mod} other {# mods}} and downloaded again any files that were missing or incomplete."
@@ -2015,6 +2118,10 @@ msgstr "Steam removes them from this computer. A server that needs them download
 #: src/lib/backend-messages.ts
 msgid "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods."
 msgstr "Steam stopped responding to unsubscribe requests. Check your Steam connection and retry the remaining mods."
+
+#: src/components/workshop-consent.tsx
+msgid "Steam subscribes you to these mods and keeps them updated. Cancelling in Flare stops the wait, but Steam can keep downloading. You can unsubscribe in Workshop mods."
+msgstr "Steam subscribes you to these mods and keeps them updated. Cancelling in Flare stops the wait, but Steam can keep downloading. You can unsubscribe in Workshop mods."
 
 #: src/lib/backend-messages.ts
 msgid "Steam wasn't found on this computer. Install Steam, then try again."
@@ -2291,6 +2398,10 @@ msgstr "Try again"
 msgid "Trying again…"
 msgstr "Trying again…"
 
+#: src/components/server-activity.tsx
+msgid "Turn on live server queries in Privacy to use alerts."
+msgstr "Turn on live server queries in Privacy to use alerts."
+
 #: src/lib/filter.ts
 msgid "under {maxPing} ms"
 msgstr "under {maxPing} ms"
@@ -2479,6 +2590,10 @@ msgstr "View full report"
 #: src/lib/shared-messages.ts
 msgid "View on GitHub"
 msgstr "View on GitHub"
+
+#: src/components/privacy-settings.tsx
+msgid "View policy"
+msgstr "View policy"
 
 #: src/lib/shared-messages.ts
 msgid "View release notes"

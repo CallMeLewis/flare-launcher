@@ -7,7 +7,8 @@ import {
   SettingsGroup,
 } from "@/ui";
 import { SettingsSearch, SettingMatch } from "@/ui/settings/settings-group";
-import { Palette, ChevronDown, CircleAlert, FolderOpen, Info, Gamepad2, SlidersHorizontal } from "lucide-react";
+import { PrivacySettings } from "./privacy-settings";
+import { Shield, Palette, ChevronDown, CircleAlert, FolderOpen, Info, Gamepad2, SlidersHorizontal } from "lucide-react";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -20,7 +21,7 @@ import { Switch } from "@/ui/components/switch";
 import { backend, errorMessage, isPreview } from "@/lib/backend";
 import { addToAppMenu } from "@/hooks/use-app-menu-offer";
 import { LOCALES } from "@/lib/i18n";
-import { LAUNCH_OPTIONS, launchArgs } from "@/lib/launch-options";
+import { LAUNCH_OPTIONS, launchArgs, safeParameters } from "@/lib/launch-options";
 import { openReport } from "@/lib/report";
 import type { AppMenu, Install, Language, Settings, Theme } from "@/lib/types";
 import appIcon from "@/assets/flare.svg";
@@ -34,6 +35,8 @@ export const THEMES: { value: Theme; label: MessageDescriptor }[] = [
 ];
 
 type Props = {
+  hasHistory: boolean;
+  onClearHistory: () => void;
   compact: boolean;
   onCompactChange: (compact: boolean) => void;
   open: boolean;
@@ -50,6 +53,8 @@ type Props = {
 };
 
 export function SettingsDialog({
+  hasHistory,
+  onClearHistory,
   compact,
   onCompactChange,
   open,
@@ -63,6 +68,7 @@ export function SettingsDialog({
   onSectionChange,
 }: Props) {
   const { t, i18n } = useLingui();
+  const [rejected, setRejected] = useState<string | null>(null);
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch });
 
   return (
@@ -133,8 +139,21 @@ export function SettingsDialog({
                     placeholder={t`Additional DayZ launch arguments`}
                     autoComplete="off"
                     spellCheck={false}
-                    value={settings.extraArgs}
-                    onChange={(event) => set({ extraArgs: event.target.value })}
+                    type={rejected === null ? "text" : "password"}
+                    value={rejected ?? settings.extraArgs}
+                    onBlur={() => setRejected(null)}
+                    aria-invalid={rejected !== null}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (safeParameters(value) !== value) {
+                        if (rejected === null) set({ extraArgs: safeParameters(value) });
+                        setRejected(value);
+                        toast.warning(t`Enter passwords in the server password dialog.`, { id: "password-argument" });
+                        return;
+                      }
+                      setRejected(null);
+                      set({ extraArgs: value });
+                    }}
                     className="signal-field"
                     aria-describedby="extra-args-hint"
                   />
@@ -277,22 +296,6 @@ export function SettingsDialog({
                     </SelectContent>
                   </Select>
                 </SettingRow>
-                <SettingRow
-                  id="discord-status"
-                  label={t`Discord activity`}
-                  description={
-                    settings.afterLaunch === "close"
-                      ? t`Lets your Discord friends see you're using Flare Launcher. It closes when DayZ starts, so they won't see when you're in game.`
-                      : t`Show when you’re using Flare Launcher.`
-                  }
-                >
-                  <Switch
-                    id="discord-status"
-                    aria-describedby="discord-status-description"
-                    checked={settings.discordStatus}
-                    onCheckedChange={(checked) => set({ discordStatus: checked })}
-                  />
-                </SettingRow>
                 <AppMenuRow />
               </SettingsGroup>
               <SettingsGroup showTitle title={t`Setup`}>
@@ -330,6 +333,15 @@ export function SettingsDialog({
                 </SettingRow>
               </SettingsGroup>
             </>
+          ),
+        },
+        {
+          id: "privacy",
+          label: t`Privacy`,
+          icon: Shield,
+          description: t`Choose what Flare shares and remembers.`,
+          content: (
+            <PrivacySettings settings={settings} set={set} hasHistory={hasHistory} onClearHistory={onClearHistory} />
           ),
         },
         {

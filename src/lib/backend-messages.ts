@@ -14,6 +14,8 @@ export function backendText({ message, values }: BackendText): string {
  * with the Rust code.
  */
 export const BACKEND_MESSAGES = [
+  msg({ message: "Reopen the report and review it again." }),
+  msg({ message: "Enter passwords in the server password dialog." }),
   msg({ message: "A required mod has no Workshop ID. Ask the server owner for installation instructions." }),
   msg({
     message:

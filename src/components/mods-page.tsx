@@ -180,6 +180,19 @@ export function ModsPage({
         }
       />
     );
+  } else if (state.status === "signedOut") {
+    body = (
+      <Message
+        icon={<CircleAlert className="size-6" />}
+        title={t`Steam account unavailable`}
+        description={t`Open Steam and sign in to view your subscribed mods.`}
+        action={
+          <Button onClick={() => void state.refresh()}>
+            <Trans>Try again</Trans>
+          </Button>
+        }
+      />
+    );
   } else if (state.mods === null) {
     body = (
       <Message

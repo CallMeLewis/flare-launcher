@@ -61,6 +61,37 @@ pub async fn save_password(server_id: String, password: String) -> Result<()> {
   off_main_thread(move || entry(&server_id)?.set_password(&password).map_err(store_error)).await
 }
 
+// Search the native store so even servers absent from history and favourites are covered.
+fn server_entry(service: &str, user: &str) -> bool {
+  service == SERVICE && user.parse::<std::net::SocketAddr>().is_ok()
+}
+
+#[tauri::command]
+pub async fn forget_passwords() -> Result<()> {
+  off_main_thread(|| {
+    STORE
+      .as_ref()
+      .map_err(|e| Error::from(text!("No password store was found on this computer ({error}).", error = e)))?;
+    #[cfg(windows)]
+    let filter = ("pattern", r"\.Flare Launcher$");
+    #[cfg(target_os = "linux")]
+    let filter = ("service", SERVICE);
+    for item in Entry::search(&std::collections::HashMap::from([filter])).map_err(store_error)? {
+      let Some((service, user)) = item.get_specifiers() else {
+        return Err(store_error(keyring_core::Error::NoEntry));
+      };
+      if server_entry(&service, &user) {
+        match item.delete_credential() {
+          Ok(()) | Err(keyring_core::Error::NoEntry) => (),
+          Err(e) => return Err(store_error(e)),
+        }
+      }
+    }
+    Ok(())
+  })
+  .await
+}
+
 /// Forgets a server's password. Forgetting one that was never saved is fine.
 #[tauri::command]
 pub async fn forget_password(server_id: String) -> Result<()> {
@@ -74,6 +105,13 @@ pub async fn forget_password(server_id: String) -> Result<()> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn limits_bulk_deletion_to_flare_server_entries() {
+    assert!(server_entry(SERVICE, "192.0.2.1:2303"));
+    assert!(!server_entry("Other", "192.0.2.1:2303"));
+    assert!(!server_entry(SERVICE, "other"));
+  }
 
   /// Uses the real credential store, so it only runs when asked for: `cargo test -- --ignored`.
   #[tokio::test]

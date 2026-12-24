@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Compass } from "lucide-react";
 import { desktopPlatform, SettingRow, SettingsGroup } from "@/ui";
+import { ActivitySettings } from "./privacy-settings";
 import { DayzFolderField, THEMES } from "@/components/settings-dialog";
 import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/ui/components/dialog";
@@ -150,23 +151,7 @@ export function FirstRunDialog({ open, settings, install, onChange, onDone }: Pr
               </SelectContent>
             </Select>
           </SettingRow>
-          {/* On by default, so it's offered here: it tells the player's friends something about them. */}
-          <SettingRow
-            id="setup-discord-status"
-            label={t`Discord activity`}
-            description={
-              settings.afterLaunch === "close"
-                ? t`Lets your Discord friends see you're using Flare Launcher. It closes when DayZ starts, so they won't see when you're in game.`
-                : t`Show when you’re using Flare Launcher.`
-            }
-          >
-            <Switch
-              id="setup-discord-status"
-              aria-describedby="setup-discord-status-description"
-              checked={settings.discordStatus}
-              onCheckedChange={(checked) => set({ discordStatus: checked })}
-            />
-          </SettingRow>
+          <ActivitySettings setup settings={settings} set={set} />
           {offerAppMenu && (
             <SettingRow
               id="setup-app-menu"

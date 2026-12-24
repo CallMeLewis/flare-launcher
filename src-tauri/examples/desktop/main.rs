@@ -4,6 +4,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use tauri::ipc::Channel;
 
 const ID: &str = "192.0.2.1:27016";
+static QUERY_COUNT: AtomicUsize = AtomicUsize::new(0);
+static SIGNED_IN: AtomicBool = AtomicBool::new(true);
 // 0: Workshop unavailable, 1: three pending, 2: single update complete, 3: bulk complete.
 static MOD_STAGE: AtomicUsize = AtomicUsize::new(0);
 static CANCELLED: AtomicBool = AtomicBool::new(false);
@@ -53,6 +55,12 @@ fn launch(request: Value) -> Result<(), String> {
   if previous == 1 && request["profileName"] != "Fixture Player" {
     return Err("profile not restored after reload".into());
   }
+  if previous == 1 && request["password"] != "fixture-password" {
+    return Err("saved server password was not passed to DayZ".into());
+  }
+  if request["extraArgs"].as_str().is_some_and(|args| args.contains("password")) {
+    return Err("password appeared in extra parameters".into());
+  }
   if request["serverId"] != ID || !INSTALLED.load(SeqCst) {
     return Err(format!("unexpected launch {request}"));
   }
@@ -95,14 +103,35 @@ fn main() {
       true
     }).build())
     .invoke_handler(move |invoke| {
+      if matches!(invoke.message.command(), "ping_servers" | "check_server_mods" | "find_server" | "query_servers") {
+        QUERY_COUNT.fetch_add(1, SeqCst);
+      }
       let answer = match invoke.message.command() {
+        "query_count" => json!(QUERY_COUNT.load(SeqCst)),
+        "steam_running" => json!(true),
+        "saved_password" => json!("fixture-password"),
+        "set_discord_presence" => {
+          if matches!(invoke.message.payload(), tauri::ipc::InvokeBody::Json(data) if data["enabled"] == true) {
+            finish(Some("Discord activity enabled without consent".into()));
+          }
+          Value::Null
+        }
+        "sign_out" => { SIGNED_IN.store(false, SeqCst); Value::Null },
+        "sign_in" => { SIGNED_IN.store(true, SeqCst); Value::Null },
+        "subscription_session" if !SIGNED_IN.load(SeqCst) => Value::Null,
+        "prepare_report" => {
+          let logs = matches!(invoke.message.payload(), tauri::ipc::InvokeBody::Json(data) if data["includeLogs"] == true);
+          json!({"problem":"join","version":"fixture","platform":"windows","system":"windows 11",
+            "log":if logs {vec!["Steam closed"]} else {vec![]}})
+        }
+        "send_report" => { finish(Some("Report sent without consent".into())); return true; }
         "population" => json!([[std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()/3600, 27]]),
         "import_dzsa" => json!([ID]),
         "server_notification" => Value::Null,
         "fetch_servers" => json!({"servers":[{
           "id":ID,"name":"Fixture Island","ip":"192.0.2.1","queryPort":27016,"gamePort":2302,
           "players":12,"maxPlayers":60,"map":"enoch","time":"12:00","timeAcceleration":null,
-          "password":false,"firstPersonOnly":false,"official":false,"verified":false,"battlEye":true,
+          "password":LAUNCHES.load(SeqCst) > 0,"firstPersonOnly":false,"official":false,"verified":false,"battlEye":true,
           "country":"GB","version":"1.30","modCount":1,"mods":[0]
         }],"modNames":["Fixture Gear"],"modIds":[42]}),
         "server_mods" => json!([{"name":"Fixture Gear","steamWorkshopId":42}]),
@@ -114,6 +143,7 @@ fn main() {
           "outdated":[],"sizes":{"42":100},"unverified":if INSTALLED.load(SeqCst) && !VERIFIED.load(SeqCst) {vec![42]} else {vec![]}}),
         "detect_install" => json!({"dayzDir":"fixture","workshopDir":"fixture","gameVersion":"1.30"}),
         "workshop_online" => { MOD_STAGE.store(1, SeqCst); Value::Null },
+        "subscription_session" => json!(1),
         "subscribed_mods" if MOD_STAGE.load(SeqCst) > 0 => {
           let stage = MOD_STAGE.load(SeqCst);
           json!([43,44,45].map(|id| {
@@ -127,7 +157,7 @@ fn main() {
         "ping_servers" => json!([{"id":ID,"estimated":false,"samples":1,"cached":false,"pingMs":35,"players":12,"maxPlayers":60,"queue":0}]),
         "wait_for_game" => json!(LAUNCHES.load(SeqCst) == 1),
         "app_menu_status" => json!({"supported":false}),
-        "set_window_theme" | "take_join_link" | "set_discord_presence" | "low_map_count" => Value::Null,
+        "set_window_theme" | "take_join_link" | "low_map_count" => Value::Null,
         "log_interface_error" => { finish(Some(format!("{:?}", invoke.message.payload()))); return true; }
         _ => return commands(invoke),
       };
@@ -136,7 +166,8 @@ fn main() {
     })
     .setup(|app| {
       tauri::WebviewWindowBuilder::new(app,"main",tauri::WebviewUrl::default())
-        .inner_size(1440.,860.).visible(false).incognito(true)
+        // WebKitGTK suspends animations in hidden windows, including the transition out of setup.
+        .inner_size(1440.,860.).visible(cfg!(target_os = "linux")).incognito(true)
         .initialization_script(include_str!("scenario.js")).build()?;
       Ok(())
     })

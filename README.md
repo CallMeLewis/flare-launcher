@@ -41,6 +41,11 @@ You need Steam with DayZ installed.
 - Launch options for common DayZ startup settings, plus your own.
 - Light and dark themes, and stable and beta update channels.
 
+## Privacy
+
+Read the [privacy policy](PRIVACY.md) or open Settings → Privacy to manage live server queries, Discord activity,
+recent servers, saved passwords and diagnostic reports.
+
 ## Building it yourself
 
 See [docs/development.md](docs/development.md) for running it from source, tests and how releases are made.

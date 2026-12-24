@@ -43,6 +43,17 @@ fn password(value: &Option<String>) -> Option<&str> {
   value.as_deref().filter(|v| !v.is_empty())
 }
 
+// The password field is the only place a server password can enter the launch command.
+fn password_option(arg: &str) -> bool {
+  let arg = arg.trim_start_matches(['"', '\'']);
+  arg.starts_with(['-', '+', '/'])
+    && arg
+      .trim_start_matches(['-', '+', '/'])
+      .split(['=', ':', '"', '\''])
+      .next()
+      .is_some_and(|k| k.eq_ignore_ascii_case("password"))
+}
+
 fn build_args(
   ip: &str,
   game_port: u16,
@@ -161,6 +172,9 @@ fn game_command(install: &Install, args: &[String]) -> Command {
 // Async so linking the mods and starting the game happen off the window's thread.
 #[tauri::command(async)]
 pub fn launch(cache: State<'_, ServerCache>, request: LaunchRequest) -> Result<()> {
+  if request.extra_args.as_deref().is_some_and(|v| v.split_whitespace().any(password_option)) {
+    return Err(text!("Enter passwords in the server password dialog.").into());
+  }
   let (ip, game_port, mod_ids) = {
     let servers = cache.0.read().unwrap();
     let server = servers
@@ -298,6 +312,14 @@ mod tests {
         prop_assert_eq!(paths, mods);
       }
     }
+  }
+
+  #[test]
+  fn rejects_password_options_only() {
+    for option in ["-Password=example", "+password", "/password:value", "\"-password=example\""] {
+      assert!(password_option(option));
+    }
+    assert!(!password_option("-window"));
   }
 
   #[test]

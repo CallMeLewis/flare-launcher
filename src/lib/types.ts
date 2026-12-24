@@ -150,6 +150,8 @@ export type Settings = {
   afterLaunch: "keep" | "minimise" | "close";
   /** Whether Discord shows the player using the launcher and in game, never which server. */
   discordStatus: boolean;
+  liveQueries: boolean;
+  rememberRecent: boolean;
 };
 
 /** The update channel, from the Flare apps' shared updater. */

@@ -172,9 +172,10 @@ own and loaded when chosen in Settings > Launcher. System, the default, uses the
   plugin, so it's a crate of its own in the same Cargo workspace; run Cargo with `--workspace` (or `fmt --all`) to
   include it.
 - `src-tauri/src/report.rs`: builds and sends the problem report a player can choose to send when something fails,
-  with the launcher's last few log lines (kept in memory, never on disk). Reports go to the stats dashboard
-  (stats.darkzone.dev), kept separately, where they're read and worked through on its Reports page; a debug build
-  sends them to `DZSL_REPORT_URL` instead when it's set.
+  using fixed failure categories and optional diagnostic events. The native sender checks that the report matches a
+  recent preview. Reports go to the stats dashboard (stats.darkzone.dev), where they're read on its Reports page.
+  A debug build sends them to `DZSL_REPORT_URL` instead when it's set.
+- `PRIVACY.md` supplies the offline policy in Settings → Privacy. Keep the download site's `/privacy` page in sync.
 - `src-tauri/src/app_menu.rs`: on Linux, moves the AppImage to `~/Applications` and adds it to the app menu.
 - `src-tauri/src/links.rs`: reads join links, which select a server for the player to join. They're shared as
   `https://flarelauncher.app/join/<address>`, a page on the download site that opens the launcher.

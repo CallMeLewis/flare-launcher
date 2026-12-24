@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useLayoutEffect, useCallback, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
 import { COMBINE_WITHIN_MS, combine, estimateMs, type QuerySamples, SETTLED_SAMPLES } from "@/lib/latency";
 
@@ -46,7 +46,7 @@ const REFINE_AFTER_MS = 1_200;
 // New results are announced at most this often, as filtering and sorting by ping redo the whole list each time.
 const ANNOUNCE_EVERY_MS = 250;
 
-export function usePings(): Pings {
+export function usePings(enabled: boolean): Pings {
   const results = useRef(new Map<string, PingResult>());
   const queue = useRef<string[]>([]);
   const queued = useRef(new Set<string>());
@@ -65,13 +65,34 @@ export function usePings(): Pings {
   // Whether any server has answered a status request, so a network that blocks them doesn't mark every server offline.
   const anyAnswered = useRef(false);
 
+  // Invalidate queued batches and delayed retries as soon as automatic queries stop.
+  const generation = useRef(0);
+  const automatic = useRef(enabled);
+  useLayoutEffect(() => {
+    const round = generation.current;
+    const pending = queued.current;
+    const cache = results.current;
+    automatic.current = enabled;
+    return () => {
+      automatic.current = false;
+      // Invalidate callbacks from precisely the generation this effect started.
+      generation.current = round + 1;
+      queue.current = [];
+      pending.clear();
+      cache.clear();
+      anyAnswered.current = false;
+    };
+  }, [enabled]);
+
   const pump = useCallback(function pump() {
     while (chunksInFlight.current < MAX_CHUNKS_IN_FLIGHT && queue.current.length > 0) {
+      const round = generation.current;
       const chunk = queue.current.splice(0, CHUNK_SIZE);
       chunksInFlight.current += 1;
       backend
         .pingServers(chunk)
         .then((pings) => {
+          if (round !== generation.current) return;
           const at = Date.now();
           const retry: string[] = [];
           const refine: string[] = [];
@@ -99,12 +120,21 @@ export function usePings(): Pings {
             });
           }
           if (pings.length > 0) announce.current();
-          if (retry.length > 0) setTimeout(() => enqueue.current(retry, true), RETRY_AFTER_MS);
-          if (refine.length > 0) setTimeout(() => enqueue.current(refine, true), REFINE_AFTER_MS);
+          if (!automatic.current) return;
+          if (retry.length > 0)
+            setTimeout(
+              () => round === generation.current && automatic.current && enqueue.current(retry, true),
+              RETRY_AFTER_MS,
+            );
+          if (refine.length > 0)
+            setTimeout(
+              () => round === generation.current && automatic.current && enqueue.current(refine, true),
+              REFINE_AFTER_MS,
+            );
         })
         .catch(() => {})
         .finally(() => {
-          for (const id of chunk) queued.current.delete(id);
+          if (round === generation.current) for (const id of chunk) queued.current.delete(id);
           chunksInFlight.current -= 1;
           pump();
         });
@@ -119,16 +149,20 @@ export function usePings(): Pings {
     pump();
   });
 
-  const request = useCallback((ids: string[], urgent = false) => {
-    const now = Date.now();
-    enqueue.current(
-      ids.filter((id) => {
-        const last = results.current.get(id);
-        return !last || now - last.at > STALE_AFTER_MS;
-      }),
-      urgent,
-    );
-  }, []);
+  const request = useCallback(
+    (ids: string[], urgent = false) => {
+      if (!enabled || !automatic.current) return;
+      const now = Date.now();
+      enqueue.current(
+        ids.filter((id) => {
+          const last = results.current.get(id);
+          return !last || now - last.at > STALE_AFTER_MS;
+        }),
+        urgent,
+      );
+    },
+    [enabled],
+  );
 
   const refresh = useCallback((id: string) => enqueue.current([id], true), []);
 

@@ -21,6 +21,15 @@
       )
     ).click();
   async function scenario() {
+    await wait(
+      "setup privacy defaults",
+      () =>
+        document.querySelector("#setup-discord-status")?.getAttribute("aria-checked") === "false" &&
+        document.querySelector("#setup-live-queries")?.getAttribute("aria-checked") === "true",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (await window.__TAURI_INTERNALS__.invoke("query_count")) throw new Error("Queried servers during setup");
+    if (localStorage.getItem("settings").includes("private-test")) throw new Error("Saved password survived migration");
     await click("Take a tour");
     async function tourStep(title, selector) {
       await wait(title, () => {
@@ -134,6 +143,13 @@
     await wait("activity closed", () => !document.querySelector('[role="dialog"]'));
     await wait("cached mod list", () => document.body.innerText.includes("Server mod list unconfirmed"));
     await click("Download 1 mod and play");
+    (await wait("decline subscriptions", () => document.querySelector('[role="alertdialog"] button'))).click();
+    await wait(
+      "download declined",
+      () => !document.querySelector('[role="alertdialog"]') && !localStorage.getItem("workshopNoticeAccepted"),
+    );
+    await click("Download 1 mod and play");
+    await click("Continue");
     await wait("download progress", () => document.body.innerText.includes("50%"));
     await click("Cancel download");
     await wait("cancelled", () => document.body.innerText.includes("Download cancelled"));
@@ -174,6 +190,15 @@
     );
     if (document.querySelector('.signal-tools [title="Compact view"]'))
       throw new Error("Compact view still in toolbar");
+    await window.__TAURI_INTERNALS__.invoke("sign_out");
+    window.dispatchEvent(new Event("focus"));
+    await wait(
+      "cleared subscriptions",
+      () => document.body.innerText.includes("Steam account unavailable") && !document.querySelector("#mod-43"),
+    );
+    await window.__TAURI_INTERNALS__.invoke("sign_in");
+    window.dispatchEvent(new Event("focus"));
+    await wait("account restored", () => document.querySelector("#mod-43"));
     await click("Settings");
     const search = await wait("settings search", () => document.querySelector('input[aria-label="Search settings"]'));
     function findSetting(query) {
@@ -219,6 +244,17 @@
       "restored appearance",
       () => document.querySelector("#compact-servers") && !document.querySelector("#discord-status"),
     );
+    await chooseSection("Privacy");
+    (await wait("disable live queries", () => document.querySelector("#live-queries"))).click();
+    await wait("queries disabled", () => JSON.parse(localStorage.getItem("settings")).liveQueries === false);
+    (await wait("privacy report", () => document.querySelector("#privacy-report"))).click();
+    await wait("full preview without logs", () =>
+      document.querySelector("#report-preview")?.innerText.includes('"log": []'),
+    );
+    document.querySelector('.signal-report [role="checkbox"]').click();
+    await wait("opt-in events", () => document.querySelector("#report-preview")?.innerText.includes("Steam closed"));
+    document.querySelector(".signal-report [data-slot=dialog-close]").click();
+    await wait("report closed", () => !document.querySelector(".signal-report"));
     await chooseSection("Game");
     const profile = await wait("profile", () => document.querySelector("#profile-name"));
     const pane = profile.closest('[role="tabpanel"]');
@@ -248,7 +284,46 @@
       const region = document.querySelector('[data-server-id] [role="gridcell"]:nth-child(4)');
       return region?.textContent === "United Kingdom" && region.querySelector("img")?.naturalWidth > 0;
     });
+    const before = await window.__TAURI_INTERNALS__.invoke("query_count");
+    window.dispatchEvent(new Event("focus"));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (before !== (await window.__TAURI_INTERNALS__.invoke("query_count"))) throw new Error("Live queries continued");
     await wait("restored recent", () => document.querySelector('button[title="Recent (1)"]'));
+    await click("Settings");
+    const privacy = await wait("privacy tab", () =>
+      Array.from(document.querySelectorAll('[role="tab"]')).find((tab) => tab.textContent.trim() === "Privacy"),
+    );
+    privacy.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    (await wait("history choice", () => document.querySelector("#remember-recent"))).click();
+    await wait("history disabled", () => JSON.parse(localStorage.getItem("settings")).rememberRecent === false);
+    document.querySelector("#clear-history").click();
+    (
+      await wait("clear confirmation", () =>
+        Array.from(document.querySelectorAll('[role="alertdialog"] button')).find(
+          (b) => b.textContent.trim() === "Clear history",
+        ),
+      )
+    ).click();
+    await wait(
+      "history cleared",
+      () => localStorage.getItem("recent") === "[]" && !document.querySelector('[role="alertdialog"]'),
+    );
+    if (
+      !localStorage.getItem("favourites").includes("192.0.2.1") ||
+      !localStorage.getItem("savedServers").includes("Fixture Island")
+    )
+      throw new Error("Clear removed a favourite");
+    document.querySelector("#policy").click();
+    (
+      await wait("offline policy", () =>
+        Array.from(document.querySelectorAll('[role="dialog"]'))
+          .find((d) => d.innerText.includes("Network services"))
+          ?.querySelector('[data-slot="dialog-close"]'),
+      )
+    ).click();
+    await wait("policy closed", () => document.querySelectorAll('[role="dialog"]').length === 1);
+    document.querySelector('[role="dialog"] [data-slot="dialog-close"]').click();
+    await wait("settings closed", () => !document.querySelector('[role="dialog"]'));
     (
       await wait("quick join after reload", () =>
         Array.from(document.querySelectorAll('[role="grid"] button')).find(
@@ -257,6 +332,7 @@
       )
     ).click();
     await wait("slow launch stays visible", () => document.body.innerText.includes("DayZ hasn’t opened yet"));
+    if (localStorage.getItem("recent") !== "[]") throw new Error("History recorded while disabled");
     await pause();
   }
   const reloaded = sessionStorage.getItem("reloaded");
@@ -276,7 +352,7 @@
   // A 4K screen at 125% desktop scaling, independent of the test runner's monitor.
   Object.defineProperties(window.screen, { width: { value: 3072 }, height: { value: 1728 } });
   if (!reloaded) {
-    localStorage.setItem("settings", JSON.stringify({ language: "en-GB" }));
+    localStorage.setItem("settings", JSON.stringify({ language: "en-GB", extraArgs: "-password=private-test" }));
     localStorage.setItem("setupDone", "false");
   }
 })();

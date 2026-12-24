@@ -16,7 +16,9 @@ const base: Settings = {
   noPause: false,
   windowed: false,
   afterLaunch: "keep",
-  discordStatus: true,
+  discordStatus: false,
+  liveQueries: true,
+  rememberRecent: true,
 };
 
 describe("launchArgs", () => {

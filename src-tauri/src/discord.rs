@@ -112,10 +112,24 @@ async fn run(mut enabled: watch::Receiver<bool>) {
       }
       continue;
     }
-    if let Some(stream) = connect().await
-      && let Err(error) = show(stream, &mut enabled, &mut game).await
-    {
-      log::info!("Discord status stopped: {error}");
+    // Closing the connection must also interrupt a stalled connection or handshake.
+    let mut changes = enabled.clone();
+    tokio::select! {
+      _ = changes.wait_for(|active| !active) => {
+        game = GameWatch::default();
+        continue;
+      }
+      _ = async {
+        if let Some(stream) = connect().await
+          && let Err(error) = show(stream, &mut enabled, &mut game).await
+        {
+          log::info!("Discord status stopped: {error}");
+        }
+      } => {}
+    }
+    if !*enabled.borrow() {
+      game = GameWatch::default();
+      continue;
     }
     // Discord isn't running, or has closed. Try again later, or as soon as the setting changes.
     tokio::select! {

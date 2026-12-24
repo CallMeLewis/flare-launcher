@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { plural, t as translate } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { AppShell } from "@/ui";
+import { useWorkshopConsent } from "@/components/workshop-consent";
 import { ServerPasswordDialog } from "@/components/server-password-dialog";
 import { AppMark } from "@/components/app-mark";
 import { AppSidebar, type View } from "@/components/app-sidebar";
@@ -78,13 +79,9 @@ const onRefreshFailed = (message: string) =>
   toast.error(translate`Couldn't refresh the server list`, { description: message });
 const onLanSearchFailed = (message: string) =>
   toast.error(translate`Couldn't search the network`, { description: message });
-const onModsRefreshFailed = (message: string) =>
-  toast.error(translate`Couldn't check your mods`, { description: message });
-
 export function App() {
   const { t, i18n } = useLingui();
   const servers = useServers(onRefreshFailed);
-  const pings = usePings();
   const lan = useLan(onLanSearchFailed);
   // Servers asked directly that aren't on the local network: found by address, or saved ones missing from the list.
   const [askedRows, setAskedRows] = useState<ServerRow[]>([]);
@@ -94,6 +91,11 @@ export function App() {
   const settings = useMemo(() => restoreSettings(storedSettings), [storedSettings]);
   const [sizeChosen, setSizeChosen] = useStoredState("interfaceSizeChosen", false);
   const [favouriteIds, setFavouriteIds] = useStoredState<string[]>("favourites", []);
+  // A download can outlast a settings change. Apply the history choice at launch time.
+  const rememberRecent = useRef(settings.rememberRecent);
+  useEffect(() => {
+    rememberRecent.current = settings.rememberRecent;
+  }, [settings.rememberRecent]);
   const [recentIds, setRecentIds] = useStoredState<string[]>("recent", []);
   // The last known details of favourite and recent servers, to keep showing one that drops out of the server list.
   const [savedServers, setSavedServers] = useStoredState<Record<string, ServerRow>>("savedServers", {});
@@ -154,13 +156,25 @@ export function App() {
   }, []);
   // First-time setup, shown once. Anyone with saved settings has used the launcher before, so it counts as done.
   const [setupDone, setSetupDone] = useStoredState("setupDone", storedValue("settings") !== null);
+  // Save incomplete setup explicitly: editing a choice must not count as finishing setup on restart.
+  useEffect(() => {
+    if (!setupDone && storedValue("setupDone") === null) setSetupDone(false);
+  }, [setupDone, setSetupDone]);
+  useEffect(() => {
+    if (typeof storedSettings.extraArgs === "string" && settings.extraArgs !== storedSettings.extraArgs)
+      setSettings(settings);
+  }, [settings, storedSettings, setSettings]);
   const [setupOpen, setSetupOpen] = useState(setupDone ? undefined : true);
+  const liveQueries = setupDone && !setupOpen && settings.liveQueries;
+  const pings = usePings(liveQueries);
+  const shareActivity = setupDone && !setupOpen && settings.discordStatus;
   const [tourOpen, setTourOpen] = useState(false);
   const startTour = () => {
     setSettingsOpen(false);
     changeView("all");
     setTourOpen(true);
   };
+  const [linkAddress, setLinkAddress] = useState("");
   const [joinOpen, setJoinOpen] = useState<boolean>();
   const [detected, setDetected] = useState<{ folder: string; install: Install | null }>();
   const install = detected?.folder === settings.dayzDir ? detected.install : undefined;
@@ -196,6 +210,7 @@ export function App() {
   // A join link selects the server it names, for the player to look over and join.
   useEffect(() => {
     let cancelled = false;
+    if (!setupDone || setupOpen) return;
     let stop: (() => void) | undefined;
     const open = async () => {
       // Checked before collecting the link, so a link collected is always shown.
@@ -203,6 +218,11 @@ export function App() {
       const address = await backend.takeJoinLink().catch(() => null);
       if (!address) return;
       setView((current) => (current === "mods" ? "all" : current));
+      if (!liveQueries || cancelled) {
+        setLinkAddress(address);
+        setJoinOpen(true);
+        return;
+      }
       const finding = toast.loading(t`Finding the server at ${address}…`);
       try {
         const server = await backend.findServer(address);
@@ -227,7 +247,7 @@ export function App() {
       cancelled = true;
       stop?.();
     };
-  }, [selectAddress, t]);
+  }, [setupDone, setupOpen, liveQueries, selectAddress, t]);
 
   useEffect(() => {
     backend.setInterfaceScale(settings.uiScale).catch(() => {});
@@ -238,10 +258,10 @@ export function App() {
   useEffect(() => followLanguage(settings.language), [settings.language]);
 
   useEffect(() => {
-    backend.setDiscordStatus(settings.discordStatus).catch(() => {});
-  }, [settings.discordStatus]);
+    backend.setDiscordStatus(shareActivity).catch(() => {});
+  }, [shareActivity]);
 
-  const subscribed = useSubscribedMods(install, settings.dayzDir, onModsRefreshFailed);
+  const subscribed = useSubscribedMods(install, settings.dayzDir, view === "mods" || filters.readyOnly);
   // Mods unsubscribed from this session. Steam can take a moment to update its record, so they're hidden until then.
   const [unsubscribedIds, setUnsubscribedIds] = useState<ReadonlySet<number>>(new Set());
   const subscribedMods = useMemo(
@@ -300,7 +320,7 @@ export function App() {
   // A saved server missing from the list may be on the local network or one added by address, so it's asked
   // directly, once per server list. Servers already asked are asked again, so a refresh updates their players and mods.
   useEffect(() => {
-    if (servers.refreshing) {
+    if (!liveQueries || servers.refreshing) {
       asked.current = null;
       return;
     }
@@ -313,7 +333,7 @@ export function App() {
       (requested, found) => setAskedRows((rows) => replaceRows(rows, found, requested)),
       () => asked.current === round,
     );
-  }, [servers.status, servers.refreshing, servers.rows, favouriteIds, recentIds]);
+  }, [liveQueries, servers.status, servers.refreshing, servers.rows, favouriteIds, recentIds]);
 
   const { search: searchLan } = lan;
   useEffect(() => {
@@ -347,21 +367,10 @@ export function App() {
     mods: subscribedMods?.length ?? null,
   };
 
-  // Opening the mods page reads them again, to pick up mods subscribed to since.
   const { refresh: refreshMods } = subscribed;
-  const installKnown = install !== undefined;
   useEffect(() => {
-    if (view === "mods" && installKnown) void refreshMods();
-  }, [view, installKnown, refreshMods]);
-
-  // Steam may have finished a download while the launcher was in the background.
-  useEffect(() => {
-    if (!filters.readyOnly || !install) return;
-    const refreshInventory = () => void refreshMods();
-    refreshInventory();
-    window.addEventListener("focus", refreshInventory);
-    return () => window.removeEventListener("focus", refreshInventory);
-  }, [filters.readyOnly, install, refreshMods]);
+    setUnsubscribedIds(new Set());
+  }, [subscribed.session]);
 
   const modServers = useMemo(
     () => (view === "mods" && servers.status === "ready" ? serverCounts(servers.rows, servers.modIds) : null),
@@ -493,6 +502,7 @@ export function App() {
   // One join at a time: downloads whatever mods are missing, then starts the game,
   // unless the player only asked for the mods.
   const playing = useRef(false);
+  const { ask: allowDownload, dialog: workshopDialog } = useWorkshopConsent();
   const [downloads] = useState(() => createDownloads(backend));
   const [passwordServer, setPasswordServer] = useState<ServerRow | null>(null);
   // DayZ starting, shown over the app once the mods are ready. The ref says whether the player has hidden it, so a
@@ -567,6 +577,7 @@ export function App() {
         }
 
         if (missing.length > 0) {
+          if (!(await allowDownload())) return;
           // Downloading subscribes to them again.
           setUnsubscribedIds((ids) => new Set([...ids].filter((id) => !missing.includes(id))));
           const queued = missing.map((id) => ({ id, status: "queued" as const, downloaded: 0, total: 0 }));
@@ -604,7 +615,8 @@ export function App() {
           password: password || null,
           extraArgs: launchArgs(settings) || null,
         });
-        setRecentIds((ids) => [server.id, ...ids.filter((id) => id !== server.id)].slice(0, MAX_RECENT));
+        if (rememberRecent.current)
+          setRecentIds((ids) => [server.id, ...ids.filter((id) => id !== server.id)].slice(0, MAX_RECENT));
         // Joining keeps showing DayZ starting until the game is running: on Linux, Steam and Proton take a while first.
         const action = await waitForStart(backend, settings.afterLaunch);
         if (action === "slow") {
@@ -637,7 +649,18 @@ export function App() {
         setJob(null);
       }
     },
-    [downloads, install, settings, setRecentIds, unlisted, showGameStart, t, refreshMods, openFolderSettings],
+    [
+      allowDownload,
+      downloads,
+      install,
+      settings,
+      setRecentIds,
+      unlisted,
+      showGameStart,
+      t,
+      refreshMods,
+      openFolderSettings,
+    ],
   );
 
   const playFromList = useCallback((server: ServerRow) => void play(server, "", "list"), [play]);
@@ -652,6 +675,7 @@ export function App() {
       const count = ids.length;
       setModJob({ kind, progress: ids.map((id) => ({ id, status: "queued" as const, downloaded: 0, total: 0 })) });
       try {
+        if (!(await allowDownload())) return;
         // Progress arriving after the job ended is dropped, so it can't bring the finished job back.
         const finished = await downloads.run(ids, (progress) => setModJob((current) => current && { kind, progress }));
         if (finished === null) return;
@@ -684,7 +708,7 @@ export function App() {
         void refreshMods();
       }
     },
-    [downloads, refreshMods, t],
+    [allowDownload, downloads, refreshMods, t],
   );
 
   const updateMods = useCallback((ids: number[]) => void runModJob("update", ids), [runModJob]);
@@ -728,7 +752,7 @@ export function App() {
     [install, subscribedMods],
   );
   const rememberOnline = useCallback((found: ServerRow[]) => setAskedRows((rows) => replaceRows(rows, found)), []);
-  const activity = useServerActivity(pings, unlisted, rememberOnline);
+  const activity = useServerActivity(liveQueries, pings, unlisted, rememberOnline);
   async function importFavourites() {
     try {
       const ids = await backend.importDzsa();
@@ -749,6 +773,7 @@ export function App() {
 
   return (
     <>
+      {workshopDialog}
       {activity.dialog}
       <AppShell
         mark={<AppMark className="size-6" />}
@@ -767,6 +792,7 @@ export function App() {
         {view === "mods" ? (
           <Suspense fallback={<main aria-busy="true" className="flex-1" />}>
             <ModsPage
+              key={subscribed.session ?? "signed-out"}
               state={{ ...subscribed, mods: subscribedMods }}
               searchingForDayz={install === undefined}
               servers={modServers}
@@ -928,6 +954,7 @@ export function App() {
             {selected && (
               <ServerDetail
                 server={selected}
+                liveQueries={liveQueries}
                 ping={selectedPing}
                 offline={unlisted.has(selected.id) ? "unlisted" : selectedPing?.offline ? "not-answering" : null}
                 install={install ?? null}
@@ -941,7 +968,19 @@ export function App() {
                 onLoad={(server) => void play(server, "", "mods")}
                 onCancelDownload={cancelDownload}
                 onOpenSettings={openFolderSettings}
-                onRefreshPlayers={pings.refresh}
+                onRefreshPlayers={(id) => {
+                  if (unlisted.has(id)) {
+                    void backend
+                      .queryServers([id])
+                      .then((rows) => {
+                        if (rows.length) {
+                          rememberOnline(rows);
+                          pings.refresh(id);
+                        } else toast.info(t`This server is offline`);
+                      })
+                      .catch((e) => toast.error(errorMessage(e)));
+                  } else pings.refresh(id);
+                }}
               />
             )}
           </>
@@ -1010,8 +1049,13 @@ export function App() {
       {joinOpen !== undefined && (
         <Suspense fallback={null}>
           <JoinAddressDialog
+            key={linkAddress}
+            initialAddress={linkAddress}
             open={joinOpen}
-            onOpenChange={setJoinOpen}
+            onOpenChange={(open) => {
+              setJoinOpen(open);
+              if (!open) setLinkAddress("");
+            }}
             onFound={(server) => {
               selectAddress(server);
               const name = server.name;
@@ -1026,6 +1070,15 @@ export function App() {
       {settingsOpen !== undefined && (
         <Suspense fallback={null}>
           <SettingsDialog
+            onClearHistory={() => {
+              asked.current = null;
+              setRecentIds([]);
+              setAskedRows((rows) => rows.filter((row) => !recents.has(row.id) || favourites.has(row.id)));
+              setSavedServers((saved) =>
+                Object.fromEntries(Object.entries(saved).filter(([id]) => favourites.has(id))),
+              );
+            }}
+            hasHistory={recentIds.length > 0}
             compact={compact}
             onCompactChange={setCompact}
             section={settingsSection}

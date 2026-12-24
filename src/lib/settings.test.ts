@@ -4,6 +4,23 @@ import { launchArgs } from "./launch-options";
 import { DEFAULT_SETTINGS, restoreSettings, suggestedScale } from "./settings";
 import type { Settings } from "./types";
 
+it("defaults to private Discord activity and respects saved choices", () => {
+  expect(restoreSettings({})).toMatchObject({ discordStatus: false, liveQueries: true, rememberRecent: true });
+  expect(restoreSettings({ discordStatus: true, liveQueries: false, rememberRecent: false })).toMatchObject({
+    discordStatus: true,
+    liveQueries: false,
+    rememberRecent: false,
+  });
+});
+it.each(["-PASSWORD=test", '+password "two words"', "/password:example", '"-password=secret -flag"'])(
+  "discards legacy password parameters (%s)",
+  (bad) => {
+    const stored = { ...DEFAULT_SETTINGS, extraArgs: "-window " + bad };
+    expect(restoreSettings(stored).extraArgs).toBe("-window");
+    expect(launchArgs(stored)).toBe("-skipIntro -nosplash -window");
+  },
+);
+
 it("suggests a larger interface only on large, lightly scaled desktops", () => {
   const uhd = { width: 3840, height: 2160 };
   expect(suggestedScale(uhd, 3840, 2100)).toBe(1.5);

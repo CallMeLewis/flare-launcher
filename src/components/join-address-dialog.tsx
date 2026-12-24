@@ -17,16 +17,18 @@ import type { ServerRow } from "@/lib/types";
 
 /** Finds a server from its address, for servers that aren't in the server list or on the local network. */
 export function JoinAddressDialog({
+  initialAddress = "",
   open,
   onOpenChange,
   onFound,
 }: {
+  initialAddress?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onFound: (server: ServerRow) => void;
 }) {
   const { t } = useLingui();
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(initialAddress);
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState("");
   const lookup = useRef(0);

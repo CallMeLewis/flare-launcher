@@ -8,12 +8,22 @@ import { checkWatch, peaks, type AlertKind, type Watch, type Sample } from "@/li
 import type { ServerRow } from "@/lib/types";
 import type { Pings } from "@/hooks/use-pings";
 
-export function useServerActivity(pings: Pings, unlisted: ReadonlySet<string>, onFound: (rows: ServerRow[]) => void) {
+export function useServerActivity(
+  enabled: boolean,
+  pings: Pings,
+  unlisted: ReadonlySet<string>,
+  onFound: (rows: ServerRow[]) => void,
+) {
   const { t } = useLingui();
   const [server, show] = useState<ServerRow | null>(null);
   const [watches, setWatches] = useState<Record<string, Watch>>({});
   const { refresh, get, version } = pings;
   useEffect(() => {
+    if (!enabled) {
+      if (Object.keys(watches).length) setWatches({});
+      return;
+    }
+    let active = true;
     const watching = Object.keys(watches);
     if (!watching.length) return;
     const timer = setInterval(() => {
@@ -22,7 +32,7 @@ export function useServerActivity(pings: Pings, unlisted: ReadonlySet<string>, o
         void backend
           .queryServers(missing)
           .then((rows) => {
-            if (rows.length) {
+            if (active && rows.length) {
               onFound(rows);
               rows.forEach((row) => refresh(row.id));
             }
@@ -30,8 +40,11 @@ export function useServerActivity(pings: Pings, unlisted: ReadonlySet<string>, o
           .catch(() => {});
       watching.filter((id) => !missing.includes(id)).forEach(refresh);
     }, 20000);
-    return () => clearInterval(timer);
-  }, [watches, refresh, get, unlisted, onFound]);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [enabled, watches, refresh, get, unlisted, onFound]);
   useEffect(() => {
     for (const [id, watch] of Object.entries(watches)) {
       const ping = get(id);
@@ -52,7 +65,7 @@ export function useServerActivity(pings: Pings, unlisted: ReadonlySet<string>, o
   }, [version, get, watches, t]);
 
   function toggle(kind: AlertKind) {
-    if (!server) return;
+    if (!enabled || !server) return;
     const { id, name } = server;
     const next = { ...watches };
     if (next[id]?.kind === kind) delete next[id];
@@ -66,17 +79,26 @@ export function useServerActivity(pings: Pings, unlisted: ReadonlySet<string>, o
     show,
     watches,
     dialog: server && (
-      <Activity key={server.id} server={server} watch={watches[server.id]} toggle={toggle} close={() => show(null)} />
+      <Activity
+        enabled={enabled}
+        key={server.id}
+        server={server}
+        watch={watches[server.id]}
+        toggle={toggle}
+        close={() => show(null)}
+      />
     ),
   };
 }
 
 function Activity({
+  enabled,
   server,
   watch,
   toggle,
   close,
 }: {
+  enabled: boolean;
   server: ServerRow;
   watch?: Watch;
   toggle: (kind: AlertKind) => void;
@@ -160,17 +182,25 @@ function Activity({
                 ? t`No observations for this period.`
                 : t`Peak players recorded by Flare every hour. Gaps mean no data.`}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="toggle" aria-pressed={watch?.kind === "slot"} onClick={() => toggle("slot")}>
-            {watch?.kind === "slot" ? t`Cancel slot alert` : t`Notify when a slot is available`}
-          </Button>
-          <Button variant="toggle" aria-pressed={watch?.kind === "online"} onClick={() => toggle("online")}>
-            {watch?.kind === "online" ? t`Cancel restart alert` : t`Notify when back online`}
-          </Button>
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">
-          <Trans>Choose one alert per server. Alerts stop after firing or when Flare closes.</Trans>
-        </p>
+        {enabled ? (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="toggle" aria-pressed={watch?.kind === "slot"} onClick={() => toggle("slot")}>
+                {watch?.kind === "slot" ? t`Cancel slot alert` : t`Notify when a slot is available`}
+              </Button>
+              <Button variant="toggle" aria-pressed={watch?.kind === "online"} onClick={() => toggle("online")}>
+                {watch?.kind === "online" ? t`Cancel restart alert` : t`Notify when back online`}
+              </Button>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              <Trans>Choose one alert per server. Alerts stop after firing or when Flare closes.</Trans>
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <Trans>Turn on live server queries in Privacy to use alerts.</Trans>
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

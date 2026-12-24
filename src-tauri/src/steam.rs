@@ -240,45 +240,6 @@ fn parse_workshop_record(acf: &str) -> WorkshopRecord {
   record
 }
 
-/// Steam IDs are an account number added to this.
-const STEAM_ID_BASE: u64 = 76561197960265728;
-
-/// The account that last signed in to Steam, from `loginusers.vdf`, as the account number the Workshop record uses.
-/// Older Steam versions mark it `MostRecent`; newer ones only keep when each account last signed in.
-fn parse_most_recent_account(vdf: &str) -> Option<u32> {
-  let mut latest: Option<(bool, u64, u64)> = None;
-  let mut user: Option<(bool, u64, u64)> = None;
-  let mut sections: Vec<String> = Vec::new();
-  let mut name = String::new();
-  for line in vdf.lines() {
-    match (line.trim(), quoted_tokens(line).as_slice()) {
-      ("{", _) => {
-        sections.push(std::mem::take(&mut name));
-        user = sections.last().and_then(|id| id.parse().ok()).map(|id| (false, 0, id));
-      }
-      ("}", _) => {
-        if let Some(found) = user.take() {
-          latest = latest.max(Some(found));
-        }
-        sections.pop();
-      }
-      (_, [section]) => name = section.clone(),
-      (_, [key, value]) => {
-        if let Some((most_recent, timestamp, _)) = user.as_mut() {
-          if key.eq_ignore_ascii_case("MostRecent") {
-            *most_recent = value == "1";
-          } else if key.eq_ignore_ascii_case("timestamp") {
-            *timestamp = value.parse().unwrap_or(0);
-          }
-        }
-      }
-      _ => {}
-    }
-  }
-  let (_, _, steam_id) = latest?;
-  u32::try_from(steam_id.checked_sub(STEAM_ID_BASE)?).ok()
-}
-
 /// The account Steam is signed in to right now, which Steam keeps in the registry while it runs.
 #[cfg(windows)]
 fn active_account() -> Option<u32> {
@@ -293,10 +254,13 @@ fn active_account() -> Option<u32> {
 #[cfg(not(windows))]
 fn active_account() -> Option<u32> {
   let home = std::env::home_dir()?;
-  [".steam", &format!(".var/app/{FLATPAK_STEAM}/.steam"), "snap/steam/common/.steam"].into_iter().find_map(|dir| {
+  let flatpak = format!(".var/app/{FLATPAK_STEAM}/.steam");
+  let mut accounts = [".steam", &flatpak, "snap/steam/common/.steam"].into_iter().filter_map(|dir| {
     let vdf = std::fs::read_to_string(home.join(dir).join("registry.vdf")).ok()?;
     parse_active_account(&vdf)
-  })
+  });
+  let account = accounts.next()?;
+  accounts.all(|other| other == account).then_some(account)
 }
 
 #[cfg(not(windows))]
@@ -307,14 +271,17 @@ fn parse_active_account(vdf: &str) -> Option<u32> {
   })
 }
 
-/// The Steam account the player uses, so the mods page lists their subscriptions and not another account's.
-fn signed_in_account() -> Option<u32> {
-  active_account().or_else(|| {
-    steam_roots().iter().find_map(|root| {
-      let vdf = std::fs::read_to_string(root.join("config").join("loginusers.vdf")).ok()?;
-      parse_most_recent_account(&vdf)
-    })
-  })
+// An opaque session number lets the interface invalidate stale rows without receiving a Steam ID.
+#[tauri::command(async)]
+pub fn subscription_session() -> Option<u64> {
+  static SESSION: Mutex<(Option<u32>, u64)> = Mutex::new((None, 0));
+  let mut current = SESSION.lock().unwrap();
+  let account = active_account();
+  if account != current.0 {
+    current.0 = account;
+    current.1 += 1;
+  }
+  account.map(|_| current.1)
 }
 
 /// The name a mod gives itself in its `meta.cpp`, such as `name = "CF";`.
@@ -523,21 +490,34 @@ pub struct SubscribedMod {
 /// latest versions from the Workshop. `None` when DayZ isn't found.
 #[tauri::command]
 pub async fn subscribed_mods(
+  session: u64,
+  online: bool,
   http: tauri::State<'_, reqwest::Client>,
   dayz_dir: Option<String>,
 ) -> crate::error::Result<Option<Vec<SubscribedMod>>> {
   let Some(install) = locate(dayz_dir.as_deref()) else { return Ok(None) };
+  let Some(account) = active_account() else { return Ok(None) };
   let record = install.workshop_record();
-  let ids = subscribed_ids(&record, signed_in_account());
-  let workshop = crate::workshop::item_details(&http, &ids).await;
-  if let Err(e) = &workshop {
-    log::warn!("could not look up subscribed mods on the Workshop: {e}");
+  let ids = subscribed_ids(&record, Some(account));
+  if subscription_session() != Some(session) || active_account() != Some(account) {
+    return Ok(None);
+  }
+  let workshop = if online {
+    crate::workshop::item_details(&http, &ids)
+      .await
+      .map_err(|e| log::warn!("could not look up subscribed mods on the Workshop: {e}"))
+      .ok()
+  } else {
+    None
+  };
+  if subscription_session() != Some(session) {
+    return Ok(None);
   }
   Ok(Some(
     ids
       .into_iter()
       .map(|id| {
-        let item = workshop.as_ref().ok().map(|items| items.get(&id));
+        let item = workshop.as_ref().map(|items| items.get(&id));
         let local = record.installed.get(&id);
         let name = item.flatten().and_then(|item| item.title.clone()).or_else(|| {
           let meta = std::fs::read_to_string(install.mod_dir(id).join("meta.cpp")).ok()?;
@@ -557,14 +537,14 @@ pub async fn subscribed_mods(
   ))
 }
 
-/// The mods the account is subscribed to. Without a known account, every mod anyone on this computer subscribed to.
+/// Never combine accounts when Steam is signed out.
 fn subscribed_ids(record: &WorkshopRecord, account: Option<u32>) -> Vec<u64> {
   let mut ids: Vec<u64> = record
     .subscribed_by
     .iter()
     .filter(|(_, accounts)| match account {
       Some(account) => accounts.contains(&account),
-      None => !accounts.is_empty(),
+      None => false,
     })
     .map(|(&id, _)| id)
     .collect();
@@ -688,54 +668,7 @@ mod tests {
     let record = parse_workshop_record(WORKSHOP_ACF);
     assert_eq!(subscribed_ids(&record, Some(198223138)), [1559212036]);
     assert_eq!(subscribed_ids(&record, Some(65974518)), [1559212036, 1750506510]);
-    // Without knowing the account, any subscription counts, but a mod nobody is subscribed to doesn't.
-    assert_eq!(subscribed_ids(&record, None), [1559212036, 1750506510]);
-  }
-
-  #[test]
-  fn finds_the_account_that_last_signed_in() {
-    let users = |first: &str, second: &str| {
-      format!(
-        "\"users\"
-{{
-	\"76561198158488866\"
-	{{
-		\"AccountName\"		\"a\"
-{first}	}}
-	\"76561198026240246\"
-	{{
-{second}	}}
-}}
-"
-      )
-    };
-    // Newer Steam versions only say when each account last signed in.
-    let vdf = users(
-      "		\"timestamp\"		\"1791134641\"
-",
-      "		\"timestamp\"		\"1790953389\"
-",
-    );
-    assert_eq!(parse_most_recent_account(&vdf), Some(198223138));
-    // Older ones mark it.
-    let vdf = users(
-      "		\"MostRecent\"		\"0\"
-		\"timestamp\"		\"1791134641\"
-",
-      "		\"MostRecent\"		\"1\"
-		\"timestamp\"		\"1790953389\"
-",
-    );
-    assert_eq!(parse_most_recent_account(&vdf), Some(65974518));
-    assert_eq!(
-      parse_most_recent_account(
-        "\"users\"
-{
-}
-"
-      ),
-      None
-    );
+    assert!(subscribed_ids(&record, None).is_empty());
   }
 
   #[test]

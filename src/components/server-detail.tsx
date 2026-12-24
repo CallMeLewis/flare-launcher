@@ -52,6 +52,7 @@ import "./server-detail.css";
 
 type Props = {
   server: ServerRow;
+  liveQueries: boolean;
   ping: PingResult | undefined;
   /**
    * Why the server looks offline: missing from the server list, or listed but not answering. A listed server may
@@ -88,6 +89,7 @@ function sameMods(a: Mod[] | null, b: Mod[]) {
 
 export function ServerDetail({
   server,
+  liveQueries,
   ping,
   offline,
   install,
@@ -256,49 +258,54 @@ export function ServerDetail({
     [showMods],
   );
 
-  const checkMods = useCallback(async () => {
-    if (!mods || unlisted || shown.current.id !== server.id || shown.current.mods !== mods) return;
-    const check = ++latestCheck.current;
-    setServerCheck("pending");
-    // Asks the server, so it can be slow: Play doesn't wait for it.
-    const asked = backend
-      .checkServerMods(dayzDir, server.id)
-      .catch(() => ({ mods: null, differing: [], unreadable: [] }))
-      .then((found) => takeAnswer(check, server.id, found));
-    if (!canCheckMods) return asked;
-    const found = await backend
-      .installedMods(
-        dayzDir,
-        mods.map((mod) => mod.steamWorkshopId),
-      )
-      .catch(() => null);
-    if (check === latestCheck.current) {
-      setCheckFailed(!found);
-      setUnverified(new Set(found?.unverified));
-      if (found) {
-        setInstalled(new Set(found.installed));
-        setOutdated(new Set(found.outdated));
-        setSizes(found.sizes);
+  const checkMods = useCallback(
+    async (manual = false) => {
+      if (!mods || unlisted || shown.current.id !== server.id || shown.current.mods !== mods) return;
+      const check = ++latestCheck.current;
+      const direct = manual || liveQueries;
+      setServerCheck(direct ? "pending" : "cached");
+      // Asks the server, so it can be slow: Play doesn't wait for it.
+      const asked = direct
+        ? backend
+            .checkServerMods(dayzDir, server.id)
+            .catch(() => ({ mods: null, differing: [], unreadable: [] }))
+            .then((found) => takeAnswer(check, server.id, found))
+        : Promise.resolve();
+      if (!canCheckMods) return asked;
+      const found = await backend
+        .installedMods(
+          dayzDir,
+          mods.map((mod) => mod.steamWorkshopId),
+        )
+        .catch(() => null);
+      if (check === latestCheck.current) {
+        setCheckFailed(!found);
+        setUnverified(new Set(found?.unverified));
+        if (found) {
+          setInstalled(new Set(found.installed));
+          setOutdated(new Set(found.outdated));
+          setSizes(found.sizes);
+        }
       }
-    }
-    await asked;
-    // installVersion is a dependency so a finished download triggers a re-check, and server so a refresh does.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [server, mods, unlisted, canCheckMods, dayzDir, installVersion, takeAnswer]);
+      await asked;
+    },
+    [liveQueries, server, mods, unlisted, canCheckMods, dayzDir, takeAnswer],
+  );
 
   // Also re-check when the window regains focus, in case mods changed in Steam.
   useEffect(() => {
-    void checkMods();
-    window.addEventListener("focus", checkMods);
-    return () => window.removeEventListener("focus", checkMods);
-  }, [checkMods]);
+    const recheck = () => void checkMods();
+    recheck();
+    window.addEventListener("focus", recheck);
+    return () => window.removeEventListener("focus", recheck);
+  }, [checkMods, installVersion]);
 
   /** Asks the server again for its players, queue and mods, and checks the mods here against them. */
   async function refresh() {
     onRefreshPlayers(server.id);
     setRefreshing(true);
     try {
-      await checkMods();
+      await checkMods(true);
     } finally {
       setRefreshing(false);
     }
@@ -307,7 +314,7 @@ export function ServerDetail({
   // While the server runs a different version, ask again every minute, so the warning goes once it updates and restarts.
   const anyDiffering = differing.size > 0;
   useEffect(() => {
-    if (!anyDiffering || unlisted) return;
+    if (!liveQueries || !anyDiffering || unlisted) return;
     const timer = setInterval(() => {
       const check = latestCheck.current;
       backend
@@ -316,7 +323,7 @@ export function ServerDetail({
         .then((found) => takeAnswer(check, server.id, found));
     }, DIFFERING_RECHECK_MS);
     return () => clearInterval(timer);
-  }, [anyDiffering, unlisted, dayzDir, server.id, takeAnswer]);
+  }, [liveQueries, anyDiffering, unlisted, dayzDir, server.id, takeAnswer]);
 
   const downloading = job?.phase === "downloading" ? job.progress : null;
   const progressById = useMemo(() => new Map(downloading?.map((p) => [p.id, p])), [downloading]);
@@ -435,7 +442,7 @@ export function ServerDetail({
               : t`This server isn't answering, so it's probably offline or restarting. You can still try to join.`}
           </Notice>
         )}
-        {expanded && !unlisted && !downloading && serverCheck === "cached" && (
+        {expanded && liveQueries && !unlisted && !downloading && serverCheck === "cached" && (
           <Notice>{t`The server didn't confirm its mods. Using the last known list. Refresh this server to try again.`}</Notice>
         )}
         {expanded && !unlisted && !downloading && unverified.size > 0 && (
@@ -704,7 +711,7 @@ export function ServerDetail({
                   >
                     <Link2 aria-hidden />
                   </Button>
-                  {!unlisted && (
+                  {(!unlisted || !liveQueries) && (
                     <Button
                       size="icon-sm"
                       variant="ghost"

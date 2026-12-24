@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/components/dialog";
+import { Checkbox } from "@/ui/components/checkbox";
 import { Label } from "@/ui/components/label";
 import { Skeleton } from "@/ui/components/skeleton";
 import { Textarea } from "@/ui/components/textarea";
@@ -34,13 +35,15 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
   const [report, setReport] = useState<Report | null>(null);
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
-  const [showRaw, setShowRaw] = useState(false);
+  const [showRaw, setShowRaw] = useState(true);
+  const [includeLogs, setIncludeLogs] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     setReport(null);
-    setShowRaw(false);
+    setShowRaw(true);
     if (!request) {
+      setIncludeLogs(false);
       setNote("");
       setCategory("join");
     }
@@ -48,7 +51,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
     if (!request) return;
     let cancelled = false;
     backend
-      .prepareReport(request.problem ?? category, request.error, dayzDir)
+      .prepareReport(request.problem ?? category, request.error, dayzDir, includeLogs)
       .then((prepared) => !cancelled && setReport(prepared))
       .catch((e) => !cancelled && setError(errorMessage(e)));
     return () => {
@@ -56,7 +59,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
     };
     // Built once per failure: the folder changing meanwhile doesn't make it a different report.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, category]);
+  }, [request, category, includeLogs]);
 
   const categories: Record<Problem, string> = {
     join: t`Joining a server`,
@@ -67,7 +70,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
     unsubscribe: t`Unsubscribe`,
     update: t`Launcher update`,
   };
-  const privacy = t`Sends the details below to the launcher's developer to help fix the problem. Server names and addresses are left out.`;
+  const privacy = t`Sends the details below to the launcher's developer to help fix the problem. Only include a note if you want to share it.`;
 
   function summary(data: Report) {
     const platform = data.platform === "windows" ? "Windows" : data.platform === "linux" ? "Linux" : data.platform;
@@ -101,7 +104,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
             <DialogTitle className="text-base">
               <Trans>Send a report</Trans>
             </DialogTitle>
-            <DialogDescription className="sr-only">{privacy}</DialogDescription>
+            <DialogDescription>{privacy}</DialogDescription>
           </DialogHeader>
 
           {request?.problem === null && (
@@ -131,6 +134,7 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
             </Label>
             <Textarea
               id="report-note"
+              disabled={sending}
               value={note}
               maxLength={MAX_NOTE}
               onChange={(event) => setNote(event.target.value)}
@@ -142,6 +146,17 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
             </p>
           </div>
 
+          <Label className="mb-2 flex items-center gap-2">
+            <Checkbox
+              checked={includeLogs}
+              disabled={sending}
+              onCheckedChange={(value) => {
+                setReport(null);
+                setIncludeLogs(value === true);
+              }}
+            />
+            <Trans>Include recent diagnostic events</Trans>
+          </Label>
           <div className="flex min-w-0 flex-col gap-2" aria-busy={!report && !error}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium" id="report-details-label" title={privacy}>
