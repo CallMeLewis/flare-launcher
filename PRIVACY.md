@@ -9,7 +9,7 @@ Last updated 24 December 2026.
 - Flare does not sell your personal information.
 - Remembered server passwords are stored in your computer's credential store.
 - Diagnostic reports are voluntary, and you can review them in full before sending.
-- Manage your privacy controls in Settings → Privacy from v2.1 stable.
+- Manage your privacy controls in Settings → Privacy from v2.1.0-beta.6.
 
 ## About Flare
 
@@ -19,21 +19,21 @@ This policy covers the Flare Launcher desktop app for Windows and Linux, the web
 
 ## Differences between launcher versions
 
-Currently shipped releases (v2.0.0 stable and v2.1.0-beta.5) differ in several ways from the forthcoming v2.1 stable release.
+v2.0.0 stable and v2.1.0-beta.5 differ in several ways from v2.1.0-beta.6 and the forthcoming v2.1 stable release.
 
-In shipped v2.0.0 and v2.1.0-beta.5, Flare downloads the server list from servers.darkzone.dev and falls back to dayzsalauncher.com if servers.darkzone.dev is unavailable, stale or in an unsupported format. Live server queries are always on. Discord activity is on by default and can be turned off in Settings → Launcher. There is no Settings → Privacy section, no live server queries toggle, no recent history controls, no button to forget all saved passwords at once and no offline policy viewer. Voluntary problem reports include up to 30 recent in-memory log lines scrubbed to hide your home folder path, scrubbed error details and your full operating system and Linux kernel version.
+In v2.0.0 and v2.1.0-beta.5, Flare downloads the server list from servers.darkzone.dev and falls back to dayzsalauncher.com if servers.darkzone.dev is unavailable, stale or in an unsupported format. Live server queries are always on. Discord activity is on by default and can be turned off in Settings → Launcher. There is no Settings → Privacy section, no live server queries toggle, no recent history controls, no button to forget all saved passwords at once and no offline policy viewer. Voluntary problem reports include up to 30 recent in-memory log lines scrubbed to hide your home folder path, scrubbed error details and your full operating system and Linux kernel version.
 
-In forthcoming v2.1 stable, Flare uses only servers.darkzone.dev for the public server list, with no fallback to dayzsalauncher.com and with server list redirects disabled. Discord activity is off by default on new installations. First-time setup lets you choose Discord activity and live server queries before Flare contacts individual servers. Settings → Privacy lets you manage those choices, turn recent server history on or off, clear recent history, forget all saved server passwords, send a problem report and read this policy offline in English. Voluntary problem reports use fixed failure categories, a simplified operating system name and version without custom kernel text and optional fixed-text diagnostic events that are off by default.
+From v2.1.0-beta.6, Flare uses only servers.darkzone.dev for the public server list, with no fallback to dayzsalauncher.com and with server list redirects disabled. Discord activity is off by default on new installations. First-time setup lets you choose Discord activity and live server queries before Flare contacts individual servers. Settings → Privacy lets you manage those choices, turn recent server history on or off, clear recent history, forget all saved server passwords, send a problem report and read this policy offline in English. Voluntary problem reports use fixed failure categories, a simplified operating system name and version without custom kernel text and optional fixed-text diagnostic events that are off by default.
 
 ## Browsing servers
 
-Flare downloads the public server list and live player counts from servers.darkzone.dev. Requests include the launcher version in the user agent. In shipped v2.0.0 and v2.1.0-beta.5 only, Flare may fall back to dayzsalauncher.com if servers.darkzone.dev cannot be used.
+Flare downloads the public server list and live player counts from servers.darkzone.dev. Requests include the launcher version in the user agent. In v2.0.0 and v2.1.0-beta.5 only, Flare may fall back to dayzsalauncher.com if servers.darkzone.dev cannot be used.
 
 Population charts request one of 64 server groups from servers.darkzone.dev using a local hash of the server address and select the individual server chart on your computer, so the chart request contains a group number rather than the individual server address. Search, filters and IP-to-country lookups run locally on your computer.
 
-Live server queries are on by default. In forthcoming v2.1 stable, you can turn them off during setup or in Settings → Privacy before Flare contacts individual servers. While live queries are enabled, and always in v2.0.0 and v2.1.0-beta.5, Flare can contact game servers directly as you browse, sort by ping, filter, check mods, refresh saved servers or use alerts. Game server operators can see your network IP address even if you never join.
+Live server queries are on by default. From v2.1.0-beta.6, you can turn them off during setup or in Settings → Privacy before Flare contacts individual servers. While live queries are enabled, and always in v2.0.0 and v2.1.0-beta.5, Flare can contact game servers directly as you browse, sort by ping, filter, check mods, refresh saved servers or use alerts. Game server operators can see your network IP address even if you never join.
 
-With live queries off in forthcoming v2.1 stable, Flare still downloads the server list. Direct actions you start yourself, such as refreshing a single server, submitting an address, searching your local network (LAN) or joining a game, can still contact servers directly. Alerts stop, and a join link waits for you to submit the address. Opening a shared web join link at flarelauncher.app/join sends the server address in its URL to flarelauncher.app.
+With live queries off from v2.1.0-beta.6, Flare still downloads the server list. Direct actions you start yourself, such as refreshing a single server, submitting an address, searching your local network (LAN) or joining a game, can still contact servers directly. Alerts stop, and a join link waits for you to submit the address. Opening a shared web join link at flarelauncher.app/join sends the server address in its URL to flarelauncher.app.
 
 ## Steam and DayZ
 
@@ -45,13 +45,13 @@ Flare asks api.steampowered.com about public Steam Workshop item IDs for server 
 
 Flare saves preferences, character name, custom DayZ folder, extra launch parameters, favourites, sort and filter choices, window position and size and up to 30 recent server addresses with their cached details in local app storage on your computer. These persist between launches.
 
-In forthcoming v2.1 stable, turning off recent history in Settings → Privacy stops new entries, and Clear history removes recent entries and cached details unless also saved as favourites. Remove favourites separately, and clear a setting to remove its value.
+From v2.1.0-beta.6, turning off recent history in Settings → Privacy stops new entries, and Clear history removes recent entries and cached details unless also saved as favourites. Remove favourites separately, and clear a setting to remove its value.
 
-Remembered server passwords are stored in Windows Credential Manager on Windows or Linux Secret Service (such as GNOME Keyring or KWallet) on Linux. You can forget them individually in the password dialog or, in forthcoming v2.1 stable, all together in Settings → Privacy. Flare passes a server password to DayZ through launch arguments, including through Steam on Linux. Other local software with access to process arguments may see it. Use a unique game password and keep secrets out of extra parameters.
+Remembered server passwords are stored in Windows Credential Manager on Windows or Linux Secret Service (such as GNOME Keyring or KWallet) on Linux. You can forget them individually in the password dialog or, from v2.1.0-beta.6, all together in Settings → Privacy. Flare passes a server password to DayZ through launch arguments, including through Steam on Linux. Other local software with access to process arguments may see it. Use a unique game password and keep secrets out of extra parameters.
 
 ## Discord
 
-In shipped v2.0.0 and v2.1.0-beta.5, Discord activity is on by default and you can disable it in Settings → Launcher. In forthcoming v2.1 stable, Discord activity is off by default on new installations and can be changed during setup or in Settings → Privacy.
+In v2.0.0 and v2.1.0-beta.5, Discord activity is on by default and you can disable it in Settings → Launcher. From v2.1.0-beta.6, Discord activity is off by default on new installations and can be changed during setup or in Settings → Privacy.
 
 When Discord activity is enabled, Flare connects to the Discord desktop app on your computer over its local connection to show when you are browsing servers or in game and when play started. It never shares which server you are viewing or playing on. Discord controls who can see your activity under Discord's own policy. Turning the setting off disconnects immediately.
 
@@ -65,7 +65,7 @@ I collect daily aggregate statistics from Cloudflare traffic analytics for updat
 
 Flare keeps up to 30 recent log lines in memory until it closes and does not write them to disk. Problem reports are voluntary, and you can review the full details before sending them to stats.darkzone.dev.
 
-In forthcoming v2.1 stable, a report includes the problem area, a fixed failure category, app version, simplified operating system name and version, installation format, update channel, Steam setup type, whether DayZ was found, installed DayZ version, low Linux map count if applicable and optional fixed-text diagnostic events that are off by default. In shipped v2.0.0 and v2.1.0-beta.5, a report also includes up to 30 recent in-memory log lines scrubbed to replace your home folder path with a tilde, scrubbed error details and your full operating system and Linux kernel version. In all versions, your optional note (up to 1,000 characters) is sent as written, so leave out names, addresses, passwords and personal details.
+From v2.1.0-beta.6, a report includes the problem area, a fixed failure category, app version, simplified operating system name and version, installation format, update channel, Steam setup type, whether DayZ was found, installed DayZ version, low Linux map count if applicable and optional fixed-text diagnostic events that are off by default. In v2.0.0 and v2.1.0-beta.5, a report also includes up to 30 recent in-memory log lines scrubbed to replace your home folder path with a tilde, scrubbed error details and your full operating system and Linux kernel version. In all versions, your optional note (up to 1,000 characters) is sent as written, so leave out names, addresses, passwords and personal details.
 
 The report service uses your connection IP address only for rate limiting (up to 5 reports per minute per IP address) and does not store your IP address with the report. The private dashboard at stats.darkzone.dev stores the report, optional note, receipt time and issue status for troubleshooting.
 
@@ -107,9 +107,9 @@ Please leave out passwords and unnecessary personal details. Cloudflare and Micr
 
 Where data protection laws such as the UK GDPR or EU GDPR require a lawful basis for processing personal data, I rely on the bases below depending on how you use Flare.
 
-Delivering the server list, live player counts, population charts, website downloads, release notes, join links, public Steam Workshop lookups and direct game server queries (live queries, ping, manual address lookup and LAN search) relies on my legitimate interests in operating and delivering the launcher and website, subject to your live server query controls in forthcoming v2.1 stable.
+Delivering the server list, live player counts, population charts, website downloads, release notes, join links, public Steam Workshop lookups and direct game server queries (live queries, ping, manual address lookup and LAN search) relies on my legitimate interests in operating and delivering the launcher and website, subject to your live server query controls from v2.1.0-beta.6.
 
-Discord activity is on by default in v2.0.0 and v2.1.0-beta.5. I rely on legitimate interests in providing game status sharing for players and their friends. You can turn it off in Settings → Launcher. New installations of v2.1 stable will start with this feature off. Upgrades can retain an earlier setting, including an enabled one. You can change it in Settings → Privacy at any time.
+Discord activity is on by default in v2.0.0 and v2.1.0-beta.5. I rely on legitimate interests in providing game status sharing for players and their friends. You can turn it off in Settings → Launcher. New installations from v2.1.0-beta.6 start with this feature off. Upgrades can retain an earlier setting, including an enabled one. You can change it in Settings → Privacy at any time.
 
 Automatic update checks and aggregate update and download counts without unique identifiers rely on legitimate interests in keeping the launcher secure and up to date and measuring aggregate adoption, with automatic checks configurable in Settings → About.
 
@@ -133,7 +133,7 @@ Hetzner (Helsinki, Finland) hosts the automated crawler that queries public DayZ
 
 Microsoft hosts the inbox that receives forwarded emails sent to privacy@flarelauncher.app, security@flarelauncher.app, support@flarelauncher.app and contact@flarelauncher.app so I can read and reply to them.
 
-Other independent services you may interact with through Flare include GitHub (source code, release downloads, changelog and optional owner sign-in), Valve and Steam (public Workshop metadata, local mod downloads, game launch and public server lists), Discord (optional local activity status, optional owner sign-in and private server-list health alerts sent to me), Google (optional owner sign-in), Bohemia Interactive (DayZ once launched), individual DayZ server operators you query or join and, in shipped v2.0.0 and v2.1.0-beta.5 only, dayzsalauncher.com as a server list fallback.
+Other independent services you may interact with through Flare include GitHub (source code, release downloads, changelog and optional owner sign-in), Valve and Steam (public Workshop metadata, local mod downloads, game launch and public server lists), Discord (optional local activity status, optional owner sign-in and private server-list health alerts sent to me), Google (optional owner sign-in), Bohemia Interactive (DayZ once launched), individual DayZ server operators you query or join and, in v2.0.0 and v2.1.0-beta.5 only, dayzsalauncher.com as a server list fallback.
 
 Contacted services and their network providers can see your IP address and request time and may keep their own logs under their own privacy policies. Clearing data on your computer does not delete remote records.
 
@@ -177,4 +177,4 @@ If you have a concern about how your personal data is handled, you have the righ
 
 ## Changes to this policy
 
-When Flare Launcher or its supporting services change, I will update this policy and its revision date in the source repository, at flarelauncher.app/privacy and in the offline copy included with forthcoming v2.1 stable and later versions.
+When Flare Launcher or its supporting services change, I will update this policy and its revision date in the source repository, at flarelauncher.app/privacy and in the offline copy included from v2.1.0-beta.6.

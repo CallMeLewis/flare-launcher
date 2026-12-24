@@ -44,9 +44,9 @@ You need Steam with DayZ installed.
 
 ## Privacy
 
-Read the [privacy policy](PRIVACY.md) for how Flare Launcher handles network requests and local data. From v2.1 stable,
-Settings → Privacy will provide controls for live server queries, Discord activity, recent servers, saved passwords,
-diagnostic reports and an offline copy of the policy, with initial choices during first-time setup.
+Read the [privacy policy](PRIVACY.md) for how Flare Launcher handles network requests and local data. From v2.1.0-beta.6, Settings → Privacy provides controls for live server queries, Discord activity, recent
+servers, saved passwords, diagnostic reports and an offline copy of the policy, with initial choices during first-time
+setup.
 
 ## Contact
 
