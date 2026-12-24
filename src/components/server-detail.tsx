@@ -26,7 +26,7 @@ import {
 import { toast } from "sonner";
 import { MapCountDialog } from "@/components/map-count-dialog";
 import { PingValue, QueueValue } from "@/components/server-table";
-import { DAWN, DUSK, compareGameVersions, livePlayers, untilDayChange } from "@/lib/filter";
+import { DAWN, DUSK, compareGameVersions, livePlayers, parseGameVersion, untilDayChange } from "@/lib/filter";
 import { Button } from "@/ui/components/button";
 import { Progress } from "@/ui/components/progress";
 import { Skeleton } from "@/ui/components/skeleton";
@@ -146,7 +146,7 @@ export function ServerDetail({
   const [receivedAt, setReceivedAt] = useState(Date.now);
   const [now, setNow] = useState(Date.now);
   const lowMapCount = useLowMapCount();
-  const serverVersion = server.version;
+  const serverVersion = parseGameVersion(server.version) ? server.version : "";
   const gameVersion = install?.gameVersion ?? null;
   const versionDiffers = compareGameVersions(serverVersion, gameVersion);
   // A version mismatch needs a warning before the player launches.

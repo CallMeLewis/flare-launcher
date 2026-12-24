@@ -181,19 +181,27 @@ function positionsNamed(modNames: readonly string[], name: string): Set<number> 
 /** The Game version filter's choice for the DayZ version on this computer, whichever that is. */
 export const MY_VERSION = "mine";
 
+/** DayZ reports major.minor with an optional build. A bare number like 128 has no reliable meaning. */
+export function parseGameVersion(version: string): number[] | null {
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(version)) return null;
+  const parts = version.split(".").map(Number);
+  return parts.every((part) => part <= 0xffffffff) ? parts : null;
+}
+
 /**
  * How a server's DayZ version compares with this computer's: -1 when the server's is older, 1 when it's newer, 0 when
  * they match and null when either is unknown. Only the parts both have are compared, as some servers report just
  * `1.29`.
  */
 export function compareGameVersions(server: string, mine: string | null | undefined): -1 | 0 | 1 | null {
-  if (!server || !mine) return null;
-  const theirs = server.split(".");
-  const ours = mine.split(".");
+  // Check both complete strings before an earlier component can decide the result.
+  if (!mine) return null;
+  const theirs = parseGameVersion(server);
+  const ours = parseGameVersion(mine);
+  if (!theirs || !ours) return null;
   for (let i = 0; i < Math.min(theirs.length, ours.length); i++) {
-    const a = Number(theirs[i]);
-    const b = Number(ours[i]);
-    if (!Number.isInteger(a) || !Number.isInteger(b)) return null;
+    const a = theirs[i];
+    const b = ours[i];
     if (a !== b) return a < b ? -1 : 1;
   }
   return 0;
@@ -383,7 +391,9 @@ export function mapCounts(rows: ServerRow[]): Option[] {
 
 /** Game versions in the list, newest first. */
 export function versionCounts(rows: ServerRow[]): Option[] {
-  return countBy(rows, (row) => row.version).sort((a, b) => numeric(b.value, a.value));
+  return countBy(rows, (row) => row.version)
+    .filter(({ value }) => parseGameVersion(value) !== null)
+    .sort((a, b) => numeric(b.value, a.value));
 }
 
 /** Countries in the list by code, in the order of `name`, the name shown for each. */

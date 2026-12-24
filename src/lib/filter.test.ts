@@ -128,9 +128,26 @@ describe("compareGameVersions", () => {
     expect(compareGameVersions("1.30.164200", null)).toBeNull();
     expect(compareGameVersions("1.30.beta", "1.30.164200")).toBeNull();
   });
+
+  it.each(["128", "128.foo", "1.29.beta", "1..1", "1.30.", "1.30.1.2", "1e2.30", "1.-1", " 1.30", "1.30.4294967296"])(
+    "treats %s as unknown even when an earlier part differs",
+    (version) => {
+      expect(compareGameVersions(version, "1.30.164484")).toBeNull();
+      expect(compareGameVersions("1.30.164484", version)).toBeNull();
+      expect(compareGameVersions(version, "1.30")).toBeNull();
+    },
+  );
 });
 
 describe("filterServers", () => {
+  it("doesn't exclude a server with an unknown version as incompatible", () => {
+    const unknown = server({ id: "1.2.3.4:2303", version: "128", mods: [], modCount: 0 });
+    const filters = { ...DEFAULT_FILTERS, readyOnly: true, version: MY_VERSION };
+    expect(filterServers([unknown], filters, [], undefined, "1.30.164484", undefined, [], new Set())).toEqual([
+      unknown,
+    ]);
+  });
+
   it("shows empty servers unless the player opts to hide them", () => {
     expect(filtered({})).toContain("Vanilla Livonia");
     expect(filtered({ hasPlayers: true })).not.toContain("Vanilla Livonia");
@@ -335,6 +352,8 @@ describe("helpers", () => {
       ...rows,
       server({ id: "7.7.7.7:2303", version: "1.9.100" }),
       server({ id: "8.8.8.8:2303", version: "" }),
+      server({ id: "9.9.9.9:2303", version: "128" }),
+      server({ id: "9.9.9.9:2304", version: "1.29.beta" }),
     ];
     expect(versionCounts(mixed).map((v) => v.value)).toEqual(["1.29", "1.28.160123", "1.9.100"]);
     expect(versionCounts(mixed)[0].count).toBe(3);
