@@ -520,10 +520,21 @@ export function activeFilterCount(filters: Filters): number {
 
 /** How many servers run each mod, busiest first. Workshop mods sharing a name are counted as one. */
 export function modCounts(rows: ServerRow[], modNames: readonly string[]): Option[] {
-  const counts = new Map<string, number>();
+  // Track the last row counted for each name, including reuploads with different IDs.
+  const counts = new Map<string, Option & { last: number }>();
+  let index = 0;
   for (const row of rows) {
-    const names = new Set(row.mods.map((mod) => modNames[mod]).filter(Boolean));
-    for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+    index++;
+    for (const position of row.mods) {
+      const value = modNames[position];
+      if (!value) continue;
+      const entry = counts.get(value);
+      if (!entry) counts.set(value, { value, count: 1, last: index });
+      else if (entry.last !== index) {
+        entry.last = index;
+        entry.count++;
+      }
+    }
   }
-  return [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count);
+  return Array.from(counts.values(), ({ value, count }) => ({ value, count })).sort((a, b) => b.count - a.count);
 }

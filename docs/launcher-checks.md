@@ -25,4 +25,4 @@ The command prints each step. A failed assertion, unexpected interface error, ea
 
 ## Server list benchmark
 
-`pnpm bench:servers` reports median timings over 11 runs on 10,000 deterministic rows. It measures the list operations in Node, excluding network requests, React rendering and WebView layout. Compare runs on the same machine with similar background load.
+`pnpm bench:servers` reports median timings over 11 runs on 10,000 fixed server rows, covering sorting, search and mod counting in Node. The mod count run spans 200,000 mod references with shared dependencies and duplicate Workshop names. Results reflect only the list logic, without network requests, React rendering or WebView layout, so compare runs on the same machine under similar load.

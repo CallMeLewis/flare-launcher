@@ -490,7 +490,12 @@ export function App() {
   const playersShown = useMemo(() => listed.reduce((sum, row) => sum + row.players, 0), [listed]);
   // Favourites stay at the top whatever the sort and filters, so a line under them sets apart the rest, which the sort
   // and any filters apply to. Without it a favourite above a closer server makes the sort look broken.
-  const pinned = view === "all" ? listed.filter((row) => favourites.has(row.id)).length : 0;
+  const pinned = useMemo(() => {
+    if (view !== "all") return 0;
+    let count = 0;
+    while (count < listed.length && favourites.has(listed[count].id)) count++;
+    return count;
+  }, [view, listed, favourites]);
   const filtering = filterChips(filters).length > 0;
   const divider =
     pinned === 0 || (pinned === listed.length && !filtering)

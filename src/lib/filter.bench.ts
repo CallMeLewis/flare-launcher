@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { filterServers, NO_FILTERS, sortServers } from "./filter";
+import { filterServers, modCounts, NO_FILTERS, sortServers } from "./filter";
 import type { ServerRow } from "./types";
 
 // Reproducible distribution with mixed-case names, repeated countries and busy servers.
@@ -29,7 +29,7 @@ const rows = Array.from({ length: 10000 }, (_, index): ServerRow => {
   };
 });
 test("profile server list", () => {
-  function measure(label: string, run: () => ServerRow[]) {
+  function measure(label: string, run: () => unknown[]) {
     const times: number[] = [];
     for (let i = 0; i < 11; i++) {
       const start = performance.now();
@@ -39,8 +39,16 @@ test("profile server list", () => {
     }
     console.log(label, times.sort((a, b) => a - b)[5].toFixed(2), "ms median");
   }
+  // A long tail of Workshop items with common dependencies and duplicate names.
+  const names = Array.from({ length: 20000 }, (_, i) => "Mod " + (i % 19000));
+  const modded = rows.map((row, i) => ({
+    ...row,
+    modCount: 20,
+    mods: Array.from({ length: 20 }, (_, j) => (j < 5 ? j : (i * 23 + j) % names.length)),
+  }));
   for (const key of ["players", "name", "country"] as const) {
     measure("10k sort " + key, () => sortServers(rows, { key, descending: false }, () => null));
   }
   measure("10k search", () => filterServers(rows, { ...NO_FILTERS, search: "survival livonia" }, ["CF", "Map"]));
+  measure("10k mod counts", () => modCounts(modded, names));
 }, 30000);
