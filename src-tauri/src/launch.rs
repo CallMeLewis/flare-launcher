@@ -6,7 +6,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
-use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 use tauri::{AppHandle, State};
 #[cfg(not(target_os = "linux"))]
 use tauri_plugin_opener::OpenerExt;
@@ -228,7 +228,10 @@ fn is_game(name: &OsStr, program: Option<&OsStr>) -> bool {
 }
 
 pub(crate) fn game_running(system: &mut System) -> bool {
-  let refresh = ProcessRefreshKind::nothing().with_cmd(UpdateKind::OnlyIfNotSet);
+  let refresh = ProcessRefreshKind::nothing();
+  // Only Proton needs the command line to recognise the renamed game process.
+  #[cfg(not(windows))]
+  let refresh = refresh.with_cmd(sysinfo::UpdateKind::OnlyIfNotSet);
   system.refresh_processes_specifics(ProcessesToUpdate::All, true, refresh);
   system.processes().values().any(|process| is_game(process.name(), process.cmd().first().map(|arg| arg.as_os_str())))
 }

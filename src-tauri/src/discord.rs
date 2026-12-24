@@ -21,7 +21,7 @@ const LOGO_ASSET: &str = "logo";
 /// How often to check whether the game is running.
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
 /// How long to wait before looking for Discord again when it isn't running.
-const RETRY_INTERVAL: Duration = Duration::from_secs(15);
+const RETRY_INTERVAL: Duration = Duration::from_secs(30);
 /// Nothing Discord sends comes close to this; anything bigger means the connection is garbled.
 const MAX_FRAME: usize = 64 * 1024;
 
@@ -211,7 +211,7 @@ async fn connect() -> Option<tokio::net::windows::named_pipe::NamedPipeClient> {
 
 #[cfg(not(windows))]
 async fn connect() -> Option<tokio::net::UnixStream> {
-  for path in socket_paths() {
+  for path in socket_paths(std::path::Path::is_dir) {
     if let Ok(stream) = tokio::net::UnixStream::connect(&path).await {
       return Some(stream);
     }
@@ -222,7 +222,7 @@ async fn connect() -> Option<tokio::net::UnixStream> {
 /// Where Discord may have put its socket: in the runtime or temporary folder, or inside the folder the Flatpak or
 /// Snap package of it can write to.
 #[cfg(not(windows))]
-fn socket_paths() -> Vec<std::path::PathBuf> {
+fn socket_paths(exists: impl Fn(&std::path::Path) -> bool) -> Vec<std::path::PathBuf> {
   use std::path::PathBuf;
   const PACKAGE_DIRS: [&str; 6] = [
     "",
@@ -239,6 +239,7 @@ fn socket_paths() -> Vec<std::path::PathBuf> {
   bases
     .iter()
     .flat_map(|base| PACKAGE_DIRS.iter().map(move |dir| base.join(dir)))
+    .filter(|dir| exists(dir))
     .flat_map(|dir| (0..10).map(move |n| dir.join(format!("discord-ipc-{n}"))))
     .collect()
 }
@@ -305,7 +306,7 @@ mod tests {
   #[cfg(not(windows))]
   #[test]
   fn looks_for_the_flatpak_and_snap_sockets_too() {
-    let paths = socket_paths();
+    let paths = socket_paths(|_| true);
     let has = |suffix: &str| paths.iter().any(|path| path.ends_with(suffix));
     assert!(has("discord-ipc-0"));
     assert!(has("app/com.discordapp.Discord/discord-ipc-0"));
