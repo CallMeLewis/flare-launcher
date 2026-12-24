@@ -48,6 +48,13 @@ Read the [privacy policy](PRIVACY.md) for how Flare Launcher handles network req
 Settings → Privacy will provide controls for live server queries, Discord activity, recent servers, saved passwords,
 diagnostic reports and an offline copy of the policy, with initial choices during first-time setup.
 
+## Contact
+
+- **Help and support.** Email [support@flarelauncher.app](mailto:support@flarelauncher.app).
+- **Security.** Report vulnerabilities privately to [security@flarelauncher.app](mailto:security@flarelauncher.app).
+- **Privacy.** Send privacy questions, complaints and data requests to [privacy@flarelauncher.app](mailto:privacy@flarelauncher.app).
+- **General enquiries.** Email [contact@flarelauncher.app](mailto:contact@flarelauncher.app).
+
 ## Building it yourself
 
 See [docs/development.md](docs/development.md) for running it from source, tests and how releases are made.
