@@ -2,6 +2,13 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.8 - 2026-12-24
+
+- The server list loads faster and uses less memory.
+- Pings for servers on screen and servers you refresh now jump ahead of servers waiting in the background.
+- Flare now checks mods less often as you browse servers or reopen Mods, while Refresh and Play still check right away.
+- Fixed brief connection errors failing a mod download straight away, so a download can recover without having to start it again.
+
 ## 2.1.0-beta.7 - 2026-12-24
 
 - Choose which usage statistics to share during setup, when upgrading or in Settings > Privacy. Basic counts of repeat visits and DayZ launches are on by default without an installation ID. Detailed statistics are off by default and use a random installation ID for 90 days. You can delete those records in Settings > Privacy.
