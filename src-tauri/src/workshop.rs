@@ -212,6 +212,53 @@ pub struct ModProgress {
   pub total: u64,
 }
 
+fn transient(error: SteamError) -> bool {
+  matches!(
+    error,
+    SteamError::NoConnection
+      | SteamError::Timeout
+      | SteamError::IOFailure
+      | SteamError::Busy
+      | SteamError::ServiceUnavailable
+      | SteamError::RateLimitExceeded
+  )
+}
+
+// An accepted download can finish after a transient callback error. Never treat an
+// old installed copy as recovery without a successful completion notification.
+#[derive(Default)]
+struct Outcomes {
+  failed: HashSet<u64>,
+  finished: HashSet<u64>,
+  retrying: HashMap<u64, Instant>,
+}
+
+impl Outcomes {
+  fn error(&mut self, id: u64, error: SteamError) {
+    if transient(error) {
+      self.retrying.entry(id).or_insert_with(Instant::now);
+    } else {
+      self.failed.insert(id);
+    }
+  }
+
+  fn status(&self, id: u64, state: ItemState) -> ModStatus {
+    if !self.failed.contains(&id)
+      && !self.finished.contains(&id)
+      && let Some(at) = self.retrying.get(&id)
+    {
+      if state.contains(ItemState::DOWNLOADING) {
+        return ModStatus::Downloading;
+      }
+      if at.elapsed() < Duration::from_secs(5) {
+        return ModStatus::Queued;
+      }
+      return ModStatus::Failed;
+    }
+    status_of(state, self.failed.contains(&id))
+  }
+}
+
 fn status_of(state: ItemState, failed: bool) -> ModStatus {
   status::classify(
     state.contains(ItemState::INSTALLED),
@@ -300,40 +347,45 @@ fn download(ids: &[u64], cancelled: &AtomicBool, mut report: impl FnMut(&[ModPro
   }
   let client = connection?;
   let ugc = client.ugc();
-  let failed = Arc::new(Mutex::new(HashSet::new()));
-  let finished = Arc::new(Mutex::new(HashSet::new()));
+  let outcomes = Arc::new(Mutex::new(Outcomes::default()));
   // A mod already on disk is being updated. Steam can still call it installed before it notices the update, so it
   // only counts once Steam reports the download done, the files change or Steam has had time to notice.
   let updating: HashMap<u64, u32> =
     ids.iter().filter_map(|&id| Some((id, ugc.item_install_info(PublishedFileId(id))?.timestamp))).collect();
 
   let _on_download = client.register_callback({
-    let failed = failed.clone();
-    let finished = finished.clone();
+    let outcomes = outcomes.clone();
     move |result: DownloadItemResult| {
+      if result.app_id.0 != DAYZ_APP_ID {
+        return;
+      }
       let id = result.published_file_id.0;
-      if result.error.is_some() {
-        failed.lock().unwrap().insert(id);
+      let mut outcomes = outcomes.lock().unwrap();
+      if let Some(error) = result.error {
+        log::warn!("Steam download failed for mod {id}: {error}");
+        outcomes.finished.remove(&id);
+        outcomes.error(id, error);
       } else {
-        finished.lock().unwrap().insert(id);
+        outcomes.finished.insert(id);
       }
     }
   });
 
   for &id in ids {
     let item = PublishedFileId(id);
-    let subscribe_failed = failed.clone();
+    let subscription = outcomes.clone();
     // Subscribing makes Steam keep the mod up to date from now on.
     ugc.subscribe_item(item, move |result| {
-      if result.is_err() {
-        subscribe_failed.lock().unwrap().insert(id);
+      if let Err(error) = result {
+        log::warn!("Steam subscription failed for mod {id}: {error}");
+        subscription.lock().unwrap().error(id, error);
       }
     });
     // High priority puts it ahead of anything else Steam is downloading.
     if !ugc.download_item(item, true) {
       // Otherwise it would wait in the queue for ever.
       log::warn!("Steam did not accept a download request for mod {id}");
-      failed.lock().unwrap().insert(id);
+      outcomes.lock().unwrap().failed.insert(id);
     }
   }
 
@@ -346,18 +398,17 @@ fn download(ids: &[u64], cancelled: &AtomicBool, mut report: impl FnMut(&[ModPro
     let noticing = started.elapsed() < UPDATE_NOTICE_TIMEOUT;
 
     let progress: Vec<ModProgress> = {
-      let failed = failed.lock().unwrap();
-      let finished = finished.lock().unwrap();
+      let outcomes = outcomes.lock().unwrap();
       ids
         .iter()
         .map(|&id| {
           let item = PublishedFileId(id);
           let (downloaded, total) = ugc.item_download_info(item).unwrap_or_default();
-          let mut status = status_of(ugc.item_state(item), failed.contains(&id));
+          let mut status = outcomes.status(id, ugc.item_state(item));
           if status == ModStatus::Installed
             && noticing
             && let Some(&before) = updating.get(&id)
-            && !finished.contains(&id)
+            && !outcomes.finished.contains(&id)
             && ugc.item_install_info(item).map(|info| info.timestamp) == Some(before)
           {
             status = ModStatus::Queued;
@@ -474,15 +525,7 @@ fn unsubscribe_batches(
           Ok(()) => removed.push(id),
           Err(e) => {
             log::warn!("Steam could not unsubscribe from mod {id}: {e}");
-            if matches!(
-              e,
-              SteamError::NoConnection
-                | SteamError::Timeout
-                | SteamError::IOFailure
-                | SteamError::Busy
-                | SteamError::ServiceUnavailable
-                | SteamError::RateLimitExceeded
-            ) {
+            if transient(e) {
               pending.push(id);
               continue;
             }
@@ -805,6 +848,21 @@ mod tests {
     cache.entries.lock().unwrap().get_mut(&1).unwrap().0 -= DETAIL_TTL;
     let expired = cache.lookup_with(&[1], false, |_| async { Ok(Items::new()) }).await.unwrap();
     assert!(expired.is_empty());
+  }
+
+  #[test]
+  fn a_transient_error_needs_confirmed_recovery() {
+    let mut events = Outcomes::default();
+    let installed = ItemState::INSTALLED | ItemState::SUBSCRIBED;
+    events.error(1, SteamError::Timeout);
+    assert_eq!(events.status(1, installed), ModStatus::Queued);
+    events.retrying.insert(1, Instant::now() - Duration::from_secs(6));
+    assert_eq!(events.status(1, installed), ModStatus::Failed);
+    assert_eq!(events.status(1, ItemState::DOWNLOADING), ModStatus::Downloading);
+    events.finished.insert(1);
+    assert_eq!(events.status(1, installed), ModStatus::Installed);
+    events.error(1, SteamError::AccessDenied);
+    assert_eq!(events.status(1, installed), ModStatus::Failed);
   }
 
   #[test]
