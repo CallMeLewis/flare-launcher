@@ -246,7 +246,7 @@ mod tests {
     let local: HashMap<u64, u32> =
       installed.iter().filter_map(|&id| Some((id, mod_hash(&install.mod_dir(id))?))).collect();
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
-    let servers = crate::servers::download_list(&http).await.unwrap();
+    let servers = crate::servers::own_list(&http, &crate::servers::OwnCache::default()).await.unwrap();
     let mut busy: Vec<_> = servers
       .values()
       .filter(|s| s.row.players > 0 && s.mods.iter().any(|m| local.contains_key(&m.steam_workshop_id)))

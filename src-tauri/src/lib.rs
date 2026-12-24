@@ -70,6 +70,13 @@ pub fn run() {
   let http = reqwest::Client::builder()
     .user_agent(concat!("FlareLauncher/", env!("CARGO_PKG_VERSION")))
     .timeout(Duration::from_secs(30))
+    .redirect(reqwest::redirect::Policy::custom(|attempt| {
+      // A list outage must never send players to another provider.
+      if attempt.previous().first().and_then(|url| url.host_str()) == Some("servers.darkzone.dev") {
+        return attempt.error("server list redirects are disabled");
+      }
+      reqwest::redirect::Policy::default().redirect(attempt)
+    }))
     .build()
     .expect("error while building http client");
 
@@ -205,7 +212,7 @@ mod live_tests {
   #[ignore = "needs network access"]
   async fn downloads_the_list_and_pings_a_busy_server() {
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
-    let servers = servers::download_list(&http).await.unwrap();
+    let servers = servers::own_list(&http, &servers::OwnCache::default()).await.unwrap();
     assert!(servers.len() > 1000, "only {} servers", servers.len());
 
     let mut busy: Vec<_> = servers.values().collect();
@@ -234,7 +241,7 @@ mod live_tests {
   #[ignore = "needs network access"]
   async fn status_replies_estimate_the_ping() {
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
-    let servers = servers::download_list(&http).await.unwrap();
+    let servers = servers::own_list(&http, &servers::OwnCache::default()).await.unwrap();
     let mut errors = Vec::new();
     for server in servers.values().filter(|s| s.row.players > 0).take(30) {
       let addr: std::net::SocketAddr = format!("{}:{}", server.row.ip, server.row.query_port).parse().unwrap();
@@ -277,7 +284,7 @@ mod live_tests {
   #[ignore = "needs network access"]
   async fn asking_a_server_directly_matches_the_list() {
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
-    let servers = servers::download_list(&http).await.unwrap();
+    let servers = servers::own_list(&http, &servers::OwnCache::default()).await.unwrap();
     // Busy modded servers, and servers with so many mods that the reply comes split over several packets.
     let mut busy: Vec<_> = servers.values().filter(|s| s.mods.len() >= 5 && s.row.players > 0).collect();
     busy.sort_by_key(|s| std::cmp::Reverse(s.row.players));
@@ -305,7 +312,7 @@ mod live_tests {
   #[ignore = "needs network access"]
   async fn finds_a_server_by_the_address_players_join_on() {
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
-    let servers = servers::download_list(&http).await.unwrap();
+    let servers = servers::own_list(&http, &servers::OwnCache::default()).await.unwrap();
     let cache = servers::ServerCache(std::sync::RwLock::new(servers.clone()));
     let mut busy: Vec<_> = servers.values().filter(|s| s.row.query_port != s.row.game_port).collect();
     busy.sort_by_key(|s| std::cmp::Reverse(s.row.players));

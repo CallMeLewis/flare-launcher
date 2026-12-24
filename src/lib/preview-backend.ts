@@ -6,30 +6,12 @@ import type { Install, Mod, ModCheck, Ping, Problem, Report, ServerList, ServerR
 
 const OWN_LIST_URL = "https://servers.darkzone.dev/v1/servers";
 const OWN_LIVE_URL = "https://servers.darkzone.dev/v1/live";
-const LIST_URL = "https://dayzsalauncher.com/api/v1/launcher/servers/dayz";
 
 type OwnList = {
   format: number;
   servers: (Omit<ServerRow, "id" | "country" | "modCount"> & { fullName?: string })[];
   modNames: string[];
   modIds: number[];
-};
-
-type ApiServer = {
-  endpoint: { ip: string; port: number };
-  gamePort: number;
-  name: string;
-  map?: string;
-  players?: number;
-  maxPlayers?: number;
-  password?: boolean;
-  version?: string;
-  firstPersonOnly?: boolean;
-  shard?: string;
-  time?: string;
-  timeAcceleration?: number;
-  battlEye?: boolean;
-  mods?: Mod[];
 };
 
 const mods = new Map<string, Mod[]>();
@@ -51,18 +33,11 @@ function shownName(name: string, fullName?: string): string {
 }
 
 export async function fetchServers(): Promise<ServerList> {
-  try {
-    return withPreviewDetails(await fetchOwnServers());
-  } catch (e) {
-    console.warn("Using the fallback list:", e);
-    return withPreviewDetails(await fetchFallbackServers());
-  }
-}
-
-async function fetchOwnServers(): Promise<ServerList> {
   const [list, live] = await Promise.all([
-    fetch(OWN_LIST_URL).then((r) => (r.ok ? (r.json() as Promise<OwnList>) : Promise.reject(new Error(`${r.status}`)))),
-    fetch(OWN_LIVE_URL)
+    fetch(OWN_LIST_URL, { redirect: "error" }).then((r) =>
+      r.ok ? (r.json() as Promise<OwnList>) : Promise.reject(new Error(`${r.status}`)),
+    ),
+    fetch(OWN_LIVE_URL, { redirect: "error" })
       .then((r) => (r.ok ? (r.json() as Promise<{ players: Record<string, number> }>) : null))
       .catch(() => null),
   ]);
@@ -97,57 +72,7 @@ async function fetchOwnServers(): Promise<ServerList> {
       mods: server.mods,
     };
   });
-  return { servers: rows, modNames: list.modNames, modIds: list.modIds };
-}
-
-async function fetchFallbackServers(): Promise<ServerList> {
-  const response = await fetch(LIST_URL);
-  if (!response.ok) throw new Error(`Could not reach the server list (${response.status}).`);
-  const body = (await response.json()) as { result: ApiServer[] };
-
-  mods.clear();
-  const rows: ServerRow[] = [];
-  const modNames: string[] = [];
-  const modIds: number[] = [];
-  const positions = new Map<number, number>();
-  const position = (mod: Mod) => {
-    let found = positions.get(mod.steamWorkshopId);
-    if (found === undefined) {
-      found = modNames.push(mod.name) - 1;
-      modIds.push(mod.steamWorkshopId);
-      positions.set(mod.steamWorkshopId, found);
-    }
-    return found;
-  };
-  for (const api of body.result) {
-    if (!api.endpoint?.ip || !api.endpoint.port || !api.gamePort || typeof api.name !== "string") continue;
-    const id = `${api.endpoint.ip}:${api.endpoint.port}`;
-    if (mods.has(id)) continue;
-    mods.set(id, api.mods ?? []);
-    rows.push({
-      id,
-      ip: api.endpoint.ip,
-      queryPort: api.endpoint.port,
-      gamePort: api.gamePort,
-      name: api.name.trim(),
-      map: (api.map ?? "").trim().toLowerCase(),
-      players: api.players ?? 0,
-      maxPlayers: api.maxPlayers ?? 0,
-      password: api.password ?? false,
-      firstPersonOnly: api.firstPersonOnly ?? false,
-      official: api.shard === "public",
-      verified: false,
-      battlEye: api.battlEye ?? false,
-      version: api.version ?? "",
-      time: api.time ?? "",
-      timeAcceleration: api.timeAcceleration ?? null,
-      // Only the backend has the table of countries.
-      country: null,
-      modCount: api.mods?.length ?? 0,
-      mods: (api.mods ?? []).map(position),
-    });
-  }
-  return { servers: rows, modNames, modIds };
+  return withPreviewDetails({ servers: rows, modNames: list.modNames, modIds: list.modIds });
 }
 
 export async function serverMods(id: string): Promise<Mod[]> {

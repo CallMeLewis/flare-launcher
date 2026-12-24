@@ -4,7 +4,7 @@ This policy covers the Windows and Linux desktop launcher. You can use Flare wit
 
 ## Browsing servers
 
-Flare gets the server list and player counts from servers.darkzone.dev. If that fails, it asks dayzsalauncher.com. Requests include the launcher version. Population charts request one of 64 groups of servers and select the chart on your computer. Search, filters and country lookups run locally.
+Flare gets the server list and player counts from servers.darkzone.dev. Requests include the launcher version. Population charts request one of 64 groups of servers and select the chart on your computer. Search, filters and country lookups run locally.
 
 Live server queries are on by default. You can turn them off during setup, before Flare starts contacting individual servers. While enabled, Flare can contact servers as you browse, sort by ping, filter, check mods, refresh saved servers or use alerts. Operators can see your network IP address even if you never join.
 

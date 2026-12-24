@@ -17,55 +17,12 @@ use crate::text;
 const OWN_LIST_URL: &str = "https://servers.darkzone.dev/v1/servers";
 /// Just the player counts, replaced every minute, so a refresh downloads a small file when the list hasn't changed.
 const OWN_LIVE_URL: &str = "https://servers.darkzone.dev/v1/live";
-/// The list's format. A list in a newer one is left for the fallback rather than misread.
+/// Supported server list format.
 const OWN_FORMAT: u32 = 1;
-/// Older than this, the list has stopped being updated, and the fallback is fresher.
+/// Reject lists that have stopped updating.
 const OWN_STALE: Duration = Duration::from_secs(15 * 60);
 /// The most characters in a full name, as the download site allows.
 const MAX_FULL_NAME: usize = 128;
-/// The list the launcher used before, kept as a fallback.
-const LIST_URL: &str = "https://dayzsalauncher.com/api/v1/launcher/servers/dayz";
-
-#[derive(Deserialize)]
-struct ListResponse {
-  result: Vec<serde_json::Value>,
-}
-
-#[derive(Deserialize)]
-struct ApiEndpoint {
-  ip: String,
-  port: u16,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ApiServer {
-  endpoint: ApiEndpoint,
-  game_port: u16,
-  name: String,
-  #[serde(default)]
-  map: String,
-  #[serde(default)]
-  players: u32,
-  #[serde(default)]
-  max_players: u32,
-  #[serde(default)]
-  password: bool,
-  #[serde(default)]
-  version: String,
-  #[serde(default)]
-  first_person_only: bool,
-  #[serde(default)]
-  shard: String,
-  #[serde(default)]
-  time: String,
-  #[serde(default)]
-  time_acceleration: Option<f32>,
-  #[serde(default)]
-  battl_eye: bool,
-  #[serde(default)]
-  mods: Vec<Mod>,
-}
 
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -207,61 +164,6 @@ fn country_of(ip: IpAddr) -> Option<String> {
   }
 }
 
-fn into_stored(api: ApiServer) -> StoredServer {
-  let country = api.endpoint.ip.parse().ok().and_then(country_of);
-  let row = ServerRow {
-    id: format!("{}:{}", api.endpoint.ip, api.endpoint.port),
-    ip: api.endpoint.ip,
-    query_port: api.endpoint.port,
-    game_port: api.game_port,
-    name: api.name.trim().to_string(),
-    map: api.map.trim().to_lowercase(),
-    players: api.players,
-    max_players: api.max_players,
-    password: api.password,
-    // The fallback list already corrects `no3rd` for the 1.30 builds that send it backwards.
-    first_person_only: api.first_person_only,
-    official: api.shard == "public",
-    verified: false,
-    battl_eye: api.battl_eye,
-    version: api.version,
-    time: api.time,
-    time_acceleration: api.time_acceleration,
-    country,
-    mod_count: api.mods.len(),
-    mods: Vec::new(),
-  };
-  StoredServer { row, mods: api.mods, listed: true }
-}
-
-/// Parses the list response, skipping entries that don't match the expected
-/// shape so one malformed server can't take the whole list down. The address
-/// must be a plain IP, as it ends up on DayZ's command line.
-fn parse_list(body: &[u8]) -> Result<HashMap<String, StoredServer>> {
-  let response: ListResponse = serde_json::from_slice(body)
-    .map_err(|e| text!("The server list wasn't in the expected format: {error}", error = e))?;
-  let total = response.result.len();
-  let mut servers = HashMap::with_capacity(total);
-  for value in response.result {
-    if let Ok(api) = serde_json::from_value::<ApiServer>(value)
-      && api.endpoint.ip.parse::<IpAddr>().is_ok()
-    {
-      let stored = into_stored(api);
-      servers.entry(stored.row.id.clone()).or_insert(stored);
-    }
-  }
-  if servers.len() < total {
-    log::info!("server list: kept {} of {total} entries", servers.len());
-  }
-  Ok(servers)
-}
-
-/// Downloads the fallback list.
-pub async fn download_list(http: &reqwest::Client) -> Result<HashMap<String, StoredServer>> {
-  let body = http.get(LIST_URL).send().await?.error_for_status()?.bytes().await?;
-  parse_list(&body)
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct OwnList {
@@ -321,8 +223,7 @@ pub struct OwnCache(pub tokio::sync::Mutex<Option<OwnListCache>>);
 const VERIFIED_FOR: Duration = Duration::from_secs(60 * 60);
 
 /// The servers the list has marked verified, and when it last did. Only the list says a server is verified, but a
-/// server it leaves out for a while, as during a restart, is asked directly instead, and the fallback list knows
-/// nothing of verifying. So a server keeps its badge through such a gap rather than losing it each time.
+/// server it leaves out during a restart may still answer a direct query. Keep its badge through that gap.
 #[derive(Default)]
 pub struct VerifiedCache(RwLock<HashMap<String, SystemTime>>);
 
@@ -375,8 +276,7 @@ fn shown_name(name: &str, full_name: Option<&str>) -> String {
   }
 }
 
-/// Parses the list, skipping entries that don't match the expected shape as [`parse_list`] does, and turning it down
-/// when it's in a newer format or has stopped being updated. Errors here aren't shown: the fallback is used instead.
+/// Skip malformed entries, but reject stale lists and unsupported formats.
 fn parse_own_list(body: &[u8], now: SystemTime) -> std::result::Result<HashMap<String, StoredServer>, String> {
   let list: OwnList = serde_json::from_slice(body).map_err(|e| e.to_string())?;
   if list.format != OWN_FORMAT {
@@ -439,22 +339,20 @@ fn apply_live(servers: &mut HashMap<String, StoredServer>, body: &[u8]) -> std::
 }
 
 /// Downloads the list, or reuses the last one when it hasn't changed, and brings its player counts up to date.
-pub async fn own_list(
-  http: &reqwest::Client,
-  cache: &OwnCache,
-) -> std::result::Result<HashMap<String, StoredServer>, String> {
+pub async fn own_list(http: &reqwest::Client, cache: &OwnCache) -> Result<HashMap<String, StoredServer>> {
   let mut cache = cache.0.lock().await;
   let mut request = http.get(OWN_LIST_URL);
   if let Some(cached) = cache.as_ref() {
     request = request.header(IF_NONE_MATCH, &cached.etag);
   }
-  let response = request.send().await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+  let response = request.send().await?.error_for_status()?;
   let mut servers = match (response.status(), cache.as_ref()) {
     (StatusCode::NOT_MODIFIED, Some(cached)) => cached.servers.clone(),
     _ => {
       let etag = response.headers().get(ETAG).and_then(|v| v.to_str().ok()).unwrap_or_default().to_string();
-      let body = response.bytes().await.map_err(|e| e.to_string())?;
-      let servers = parse_own_list(&body, SystemTime::now())?;
+      let body = response.bytes().await?;
+      let servers = parse_own_list(&body, SystemTime::now())
+        .map_err(|e| text!("The server list wasn't in the expected format: {error}", error = e))?;
       *cache = Some(OwnListCache { etag, servers: servers.clone() });
       servers
     }
@@ -506,19 +404,8 @@ pub async fn fetch_servers(
   cache: State<'_, ServerCache>,
   verified: State<'_, VerifiedCache>,
 ) -> Result<ServerList> {
-  let now = SystemTime::now();
-  let servers = match own_list(&http, &own).await {
-    Ok(servers) => {
-      verified.learn(&servers, now);
-      servers
-    }
-    Err(e) => {
-      log::warn!("server list: using the fallback: {e}");
-      let mut servers = download_list(&http).await?;
-      verified.mark(servers.values_mut(), now);
-      servers
-    }
-  };
+  let servers = own_list(&http, &own).await?;
+  verified.learn(&servers, SystemTime::now());
   let list = build_list(&servers);
   let mut cache = cache.0.write().unwrap();
   // Servers asked directly stay, unless the list now has them too.
@@ -555,12 +442,8 @@ mod tests {
 
   #[test]
   fn takes_the_mods_a_server_runs_now() {
-    let body = br#"{"status":0,"result":[
-      {"endpoint":{"ip":"1.2.3.4","port":2303},"gamePort":2302,"name":"Alpha",
-       "mods":[{"name":"CF","steamWorkshopId":1},{"name":"Expansion","steamWorkshopId":2}]}
-    ]}"#;
     let cache = ServerCache::default();
-    cache.0.write().unwrap().extend(parse_list(body).unwrap());
+    cache.0.write().unwrap().extend(fixture_servers());
     let m = |name: &str, steam_workshop_id: u64| Mod { name: name.into(), steam_workshop_id };
     let now = vec![m("Expansion", 2), m("CF", 1), m("Trader", 3)];
     cache.set_mods("1.2.3.4:2303", &now);
@@ -572,32 +455,9 @@ mod tests {
     assert_eq!(servers.len(), 1);
   }
 
-  #[test]
-  fn parses_rows_and_skips_malformed_entries() {
-    let body = br#"{"status":0,"result":[
-      {"endpoint":{"ip":"1.2.3.4","port":2303},"gamePort":2302,"name":"  Alpha  ","map":"ChernarusPlus",
-       "players":10,"maxPlayers":60,"password":false,"version":"1.29","firstPersonOnly":true,"shard":"private",
-       "time":"12:30","timeAcceleration":6,"battlEye":true,
-       "mods":[{"name":"CF","steamWorkshopId":1559212036}]},
-      {"endpoint":{"ip":"1.2.3.4","port":2303},"gamePort":2302,"name":"Duplicate"},
-      {"endpoint":{"ip":"5.6.7.8"},"name":"No query port"},
-      {"endpoint":{"ip":"1.2.3.4\" -mod=x","port":2303},"gamePort":2302,"name":"Not an IP"},
-      {"endpoint":{"ip":"9.9.9.9","port":27016},"gamePort":2302,"name":"Bare","shard":"public"}
-    ]}"#;
-    let servers = parse_list(body).unwrap();
-    assert_eq!(servers.len(), 2);
-
-    let alpha = &servers["1.2.3.4:2303"];
-    assert_eq!(alpha.row.name, "Alpha");
-    assert_eq!(alpha.row.map, "chernarusplus");
-    assert_eq!(alpha.row.mod_count, 1);
-    assert!(alpha.row.first_person_only && !alpha.row.official);
-    assert_eq!(alpha.mods[0].steam_workshop_id, 1559212036);
-
-    let bare = &servers["9.9.9.9:27016"];
-    assert!(bare.row.official);
-    assert_eq!(bare.row.time_acceleration, None);
-    assert_eq!(alpha.row.country.as_deref(), Some("AU"));
+  fn fixture_servers() -> HashMap<String, StoredServer> {
+    let now = humantime::parse_rfc3339("2026-10-24T00:05:00Z").unwrap();
+    parse_own_list(own_list("2026-10-24T00:00:00Z").as_bytes(), now).unwrap()
   }
 
   fn own_list(generated_at: &str) -> String {
@@ -617,8 +477,7 @@ mod tests {
 
   #[test]
   fn reads_the_list() {
-    let now = humantime::parse_rfc3339("2026-10-24T00:05:00Z").unwrap();
-    let servers = parse_own_list(own_list("2026-10-24T00:00:00Z").as_bytes(), now).unwrap();
+    let servers = fixture_servers();
     assert_eq!(servers.len(), 1);
     let alpha = &servers["1.2.3.4:2303"];
     assert_eq!((alpha.row.name.as_str(), alpha.row.map.as_str()), ("Alpha", "chernarusplus"));
@@ -626,6 +485,19 @@ mod tests {
     assert_eq!(alpha.row.country.as_deref(), Some("AU"));
     assert_eq!(alpha.mods[0], Mod { name: "Dabs Framework".into(), steam_workshop_id: 2545327648 });
     assert!(alpha.listed && alpha.row.verified);
+    assert!(alpha.row.first_person_only && !alpha.row.official);
+  }
+
+  #[test]
+  fn skips_duplicate_addresses_and_malformed_rows() {
+    let now = humantime::parse_rfc3339("2026-10-24T00:05:00Z").unwrap();
+    let mut list: serde_json::Value = serde_json::from_str(&own_list("2026-10-24T00:00:00Z")).unwrap();
+    let mut duplicate = list["servers"][0].clone();
+    duplicate["name"] = "Duplicate".into();
+    list["servers"].as_array_mut().unwrap().push(duplicate);
+    let servers = parse_own_list(&serde_json::to_vec(&list).unwrap(), now).unwrap();
+    assert_eq!(servers.len(), 1);
+    assert_eq!(servers["1.2.3.4:2303"].row.name, "Alpha");
   }
 
   #[test]
@@ -642,7 +514,7 @@ mod tests {
     let listed = parse_own_list(own_list("2026-10-24T00:00:00Z").as_bytes(), at("2026-10-24T00:05:00Z")).unwrap();
     let verified = VerifiedCache::default();
     verified.learn(&listed, at("2026-10-24T00:05:00Z"));
-    // Asked directly, or from the fallback list, the same server comes without the badge.
+    // A direct query cannot tell us whether a server is verified.
     let asked = || {
       let mut server = listed["1.2.3.4:2303"].clone();
       server.row.verified = false;
@@ -701,14 +573,22 @@ mod tests {
 
   #[test]
   fn shares_one_name_per_mod_across_servers() {
-    let body = br#"{"status":0,"result":[
-      {"endpoint":{"ip":"1.1.1.1","port":2303},"gamePort":2302,"name":"A",
-       "mods":[{"name":"CF","steamWorkshopId":1},{"name":"Expansion Core","steamWorkshopId":2}]},
-      {"endpoint":{"ip":"2.2.2.2","port":2303},"gamePort":2302,"name":"B",
-       "mods":[{"name":"Expansion Core","steamWorkshopId":2},{"name":"Mag Obfuscation","steamWorkshopId":3}]},
-      {"endpoint":{"ip":"3.3.3.3","port":2303},"gamePort":2302,"name":"Vanilla"}
-    ]}"#;
-    let list = build_list(&parse_list(body).unwrap());
+    let mut servers = fixture_servers();
+    let original = servers.remove("1.2.3.4:2303").unwrap();
+    for (name, mods) in [
+      ("A", vec![("CF", 1), ("Expansion Core", 2)]),
+      ("B", vec![("Expansion Core", 2), ("Mag Obfuscation", 3)]),
+      ("Vanilla", vec![]),
+    ] {
+      let mut server = original.clone();
+      server.row.name = name.into();
+      server.row.id = name.into();
+      server.row.mod_count = mods.len();
+      server.mods =
+        mods.into_iter().map(|(name, steam_workshop_id)| Mod { name: name.into(), steam_workshop_id }).collect();
+      servers.insert(name.into(), server);
+    }
+    let list = build_list(&servers);
     assert_eq!(list.mod_names.len(), 3);
     let cf = list.mod_names.iter().position(|name| name == "CF").unwrap();
     assert_eq!(list.mod_ids[cf], 1);
@@ -765,12 +645,5 @@ mod tests {
     assert!(!first_person("battleye,privHive", "1.30.164423"));
     assert!(first_person("battleye,no3rd,privHive", "1.31.1"));
     assert!(first_person("battleye,no3rd,privHive", ""), "no version to go by");
-
-    let body = br#"{"status":0,"result":[
-      {"endpoint":{"ip":"1.2.3.4","port":2303},"gamePort":2302,"name":"A","version":"1.30.164200","firstPersonOnly":true},
-      {"endpoint":{"ip":"5.6.7.8","port":2303},"gamePort":2302,"name":"B","version":"1.30.164423","firstPersonOnly":false}
-    ]}"#;
-    let servers = parse_list(body).unwrap();
-    assert!(servers["1.2.3.4:2303"].row.first_person_only && !servers["5.6.7.8:2303"].row.first_person_only);
   }
 }

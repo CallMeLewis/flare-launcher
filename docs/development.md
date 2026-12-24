@@ -128,8 +128,8 @@ it.
   In game, the server applies the setting correctly; only the tag is wrong. 1.30.164423 sends it the right way
   again. The launcher reads it the other way round for servers it asks directly on the older builds
   (`first_person_only` in `src-tauri/src/servers.rs`), and the crawler does the same for the launcher's own list
-  (`Settings::from_keywords` in the crawler's `flare-a2s`). The fallback list corrects it itself, so the launcher
-  takes it as it comes. Remove both once no servers run 1.30 builds older than 164423.
+  (`Settings::from_keywords` in the crawler's `flare-a2s`). Remove both once no servers run 1.30 builds older than
+  164423.
 
 ## Languages
 
@@ -166,7 +166,7 @@ the launcher has it.
   `src/lib/shared-messages.ts`, which a test keeps in step with `src/ui/lib/messages.ts`.
 - `src-tauri/src/servers.rs`: downloads and caches the server list. A refresh downloads only the player counts when
   the list hasn't changed. A server the list marked verified keeps its badge for an hour while the list leaves it out,
-  as during a restart, or the fallback list is in use.
+  as during a restart.
 - `src-tauri/src/query.rs`: ICMP ping for latency and Steam A2S_INFO queries for player counts.
 - `src-tauri/src/countries.rs`: finds the country a server's address is in, from the table in
   `src-tauri/data/countries.bin`. `pnpm countries` rebuilds it from DB-IP's free IP to Country Lite database, which
