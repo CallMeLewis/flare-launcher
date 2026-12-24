@@ -1,4 +1,5 @@
 import { useLayoutEffect, useCallback, useRef, useState } from "react";
+import { PingQueue } from "@/lib/ping-queue";
 import { backend } from "@/lib/backend";
 import { COMBINE_WITHIN_MS, combine, estimateMs, type QuerySamples, SETTLED_SAMPLES } from "@/lib/latency";
 
@@ -35,7 +36,6 @@ export type Pings = {
   version: number;
 };
 
-const CHUNK_SIZE = 12;
 const MAX_CHUNKS_IN_FLIGHT = 8;
 const STALE_AFTER_MS = 60_000;
 // A single unanswered request can be a lost packet, so a server is asked again soon before it counts as offline.
@@ -48,8 +48,7 @@ const ANNOUNCE_EVERY_MS = 250;
 
 export function usePings(enabled: boolean): Pings {
   const results = useRef(new Map<string, PingResult>());
-  const queue = useRef<string[]>([]);
-  const queued = useRef(new Set<string>());
+  const queue = useRef(new PingQueue());
   const chunksInFlight = useRef(0);
   const [version, setVersion] = useState(0);
   const announcing = useRef(false);
@@ -70,24 +69,23 @@ export function usePings(enabled: boolean): Pings {
   const automatic = useRef(enabled);
   useLayoutEffect(() => {
     const round = generation.current;
-    const pending = queued.current;
     const cache = results.current;
     automatic.current = enabled;
     return () => {
       automatic.current = false;
       // Invalidate callbacks from precisely the generation this effect started.
       generation.current = round + 1;
-      queue.current = [];
-      pending.clear();
+      queue.current = new PingQueue();
       cache.clear();
       anyAnswered.current = false;
     };
   }, [enabled]);
 
   const pump = useCallback(function pump() {
-    while (chunksInFlight.current < MAX_CHUNKS_IN_FLIGHT && queue.current.length > 0) {
+    while (chunksInFlight.current < MAX_CHUNKS_IN_FLIGHT) {
       const round = generation.current;
-      const chunk = queue.current.splice(0, CHUNK_SIZE);
+      const chunk = queue.current.take();
+      if (!chunk.length) break;
       chunksInFlight.current += 1;
       backend
         .pingServers(chunk)
@@ -134,7 +132,7 @@ export function usePings(enabled: boolean): Pings {
         })
         .catch(() => {})
         .finally(() => {
-          if (round === generation.current) for (const id of chunk) queued.current.delete(id);
+          if (round === generation.current) queue.current.finish(chunk);
           chunksInFlight.current -= 1;
           pump();
         });
@@ -142,10 +140,7 @@ export function usePings(enabled: boolean): Pings {
   }, []);
 
   const enqueue = useRef((ids: string[], urgent: boolean) => {
-    const wanted = ids.filter((id) => !queued.current.has(id));
-    if (wanted.length === 0) return;
-    for (const id of wanted) queued.current.add(id);
-    queue.current = urgent ? [...wanted, ...queue.current] : [...queue.current, ...wanted];
+    queue.current.add(ids, urgent);
     pump();
   });
 

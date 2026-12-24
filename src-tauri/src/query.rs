@@ -140,11 +140,10 @@ fn parse_mods(payload: &[u8]) -> Option<Vec<(Mod, u32)>> {
 }
 
 /// Receives one reply, joining it back together when it arrives split over several packets.
-async fn receive(socket: &UdpSocket) -> Option<Vec<u8>> {
-  let mut buf = vec![0u8; 65536];
+async fn receive(socket: &UdpSocket, buf: &mut [u8]) -> Option<Vec<u8>> {
   let mut parts: Vec<Option<Vec<u8>>> = Vec::new();
   loop {
-    let len = socket.recv(&mut buf).await.ok()?;
+    let len = socket.recv(buf).await.ok()?;
     let packet = &buf[..len];
     if packet.get(..4)? != SPLIT_HEADER {
       return Some(packet.to_vec());
@@ -187,11 +186,13 @@ async fn request(addr: SocketAddr, prefix: &[u8], challenge: Option<[u8; 4]>, ki
   request.extend(challenge.iter().flatten());
   let mut timing: Option<Timing> = None;
 
+  // Reuse the full datagram buffer across the challenge and response.
+  let mut buf = vec![0u8; 65536];
   // A server may answer with a challenge that has to be sent back with the query.
   for _ in 0..3 {
     let sent = Instant::now();
     socket.send(&request).await.ok()?;
-    let reply = tokio::time::timeout(QUERY_TIMEOUT, receive(&socket)).await.ok()??;
+    let reply = tokio::time::timeout(QUERY_TIMEOUT, receive(&socket, &mut buf)).await.ok()??;
     let elapsed = sent.elapsed();
     if reply.len() < 5 || reply[..4] != HEADER {
       return None;
@@ -483,7 +484,7 @@ mod tests {
           packet.extend_from_slice(chunk);
           socket.send_to(&packet, addr).await.unwrap();
         }
-        tokio::time::timeout(QUERY_TIMEOUT, receive(&socket)).await.unwrap()
+        tokio::time::timeout(QUERY_TIMEOUT, receive(&socket, &mut [0; 65536])).await.unwrap()
       });
       prop_assert_eq!(reply, Some(data));
     }
