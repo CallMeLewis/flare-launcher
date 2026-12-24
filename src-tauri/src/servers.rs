@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::{Duration, SystemTime};
 
 use reqwest::StatusCode;
@@ -27,7 +27,7 @@ const MAX_FULL_NAME: usize = 128;
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Mod {
-  pub name: String,
+  pub name: Arc<str>,
   pub steam_workshop_id: u64,
 }
 
@@ -76,16 +76,42 @@ pub struct ServerList {
 #[derive(Clone)]
 pub struct StoredServer {
   pub row: ServerRow,
-  pub mods: Vec<Mod>,
+  pub mods: Arc<[Mod]>,
   /// The current list includes this query address and game port, even if refreshed directly.
   pub listed: bool,
 }
 
 /// Every server the launcher can ping and join: the server list, plus servers it asked directly.
 #[derive(Default)]
-pub struct ServerCache(pub RwLock<HashMap<String, StoredServer>>);
+pub struct ServerCache(pub RwLock<ServerIndex>);
+
+type Directory = Arc<HashMap<String, StoredServer>>;
+
+// The HTTP cache and the query/launch path share the same directory. Only direct
+// replies need a writable copy, and must not alter what a later HTTP 304 restores.
+#[derive(Default)]
+pub struct ServerIndex {
+  listed: Directory,
+  direct: HashMap<String, StoredServer>,
+}
+
+impl ServerIndex {
+  pub fn get(&self, id: &str) -> Option<&StoredServer> {
+    self.direct.get(id).or_else(|| self.listed.get(id))
+  }
+
+  pub fn values(&self) -> impl Iterator<Item = &StoredServer> {
+    self.direct.values().chain(self.listed.iter().filter(|(id, _)| !self.direct.contains_key(*id)).map(|(_, s)| s))
+  }
+}
 
 impl ServerCache {
+  pub fn replace(&self, listed: Directory) {
+    let mut cache = self.0.write().unwrap();
+    cache.direct.retain(|id, server| !server.listed && !listed.contains_key(id));
+    cache.listed = listed;
+  }
+
   /// Keeps servers asked directly so they can be pinged and joined, and returns their rows.
   pub fn remember(&self, servers: Vec<StoredServer>) -> Vec<ServerRow> {
     let mut cache = self.0.write().unwrap();
@@ -96,7 +122,7 @@ impl ServerCache {
         // Keep the listed address available for subsequent join links, but don't
         // transfer that association when a host reassigns its query port.
         server.listed |= cache.get(&row.id).is_some_and(|old| old.listed && old.row.game_port == row.game_port);
-        cache.insert(row.id.clone(), server);
+        cache.direct.insert(row.id.clone(), server);
         row
       })
       .collect()
@@ -105,10 +131,15 @@ impl ServerCache {
   /// Puts in the mods a server says it runs now, which the server list can be a few minutes behind, so joining loads
   /// those. The server keeps its place in the list.
   pub fn set_mods(&self, id: &str, mods: &[Mod]) {
-    if let Some(server) = self.0.write().unwrap().get_mut(id) {
-      server.row.mod_count = mods.len();
-      server.mods = mods.to_vec();
+    let mut cache = self.0.write().unwrap();
+    let Some(server) = cache.get(id) else { return };
+    if &*server.mods == mods {
+      return;
     }
+    let mut updated = server.clone();
+    updated.row.mod_count = mods.len();
+    updated.mods = mods.into();
+    cache.direct.insert(id.to_owned(), updated);
   }
 }
 
@@ -139,7 +170,7 @@ pub fn from_query(addr: SocketAddr, info: Info, mods: Vec<Mod>) -> Option<Stored
     mod_count: mods.len(),
     mods: Vec::new(),
   };
-  Some(StoredServer { row, mods, listed: false })
+  Some(StoredServer { row, mods: mods.into(), listed: false })
 }
 
 /// Whether a server only lets players see in first person, from whether its keywords carry `no3rd`.
@@ -166,11 +197,13 @@ fn country_of(ip: IpAddr) -> Option<String> {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct OwnList {
+struct OwnList<'a> {
   format: u32,
   generated_at: String,
-  servers: Vec<serde_json::Value>,
-  mod_names: Vec<String>,
+  // Borrow the row spans so one malformed server can be skipped without building a JSON tree.
+  #[serde(borrow)]
+  servers: Vec<&'a serde_json::value::RawValue>,
+  mod_names: Vec<Arc<str>>,
   mod_ids: Vec<u64>,
 }
 
@@ -212,7 +245,7 @@ struct OwnLive {
 /// The list as last downloaded, kept so a refresh can ask whether it changed rather than download it again.
 pub struct OwnListCache {
   etag: String,
-  servers: HashMap<String, StoredServer>,
+  servers: Directory,
 }
 
 #[derive(Default)]
@@ -288,9 +321,9 @@ fn parse_own_list(body: &[u8], now: SystemTime) -> std::result::Result<HashMap<S
   }
   let mut servers = HashMap::with_capacity(list.servers.len());
   for value in list.servers {
-    let Ok(own) = serde_json::from_value::<OwnServer>(value) else { continue };
+    let Ok(own) = serde_json::from_str::<OwnServer>(value.get()) else { continue };
     let Ok(ip) = own.ip.parse::<IpAddr>() else { continue };
-    let mods: Vec<Mod> = own
+    let mods: Arc<[Mod]> = own
       .mods
       .iter()
       .filter_map(|&i| {
@@ -324,55 +357,63 @@ fn parse_own_list(body: &[u8], now: SystemTime) -> std::result::Result<HashMap<S
   Ok(servers)
 }
 
-/// Updates the player counts from the live file. Servers it doesn't mention keep the count the list gave.
-fn apply_live(servers: &mut HashMap<String, StoredServer>, body: &[u8]) -> std::result::Result<(), String> {
+/// A bad or unavailable live file leaves the directory's own player counts intact.
+fn live_counts(body: &[u8]) -> std::result::Result<HashMap<String, u32>, String> {
   let live: OwnLive = serde_json::from_slice(body).map_err(|e| e.to_string())?;
   if live.format != OWN_FORMAT {
     return Err(format!("format {} isn't one this version reads", live.format));
   }
-  for (id, players) in live.players {
-    if let Some(server) = servers.get_mut(&id) {
-      server.row.players = players;
-    }
-  }
-  Ok(())
+  Ok(live.players)
 }
 
-/// Downloads the list, or reuses the last one when it hasn't changed, and brings its player counts up to date.
-pub async fn own_list(http: &reqwest::Client, cache: &OwnCache) -> Result<HashMap<String, StoredServer>> {
+async fn snapshot(http: &reqwest::Client, cache: &OwnCache) -> Result<(Directory, HashMap<String, u32>)> {
+  let live = async {
+    let body = http.get(OWN_LIVE_URL).send().await?.error_for_status()?.bytes().await?;
+    live_counts(&body).map_err(crate::error::Error::msg)
+  };
+  // Counts are optional. Start them alongside the directory, and drop them if the directory fails.
+  let (servers, counts) = tokio::try_join!(directory(http, cache), async { Ok(live.await) })?;
+  Ok((
+    servers,
+    counts.unwrap_or_else(|e| {
+      log::warn!("server list: couldn't load the player counts: {e}");
+      HashMap::new()
+    }),
+  ))
+}
+
+#[cfg(test)]
+pub async fn own_list(http: &reqwest::Client, cache: &OwnCache) -> Result<Directory> {
+  snapshot(http, cache).await.map(|(servers, _)| servers)
+}
+
+async fn directory(http: &reqwest::Client, cache: &OwnCache) -> Result<Directory> {
   let mut cache = cache.0.lock().await;
   let mut request = http.get(OWN_LIST_URL);
   if let Some(cached) = cache.as_ref() {
     request = request.header(IF_NONE_MATCH, &cached.etag);
   }
   let response = request.send().await?.error_for_status()?;
-  let mut servers = match (response.status(), cache.as_ref()) {
+  let servers = match (response.status(), cache.as_ref()) {
     (StatusCode::NOT_MODIFIED, Some(cached)) => cached.servers.clone(),
     _ => {
       let etag = response.headers().get(ETAG).and_then(|v| v.to_str().ok()).unwrap_or_default().to_string();
       let body = response.bytes().await?;
-      let servers = parse_own_list(&body, SystemTime::now())
+      let servers = tokio::task::spawn_blocking(move || parse_own_list(&body, SystemTime::now()))
+        .await
+        .map_err(|e| crate::error::Error::msg(e.to_string()))?
         .map_err(|e| text!("The server list wasn't in the expected format: {error}", error = e))?;
+      let servers = Arc::new(servers);
       *cache = Some(OwnListCache { etag, servers: servers.clone() });
       servers
     }
   };
-  // The list itself is up to five minutes old; without the live counts it's still worth showing.
-  let live = async { http.get(OWN_LIVE_URL).send().await?.error_for_status()?.bytes().await };
-  match live.await {
-    Ok(body) => {
-      if let Err(e) = apply_live(&mut servers, &body) {
-        log::warn!("server list: couldn't read the player counts: {e}");
-      }
-    }
-    Err(e) => log::warn!("server list: couldn't download the player counts: {e}"),
-  }
   Ok(servers)
 }
 
 /// Builds the browser list, giving each distinct mod one entry in a shared
 /// name table. A mod is named the way the first server listing it names it.
-fn build_list(servers: &HashMap<String, StoredServer>) -> ServerList {
+fn build_list(servers: &HashMap<String, StoredServer>, counts: &HashMap<String, u32>) -> ServerList {
   let mut positions: HashMap<u64, u32> = HashMap::new();
   let mut mod_names = Vec::new();
   let mut mod_ids = Vec::new();
@@ -380,12 +421,15 @@ fn build_list(servers: &HashMap<String, StoredServer>) -> ServerList {
     .values()
     .map(|server| {
       let mut row = server.row.clone();
+      if let Some(&players) = counts.get(&row.id) {
+        row.players = players;
+      }
       row.mods = server
         .mods
         .iter()
         .map(|m| {
           *positions.entry(m.steam_workshop_id).or_insert_with(|| {
-            mod_names.push(m.name.clone());
+            mod_names.push(m.name.to_string());
             mod_ids.push(m.steam_workshop_id);
             (mod_names.len() - 1) as u32
           })
@@ -404,13 +448,10 @@ pub async fn fetch_servers(
   cache: State<'_, ServerCache>,
   verified: State<'_, VerifiedCache>,
 ) -> Result<ServerList> {
-  let servers = own_list(&http, &own).await?;
+  let (servers, counts) = snapshot(&http, &own).await?;
   verified.learn(&servers, SystemTime::now());
-  let list = build_list(&servers);
-  let mut cache = cache.0.write().unwrap();
-  // Servers asked directly stay, unless the list now has them too.
-  cache.retain(|_, server| !server.listed);
-  cache.extend(servers);
+  let list = build_list(&servers, &counts);
+  cache.replace(servers);
   Ok(list)
 }
 
@@ -421,7 +462,7 @@ pub fn server_mods(cache: State<'_, ServerCache>, id: String) -> Result<Vec<Mod>
     .read()
     .unwrap()
     .get(&id)
-    .map(|s| s.mods.clone())
+    .map(|s| s.mods.to_vec())
     .ok_or_else(|| text!("That server is no longer in the list. Refresh and try again.").into())
 }
 
@@ -443,16 +484,21 @@ mod tests {
   #[test]
   fn takes_the_mods_a_server_runs_now() {
     let cache = ServerCache::default();
-    cache.0.write().unwrap().extend(fixture_servers());
+    let original = Arc::new(fixture_servers());
+    cache.replace(original.clone());
     let m = |name: &str, steam_workshop_id: u64| Mod { name: name.into(), steam_workshop_id };
     let now = vec![m("Expansion", 2), m("CF", 1), m("Trader", 3)];
     cache.set_mods("1.2.3.4:2303", &now);
     // A server the launcher doesn't know is left out.
     cache.set_mods("5.6.7.8:2303", &now);
     let servers = cache.0.read().unwrap();
-    assert_eq!(servers["1.2.3.4:2303"].mods, now);
-    assert_eq!(servers["1.2.3.4:2303"].row.mod_count, 3);
-    assert_eq!(servers.len(), 1);
+    let server = servers.get("1.2.3.4:2303").unwrap();
+    assert_eq!(&*server.mods, &now);
+    assert_eq!(server.row.mod_count, 3);
+    assert_eq!(servers.values().count(), 1);
+    drop(servers);
+    cache.replace(original);
+    assert_eq!(cache.0.read().unwrap().get("1.2.3.4:2303").unwrap().row.mod_count, 2);
   }
 
   fn fixture_servers() -> HashMap<String, StoredServer> {
@@ -565,10 +611,11 @@ mod tests {
   #[test]
   fn brings_player_counts_up_to_date_from_the_live_file() {
     let now = humantime::parse_rfc3339("2026-10-24T00:00:00Z").unwrap();
-    let mut servers = parse_own_list(own_list("2026-10-24T00:00:00Z").as_bytes(), now).unwrap();
-    apply_live(&mut servers, br#"{"format":1,"generatedAt":"x","players":{"1.2.3.4:2303":42,"9.9.9.9:1":3}}"#).unwrap();
-    assert_eq!(servers["1.2.3.4:2303"].row.players, 42);
-    assert!(apply_live(&mut servers, br#"{"format":2,"players":{}}"#).is_err());
+    let servers = parse_own_list(own_list("2026-10-24T00:00:00Z").as_bytes(), now).unwrap();
+    let counts = live_counts(br#"{"format":1,"generatedAt":"x","players":{"1.2.3.4:2303":42,"9.9.9.9:1":3}}"#).unwrap();
+    assert_eq!(build_list(&servers, &counts).servers[0].players, 42);
+    assert_eq!(servers["1.2.3.4:2303"].row.players, 10);
+    assert!(live_counts(br#"{"format":2,"players":{}}"#).is_err());
   }
 
   #[test]
@@ -588,7 +635,7 @@ mod tests {
         mods.into_iter().map(|(name, steam_workshop_id)| Mod { name: name.into(), steam_workshop_id }).collect();
       servers.insert(name.into(), server);
     }
-    let list = build_list(&servers);
+    let list = build_list(&servers, &HashMap::new());
     assert_eq!(list.mod_names.len(), 3);
     let cf = list.mod_names.iter().position(|name| name == "CF").unwrap();
     assert_eq!(list.mod_ids[cf], 1);

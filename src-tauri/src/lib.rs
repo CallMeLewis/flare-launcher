@@ -315,7 +315,8 @@ mod live_tests {
   async fn finds_a_server_by_the_address_players_join_on() {
     let http = reqwest::Client::builder().user_agent("FlareLauncher/test").build().unwrap();
     let servers = servers::own_list(&http, &servers::OwnCache::default()).await.unwrap();
-    let cache = servers::ServerCache(std::sync::RwLock::new(servers.clone()));
+    let cache = servers::ServerCache::default();
+    cache.replace(servers.clone());
     let mut busy: Vec<_> = servers.values().filter(|s| s.row.query_port != s.row.game_port).collect();
     busy.sort_by_key(|s| std::cmp::Reverse(s.row.players));
     let mut found = 0;

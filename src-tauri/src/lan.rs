@@ -385,7 +385,7 @@ mod tests {
     assert_eq!((server.row.game_port, server.row.players, server.row.max_players), (2402, 1, 10));
     assert!(server.row.battl_eye && !server.row.official);
     assert_eq!(server.row.time, "12:00");
-    assert_eq!(server.mods, [servers::Mod { name: "CF".into(), steam_workshop_id: 1559126788 }]);
+    assert_eq!(&*server.mods, &[servers::Mod { name: "CF".into(), steam_workshop_id: 1559126788 }]);
   }
 
   #[test]

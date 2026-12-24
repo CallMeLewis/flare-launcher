@@ -134,7 +134,7 @@ fn parse_mods(payload: &[u8]) -> Option<Vec<(Mod, u32)>> {
     id.get_mut(..id_len)?.copy_from_slice(reader.bytes(id_len)?);
     let name_len = reader.u8()?.into();
     let name = String::from_utf8_lossy(reader.bytes(name_len)?).trim().to_string();
-    mods.push((Mod { name, steam_workshop_id: u64::from_le_bytes(id) }, hash));
+    mods.push((Mod { name: name.into(), steam_workshop_id: u64::from_le_bytes(id) }, hash));
   }
   Some(mods)
 }
@@ -462,7 +462,7 @@ mod tests {
         blob.extend_from_slice(&id.to_le_bytes());
         blob.push(name.len() as u8);
         blob.extend_from_slice(name.as_bytes());
-        expected.push((Mod { name, steam_workshop_id: id.into() }, hash));
+        expected.push((Mod { name: name.into(), steam_workshop_id: id.into() }, hash));
       }
       blob.push(0);
       prop_assert_eq!(parse_mods(&rules_payload(&blob, chunk_size)), Some(expected));
