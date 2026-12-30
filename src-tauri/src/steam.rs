@@ -109,11 +109,16 @@ fn steam_roots_in(home: &Path) -> Vec<PathBuf> {
 /// The Flatpak's copy of Steam, when it's installed.
 #[cfg(not(windows))]
 pub fn flatpak_steam_root() -> Option<PathBuf> {
-  let home = std::env::home_dir()?;
-  [".local/share/Steam", "data/Steam"]
-    .into_iter()
-    .map(|dir| home.join(format!(".var/app/{FLATPAK_STEAM}/{dir}")))
-    .find(|root| root.is_dir())
+  flatpak_roots().find(|root| root.is_dir())
+}
+
+#[cfg(not(windows))]
+fn flatpak_roots() -> impl Iterator<Item = PathBuf> {
+  std::env::home_dir().into_iter().flat_map(|home| {
+    [".local/share/Steam", "data/Steam"]
+      .into_iter()
+      .map(move |dir| home.join(format!(".var/app/{FLATPAK_STEAM}/{dir}")))
+  })
 }
 
 /// Which Steam starts the game on Linux: the one installed as a system package, or the Flatpak.
@@ -128,9 +133,10 @@ pub enum SteamClient {
 /// the only Steam there is; otherwise the `steam` command, as for most players.
 #[cfg(not(windows))]
 pub fn client_for(install: &Install) -> SteamClient {
-  let flatpak_root = flatpak_steam_root();
-  let in_flatpak = flatpak_root.as_deref().is_some_and(|root| in_libraries_of(root, &install.dayz_dir));
-  pick_client(in_flatpak, on_path("steam"), flatpak_root.is_some() && on_path("flatpak"))
+  // Both layouts may exist after a Flatpak migration. A stale first root must not hide the active library.
+  let roots: Vec<_> = flatpak_roots().filter(|root| root.is_dir()).collect();
+  let in_flatpak = roots.iter().any(|root| in_libraries_of(root, &install.dayz_dir));
+  pick_client(in_flatpak, on_path("steam"), !roots.is_empty() && on_path("flatpak"))
 }
 
 #[cfg(not(windows))]
@@ -174,7 +180,12 @@ fn in_libraries_of(steam_root: &Path, dir: &Path) -> bool {
   let vdf = std::fs::read_to_string(steam_root.join("steamapps").join("libraryfolders.vdf")).ok();
   let mut libraries = vdf.as_deref().map(parse_library_paths).unwrap_or_default();
   libraries.push(steam_root.to_path_buf());
-  libraries.iter().any(|library| dir.starts_with(library))
+  if libraries.iter().any(|library| dir.starts_with(library)) {
+    return true;
+  }
+  // A custom folder may be selected through a symlink outside the Steam library.
+  let Ok(real) = dir.canonicalize() else { return false };
+  libraries.iter().any(|library| library.canonicalize().is_ok_and(|path| real.starts_with(path)))
 }
 
 /// Whether a program can be started by name.
@@ -323,10 +334,11 @@ fn find_dayz(steam_root: &Path) -> Option<Install> {
 
   libraries.into_iter().find_map(|library| {
     let steamapps = library.join("steamapps");
-    steamapps
-      .join(format!("appmanifest_{DAYZ_APP_ID}.acf"))
-      .is_file()
-      .then(|| Install::from_dayz_dir(steamapps.join("common").join("DayZ")))?
+    let game = steamapps.join("common").join("DayZ");
+    if !steamapps.join(format!("appmanifest_{DAYZ_APP_ID}.acf")).is_file() || !game.join(GAME_EXE).is_file() {
+      return None;
+    }
+    Install::from_dayz_dir(game)
   })
 }
 
@@ -781,6 +793,14 @@ timestamp = 5250757174595880000;
     )
     .unwrap();
 
+    assert!(find_dayz(&steam).is_none(), "a stale manifest is not an installation");
+    std::fs::write(library.join("steamapps/common/DayZ").join(GAME_EXE), "").unwrap();
+    #[cfg(not(windows))]
+    {
+      let alias = root.join("alias");
+      std::os::unix::fs::symlink(library.join("steamapps/common/DayZ"), &alias).unwrap();
+      assert!(in_libraries_of(&steam, &alias));
+    }
     let install = find_dayz(&steam).unwrap();
     assert_eq!(install.dayz_dir, library.join("steamapps/common/DayZ"));
     assert!(install.is_mod_installed(111));
