@@ -44,7 +44,7 @@ These ideas come up, and the answer is no unless this document is changed first:
   of detailed usage statistics. Both controls live in Privacy. Automatic update checks and downloads record only
   aggregate counts by country, version, platform and channel, and automatic checks can be turned off in Settings >
   About. Problem reports are voluntary and shown in full before sending. They cover fixed failure categories, launcher
-  and Steam setup, optional fixed diagnostic events and any note the player chooses to write.
+  and Steam setup, optional fixed diagnostic events, launch exit codes and installation checks and any note the player chooses to write.
 - No features that only work on one platform, unless the other platform has no equivalent need.
 
 ## Questions to ask of a new feature

@@ -14,6 +14,11 @@ export function backendText({ message, values }: BackendText): string {
  * with the Rust code.
  */
 export const BACKEND_MESSAGES = [
+  msg({
+    message:
+      "Steam Flatpak failed to start DayZ. Open Steam, check that it can access your game library and start DayZ there, then retry.",
+  }),
+  msg({ message: "The launch command failed. Start DayZ directly in Steam, check for a message, then retry." }),
   msg({ message: "Reopen the report and review it again." }),
   msg({ message: "Enter passwords in the server password dialog." }),
   msg({ message: "A required mod has no Workshop ID. Ask the server owner for installation instructions." }),

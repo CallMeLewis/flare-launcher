@@ -129,7 +129,6 @@ pub fn run() {
       steam::subscribed_mods,
       steam::open_folder,
       launch::launch,
-      launch::wait_for_game,
       launch::open_workshop_page,
       launch::open_steam,
       workshop::steam_running,

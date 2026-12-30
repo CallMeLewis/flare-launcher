@@ -1128,7 +1128,7 @@ msgid "In-game time"
 msgstr ""
 
 #: src/components/report-dialog.tsx
-msgid "Include recent diagnostic events"
+msgid "Include extra diagnostics"
 msgstr ""
 
 #: src/lib/shared-messages.ts
@@ -1984,6 +1984,10 @@ msgstr ""
 msgid "Setup"
 msgstr ""
 
+#: src/components/report-dialog.tsx
+msgid "Share Steam and game file checks, recent events and launch exit codes for this report only. No file paths or raw logs."
+msgstr ""
+
 #: src/components/usage-settings.tsx
 msgid "Share which features you use and how long you’re active. Flare also records server list load times and whether DayZ launches, mod downloads and file checks succeed. Flare links these details to a random installation ID for 90 days."
 msgstr ""
@@ -2137,6 +2141,10 @@ msgid "Steam didn't answer in time. Make sure Steam is running and you're signed
 msgstr ""
 
 #: src/lib/backend-messages.ts
+msgid "Steam Flatpak failed to start DayZ. Open Steam, check that it can access your game library and start DayZ there, then retry."
+msgstr ""
+
+#: src/lib/backend-messages.ts
 msgid "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
 msgstr ""
 
@@ -2272,6 +2280,10 @@ msgstr ""
 
 #: src/lib/backend-messages.ts
 msgid "The installer already added Flare Launcher to the Start menu."
+msgstr ""
+
+#: src/lib/backend-messages.ts
+msgid "The launch command failed. Start DayZ directly in Steam, check for a message, then retry."
 msgstr ""
 
 #: src/lib/backend-messages.ts

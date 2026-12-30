@@ -181,6 +181,15 @@ export type Report = {
   dayzFound: boolean;
   gameVersion: string | null;
   lowMapCount: number | null;
+  diagnostics?: {
+    customFolder: boolean;
+    steamApiRunning: boolean;
+    gameExecutable: boolean;
+    battleyeLauncher: boolean;
+    steamManifest: boolean;
+    workshopFolder: boolean;
+    protonPrefix?: boolean;
+  };
   log: string[];
 };
 

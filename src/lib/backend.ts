@@ -138,7 +138,7 @@ export const backend = {
     return true;
   },
 
-  launch: (request: LaunchRequest): Promise<void> =>
+  launch: (request: LaunchRequest): Promise<boolean> =>
     isPreview ? Promise.reject("Launching only works in the desktop app.") : invoke("launch", { request }),
 
   /** Whether server passwords can be remembered: it needs a password store on this computer. */
@@ -160,10 +160,6 @@ export const backend = {
 
   forgetPassword: (serverId: string): Promise<void> =>
     isPreview ? preview().then((p) => p.forgetPassword(serverId)) : invoke("forget_password", { serverId }),
-
-  /** Waits for DayZ to start, up to the given number of seconds. Resolves to whether it did. */
-  waitForGame: (timeoutSecs: number): Promise<boolean> =>
-    isPreview ? Promise.resolve(true) : invoke("wait_for_game", { timeoutSecs }),
 
   /**
    * Subscribes to the mods in Steam and waits for them to install. Cancellation

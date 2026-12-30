@@ -50,7 +50,7 @@ fn cancel_mod_download() {
 }
 
 #[tauri::command]
-fn launch(request: Value) -> Result<(), String> {
+fn launch(request: Value) -> Result<bool, String> {
   let previous = LAUNCHES.fetch_add(1, SeqCst);
   if previous == 1 && request["profileName"] != "Fixture Player" {
     return Err("profile not restored after reload".into());
@@ -64,7 +64,7 @@ fn launch(request: Value) -> Result<(), String> {
   if request["serverId"] != ID || !INSTALLED.load(SeqCst) {
     return Err(format!("unexpected launch {request}"));
   }
-  Ok(())
+  Ok(previous == 0)
 }
 
 #[tauri::command]
@@ -122,8 +122,10 @@ fn main() {
         "subscription_session" if !SIGNED_IN.load(SeqCst) => Value::Null,
         "prepare_report" => {
           let logs = matches!(invoke.message.payload(), tauri::ipc::InvokeBody::Json(data) if data["includeLogs"] == true);
-          json!({"problem":"join","version":"fixture","platform":"windows","system":"windows 11",
-            "log":if logs {vec!["Steam closed"]} else {vec![]}})
+          let mut report = json!({"problem":"join","version":"fixture","platform":"windows","system":"windows 11",
+            "log":if logs {vec!["Steam closed"]} else {vec![]}});
+          if logs { report["diagnostics"] = json!({"gameExecutable":true}); }
+          report
         }
         "send_report" => { finish(Some("Report sent without consent".into())); return true; }
         "population" => json!([[std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()/3600, 27]]),
@@ -156,7 +158,6 @@ fn main() {
         "subscribed_mods" => json!([{"id":42,"name":"Fixture Gear","installed":INSTALLED.load(SeqCst),
           "size":100,"updatedAt":1,"latestUpdatedAt":null,"removed":false}]),
         "ping_servers" => json!([{"id":ID,"estimated":false,"samples":1,"cached":false,"pingMs":35,"players":12,"maxPlayers":60,"queue":0}]),
-        "wait_for_game" => json!(LAUNCHES.load(SeqCst) == 1),
         "app_menu_status" => json!({"supported":false}),
         "set_window_theme" | "take_join_link" | "low_map_count" => Value::Null,
         "log_interface_error" => { finish(Some(format!("{:?}", invoke.message.payload()))); return true; }

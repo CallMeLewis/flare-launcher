@@ -47,6 +47,6 @@ export function createDownloads(api: Pick<typeof backend, "downloadMods" | "canc
   };
 }
 
-export async function waitForStart(api: Pick<typeof backend, "waitForGame">, afterLaunch: Settings["afterLaunch"]) {
-  return (await api.waitForGame(90)) ? afterLaunch : "slow";
+export function afterStart(running: boolean, afterLaunch: Settings["afterLaunch"]) {
+  return running ? afterLaunch : "slow";
 }

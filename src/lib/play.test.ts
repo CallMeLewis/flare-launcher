@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import type { backend } from "./backend";
-import { createDownloads, ensureSteam, waitForStart } from "./play";
+import { createDownloads, ensureSteam, afterStart } from "./play";
 
 function steam() {
   return {
@@ -57,10 +57,9 @@ it("doesn't resume a cancelled join when Steam starts", async () => {
   expect(start).not.toHaveBeenCalled();
 });
 
-it.each(["close", "minimise", "keep"] as const)("only applies %s once DayZ is running", async (action) => {
-  const waitForGame = vi.fn<typeof backend.waitForGame>().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-  expect(await waitForStart({ waitForGame }, action)).toBe("slow");
-  expect(await waitForStart({ waitForGame }, action)).toBe(action);
+it.each(["close", "minimise", "keep"] as const)("only applies %s once DayZ is running", (action) => {
+  expect(afterStart(false, action)).toBe("slow");
+  expect(afterStart(true, action)).toBe(action);
 });
 
 it("honours cancellation even if Steam has already finished and ignores late progress", async () => {

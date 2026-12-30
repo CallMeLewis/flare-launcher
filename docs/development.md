@@ -182,7 +182,8 @@ the launcher has it.
   plugin, so it's a crate of its own in the same Cargo workspace; run Cargo with `--workspace` (or `fmt --all`) to
   include it.
 - `src-tauri/src/report.rs`: builds and sends the problem report a player can choose to send when something fails,
-  using fixed failure categories and optional diagnostic events. The native sender checks that the report matches a
+  using fixed failure categories. The per-report diagnostics switch adds fixed events, launch exit codes and boolean
+  Steam and installation checks. Never send raw logs, paths, command lines or IDs. The native sender checks that the report matches a
   recent preview. Reports go to the stats dashboard (stats.darkzone.dev), where they're read on its Reports page.
   A debug build sends them to `DZSL_REPORT_URL` instead when it's set.
 - `src/lib/usage.ts` counts UTC periods locally after setup or upgrade review. Basic submissions have no ID.

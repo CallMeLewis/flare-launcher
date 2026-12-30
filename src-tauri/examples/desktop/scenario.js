@@ -261,8 +261,16 @@
     await wait("full preview without logs", () =>
       document.querySelector("#report-preview")?.innerText.includes('"log": []'),
     );
-    document.querySelector('.signal-report [role="checkbox"]').click();
-    await wait("opt-in events", () => document.querySelector("#report-preview")?.innerText.includes("Steam closed"));
+    document.querySelector('.signal-report [role="switch"]').click();
+    await wait("opt-in events and checks", () => {
+      const preview = document.querySelector("#report-preview")?.innerText;
+      return preview?.includes("Steam closed") && preview.includes("gameExecutable");
+    });
+    document.querySelector('.signal-report [role="switch"]').click();
+    await wait("remove diagnostics", () => {
+      const preview = document.querySelector("#report-preview")?.innerText;
+      return preview?.includes('"log": []') && !preview.includes("diagnostics");
+    });
     document.querySelector(".signal-report [data-slot=dialog-close]").click();
     await wait("report closed", () => !document.querySelector(".signal-report"));
     await chooseSection("Game");

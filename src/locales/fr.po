@@ -1128,8 +1128,8 @@ msgid "In-game time"
 msgstr "Heure en jeu"
 
 #: src/components/report-dialog.tsx
-msgid "Include recent diagnostic events"
-msgstr "Inclure les événements de diagnostic récents"
+msgid "Include extra diagnostics"
+msgstr "Inclure des données de diagnostic supplémentaires"
 
 #: src/lib/shared-messages.ts
 msgid "Install and restart"
@@ -1984,6 +1984,10 @@ msgstr "Paramètres"
 msgid "Setup"
 msgstr "Configuration"
 
+#: src/components/report-dialog.tsx
+msgid "Share Steam and game file checks, recent events and launch exit codes for this report only. No file paths or raw logs."
+msgstr "Partagez les vérifications de Steam et des fichiers du jeu, les événements récents et les codes de sortie au lancement pour ce rapport uniquement. Aucun chemin de fichier ni journal brut."
+
 #: src/components/usage-settings.tsx
 msgid "Share which features you use and how long you’re active. Flare also records server list load times and whether DayZ launches, mod downloads and file checks succeed. Flare links these details to a random installation ID for 90 days."
 msgstr "Partagez les fonctions utilisées et votre temps d’activité. Flare enregistre aussi le temps de chargement de la liste des serveurs et le résultat des lancements de DayZ, des téléchargements de mods et des vérifications de fichiers. Flare associe ces données à un identifiant d’installation aléatoire pendant 90 jours."
@@ -2137,6 +2141,10 @@ msgid "Steam didn't answer in time. Make sure Steam is running and you're signed
 msgstr "Steam n’a pas répondu à temps. Vérifiez que Steam est ouvert et que vous êtes connecté, puis réessayez."
 
 #: src/lib/backend-messages.ts
+msgid "Steam Flatpak failed to start DayZ. Open Steam, check that it can access your game library and start DayZ there, then retry."
+msgstr "Steam en Flatpak n’a pas pu lancer DayZ. Ouvrez Steam, vérifiez que votre bibliothèque de jeux est accessible et lancez DayZ depuis Steam, puis réessayez."
+
+#: src/lib/backend-messages.ts
 msgid "Steam hasn't moved on with the mods for {minutes} minutes. Check Steam's Downloads page, then try again."
 msgstr "Le téléchargement des mods dans Steam n’a pas progressé depuis {minutes} minutes. Consultez la page Téléchargements de Steam, puis réessayez."
 
@@ -2273,6 +2281,10 @@ msgstr "Impossible d’ouvrir le dossier : {error}"
 #: src/lib/backend-messages.ts
 msgid "The installer already added Flare Launcher to the Start menu."
 msgstr "Le programme d’installation a déjà ajouté Flare Launcher au menu Démarrer."
+
+#: src/lib/backend-messages.ts
+msgid "The launch command failed. Start DayZ directly in Steam, check for a message, then retry."
+msgstr "La commande de lancement a échoué. Lancez DayZ directement depuis Steam, vérifiez si un message s’affiche, puis réessayez."
 
 #: src/lib/backend-messages.ts
 msgid "The launcher couldn't make the {folder} folder in the DayZ folder: {error}"

@@ -1,6 +1,6 @@
 # Flare Launcher privacy policy
 
-Last updated 24 December 2026.
+Last updated 30 December 2026.
 
 ## Privacy at a glance
 
@@ -83,7 +83,7 @@ I collect daily aggregate statistics from Cloudflare traffic analytics for updat
 
 Flare keeps up to 30 recent log lines in memory until it closes and does not write them to disk. Problem reports are voluntary, and you can review the full details before sending them to stats.darkzone.dev.
 
-From v2.1.0-beta.6, a report includes the problem area, a fixed failure category, app version, simplified operating system name and version, installation format, update channel, Steam setup type, whether DayZ was found, installed DayZ version, low Linux map count if applicable and optional fixed-text diagnostic events that are off by default. In v2.0.0 and v2.1.0-beta.5, a report also includes up to 30 recent in-memory log lines scrubbed to replace your home folder path with a tilde, scrubbed error details and your full operating system and Linux kernel version. In all versions, your optional note (up to 1,000 characters) is sent as written, so leave out names, addresses, passwords and personal details.
+From v2.1.0-beta.6, a report includes the problem area, a fixed failure category, app version, simplified operating system name and version, installation format, update channel, Steam setup type, whether DayZ was found, installed DayZ version, low Linux map count if applicable and optional fixed-text diagnostic events that are off by default. From v2.1.0-beta.9, switching on extra diagnostics for a single report adds recent fixed events, launch command exit codes and checks for a custom game folder, Steam detection, the DayZ and BattlEye executables, the Steam manifest, the Workshop folder and, on Linux, the local Proton prefix. These checks send yes or no answers without paths, launch arguments, account IDs or raw logs. In v2.0.0 and v2.1.0-beta.5, a report also includes up to 30 recent in-memory log lines scrubbed to replace your home folder path with a tilde, scrubbed error details and your full operating system and Linux kernel version. In all versions, your optional note (up to 1,000 characters) is sent as written, so leave out names, addresses, passwords and personal details.
 
 The report service uses your connection IP address only for rate limiting (up to 5 reports per minute per IP address) and does not store your IP address with the report. The private dashboard at stats.darkzone.dev stores the report, optional note, receipt time and issue status for troubleshooting.
 

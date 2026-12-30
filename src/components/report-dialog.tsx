@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/ui/components/dialog";
-import { Checkbox } from "@/ui/components/checkbox";
+import { Switch } from "@/ui/components/switch";
 import { Label } from "@/ui/components/label";
 import { Skeleton } from "@/ui/components/skeleton";
 import { Textarea } from "@/ui/components/textarea";
@@ -147,15 +147,23 @@ export function ReportDialog({ dayzDir }: { dayzDir: string }) {
           </div>
 
           <Label className="mb-2 flex items-center gap-2">
-            <Checkbox
+            <Switch
               checked={includeLogs}
               disabled={sending}
               onCheckedChange={(value) => {
                 setReport(null);
-                setIncludeLogs(value === true);
+                setIncludeLogs(value);
               }}
             />
-            <Trans>Include recent diagnostic events</Trans>
+            <span>
+              <Trans>Include extra diagnostics</Trans>
+              <span className="block text-xs font-normal text-muted-foreground">
+                <Trans>
+                  Share Steam and game file checks, recent events and launch exit codes for this report only. No file
+                  paths or raw logs.
+                </Trans>
+              </span>
+            </span>
           </Label>
           <div className="flex min-w-0 flex-col gap-2" aria-busy={!report && !error}>
             <div className="flex items-center justify-between gap-2">

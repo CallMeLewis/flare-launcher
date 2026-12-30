@@ -3,7 +3,9 @@
 use std::ffi::OsStr;
 use std::path::Path;
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+mod monitor;
 
 use serde::Deserialize;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
@@ -170,8 +172,8 @@ fn game_command(install: &Install, args: &[String]) -> Command {
 }
 
 // Async so linking the mods and starting the game happen off the window's thread.
-#[tauri::command(async)]
-pub fn launch(cache: State<'_, ServerCache>, request: LaunchRequest) -> Result<()> {
+#[tauri::command]
+pub async fn launch(cache: State<'_, ServerCache>, request: LaunchRequest) -> Result<bool> {
   if request.extra_args.as_deref().is_some_and(|v| v.split_whitespace().any(password_option)) {
     return Err(text!("Enter passwords in the server password dialog.").into());
   }
@@ -208,16 +210,42 @@ pub fn launch(cache: State<'_, ServerCache>, request: LaunchRequest) -> Result<(
     password(&request.password),
     non_empty(&request.extra_args),
   );
-  let mut child = game_command(&install, &args).spawn().map_err(|e| {
+  let mut command = game_command(&install, &args);
+  let flatpak = command.get_program() == "flatpak";
+  let child = command.spawn().map_err(|e| {
+    log::warn!("Game command could not start");
     #[cfg(not(windows))]
     if e.kind() == std::io::ErrorKind::NotFound {
       return text!("Steam wasn't found on this computer. Install Steam, then try again.");
     }
     text!("DayZ couldn't be started: {error}", error = e)
   })?;
-  // Collected once it ends, so it doesn't linger as a finished process while the launcher stays open.
-  std::thread::spawn(move || child.wait());
-  Ok(())
+  log::info!("Game command started");
+  tauri::async_runtime::spawn_blocking(move || {
+    let mut system = System::new();
+    let outcome = monitor::watch(child, || game_running(&mut system), Duration::from_secs(90), GAME_POLL_INTERVAL);
+    match outcome {
+      monitor::Outcome::Running => {
+        log::info!("Game detected");
+        Ok(true)
+      }
+      monitor::Outcome::Failed(code) => {
+        if let Some(code) = code {
+          log::warn!("Game command exit code {code}");
+        } else {
+          log::warn!("Game command terminated");
+        }
+        if flatpak {
+          return Err(text!("Steam Flatpak failed to start DayZ. Open Steam, check that it can access your game library and start DayZ there, then retry.").into());
+        }
+        Err(text!("The launch command failed. Start DayZ directly in Steam, check for a message, then retry.").into())
+      }
+      monitor::Outcome::Timeout(state) => {
+        log::warn!("Game start timed out: {state}");
+        Ok(false)
+      }
+    }
+  }).await.map_err(|e| crate::error::Error::msg(e.to_string()))?
 }
 
 /// Whether a process is the game, from its name and the program on its command line. Under Proton the game soon
@@ -234,24 +262,6 @@ pub(crate) fn game_running(system: &mut System) -> bool {
   let refresh = refresh.with_cmd(sysinfo::UpdateKind::OnlyIfNotSet);
   system.refresh_processes_specifics(ProcessesToUpdate::All, true, refresh);
   system.processes().values().any(|process| is_game(process.name(), process.cmd().first().map(|arg| arg.as_os_str())))
-}
-
-/// Waits for the game to start, up to `timeout_secs`. Returns whether it did.
-#[tauri::command]
-pub async fn wait_for_game(timeout_secs: u64) -> bool {
-  // Listing every process with its command line takes a while, so it's done on a thread of its own.
-  let waited = tauri::async_runtime::spawn_blocking(move || {
-    let deadline = Instant::now() + Duration::from_secs(timeout_secs);
-    let mut system = System::new();
-    while Instant::now() < deadline {
-      if game_running(&mut system) {
-        return true;
-      }
-      std::thread::sleep(GAME_POLL_INTERVAL);
-    }
-    false
-  });
-  waited.await.unwrap_or(false)
 }
 
 /// The `vm.max_map_count` DayZ needs on Linux. Below it, the game can freeze in the main menu or soon after joining.

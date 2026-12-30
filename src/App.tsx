@@ -30,7 +30,7 @@ import { readableServerName, withReportedSizes } from "@/lib/format";
 import { followLanguage } from "@/lib/i18n";
 import { launchArgs } from "@/lib/launch-options";
 import { modState, needsDownload, serverCounts, type ModJob } from "@/lib/mods";
-import { createDownloads, waitForStart } from "@/lib/play";
+import { createDownloads, afterStart } from "@/lib/play";
 import { replaceRows, savedLookups } from "@/lib/saved-servers";
 import { reportable, useReportRequest } from "@/lib/report";
 import { followTheme } from "@/lib/theme";
@@ -638,7 +638,7 @@ export function App() {
         const start: GameStart = { server, modCount: ids.length, stage: "starting" };
         showGameStart(start);
         starting = true;
-        await backend.launch({
+        const running = await backend.launch({
           serverId: server.id,
           dayzDir: settings.dayzDir || null,
           profileName: settings.profileName || null,
@@ -648,7 +648,7 @@ export function App() {
         if (rememberRecent.current)
           setRecentIds((ids) => [server.id, ...ids.filter((id) => id !== server.id)].slice(0, MAX_RECENT));
         // Joining keeps showing DayZ starting until the game is running: on Linux, Steam and Proton take a while first.
-        const action = await waitForStart(backend, settings.afterLaunch);
+        const action = afterStart(running, settings.afterLaunch);
         if (action === "slow") measure("slow");
         else launched();
         if (action === "slow") {

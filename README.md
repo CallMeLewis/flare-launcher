@@ -51,6 +51,8 @@ Read the [privacy policy](PRIVACY.md) for how Flare Launcher handles network req
 servers, saved passwords, diagnostic reports and an offline copy of the policy, with initial choices during first-time
 setup.
 
+From v2.1.0-beta.9, you can include extra diagnostics in individual problem reports. This is off by default. Review the installation checks and recent events before sending.
+
 ## Contact
 
 - **Help and support.** Email [support@flarelauncher.app](mailto:support@flarelauncher.app).

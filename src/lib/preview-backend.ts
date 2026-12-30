@@ -201,6 +201,19 @@ export async function prepareReport(problem: Problem, error: unknown, includeLog
     dayzFound: true,
     gameVersion: "1.30.164200",
     lowMapCount: null,
+    ...(includeLogs
+      ? {
+          diagnostics: {
+            customFolder: false,
+            steamApiRunning: true,
+            gameExecutable: true,
+            battleyeLauncher: true,
+            steamManifest: true,
+            workshopFolder: true,
+            protonPrefix: false,
+          },
+        }
+      : {}),
     log: includeLogs ? ["Steam connection failed"] : [],
   };
 }

@@ -62,7 +62,42 @@ pub struct Report {
   game_version: Option<String>,
   /// On Linux, `vm.max_map_count` when it's too low for DayZ.
   low_map_count: Option<u64>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  diagnostics: Option<Diagnostics>,
   log: Vec<String>,
+}
+
+/// A point-in-time check, only run when the player asks. No paths or account identifiers.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct Diagnostics {
+  custom_folder: bool,
+  steam_api_running: bool,
+  game_executable: bool,
+  battleye_launcher: bool,
+  steam_manifest: bool,
+  workshop_folder: bool,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  proton_prefix: Option<bool>,
+}
+
+impl Diagnostics {
+  fn check(install: Option<&crate::steam::Install>, custom_folder: bool) -> Self {
+    let library = install.and_then(|i| i.dayz_dir.parent()?.parent());
+    Self {
+      custom_folder,
+      steam_api_running: crate::workshop::steam_running(),
+      game_executable: install.is_some_and(|i| i.dayz_dir.join("DayZ_x64.exe").is_file()),
+      battleye_launcher: install.is_some_and(|i| i.dayz_dir.join("DayZ_BE.exe").is_file()),
+      steam_manifest: library.is_some_and(|dir| dir.join("appmanifest_221100.acf").is_file()),
+      workshop_folder: install.is_some_and(|i| i.workshop_dir.is_dir()),
+      proton_prefix: if cfg!(target_os = "linux") {
+        library.map(|dir| dir.join("compatdata/221100/pfx").is_dir())
+      } else {
+        None
+      },
+    }
+  }
 }
 
 /// Keeps the launcher's last few log lines for reports, and prints them in development builds. Nothing is written to
@@ -169,11 +204,9 @@ pub async fn prepare_report(
     dayz_found: install.is_some(),
     game_version: install.as_ref().and_then(|install| crate::steam::game_version(&install.dayz_dir)),
     low_map_count: crate::launch::low_map_count(),
-    log: if include_logs {
-      recent_lines().iter().filter_map(|line| event_name(line).map(String::from)).collect()
-    } else {
-      vec![]
-    },
+    diagnostics: include_logs
+      .then(|| Diagnostics::check(install.as_ref(), dayz_dir.as_deref().is_some_and(|d| !d.trim().is_empty()))),
+    log: if include_logs { recent_lines().iter().filter_map(|line| diagnostic_event(line)).collect() } else { vec![] },
   };
   let mut previews = PREVIEWS.lock().unwrap();
   previews.push_front(report.clone());
@@ -215,6 +248,25 @@ fn system_name() -> String {
 fn safe_error(value: &Value) -> Value {
   let message = value.get("message").and_then(Value::as_str).or_else(|| value.as_str()).unwrap_or_default();
   let categories = [
+    ("Couldn't reach the update server", "Update server unavailable"),
+    ("No beta release has been published", "Beta release unavailable"),
+    ("No release has been published", "Release unavailable"),
+    ("The update failed a security check", "Update verification failed"),
+    ("The update failed:", "Update failed"),
+    ("Steam Flatpak failed", "Steam Flatpak launch failed"),
+    ("The launch command failed", "Launch command failed"),
+    ("Steam wasn't found", "Steam installation unavailable"),
+    ("Steam didn't answer", "Steam timeout"),
+    ("Steam hasn't moved", "Workshop download stalled"),
+    ("Steam is out of date", "Steam update required"),
+    ("Steam stopped responding", "Workshop unsubscribe timeout"),
+    ("Steam couldn't be asked", "Steam request failed"),
+    ("Steam couldn't be opened", "Steam startup failed"),
+    ("The download stopped", "Workshop download interrupted"),
+    ("The download couldn't be started", "Workshop download startup failed"),
+    ("Unsubscribing stopped", "Workshop unsubscribe interrupted"),
+    ("{missing, plural", "Required mods missing"),
+    ("{folder} in the DayZ", "Mod link conflict"),
     ("Steam couldn't download", "Workshop download failed"),
     ("Steam couldn't be reached", "Steam unavailable"),
     ("Steam closed", "Steam closed"),
@@ -234,8 +286,24 @@ fn safe_error(value: &Value) -> Value {
 }
 
 // Raw messages may contain paths, account numbers or third-party text. Never interpolate them.
+fn diagnostic_event(line: &str) -> Option<String> {
+  if let Some(code) = line.strip_prefix("WARN Game command exit code ") {
+    return code.parse::<i32>().ok().map(|n| format!("Launch command exit code {n}"));
+  }
+  event_name(line).map(String::from)
+}
+
 fn event_name(line: &str) -> Option<&'static str> {
   const EVENTS: &[(&str, &str)] = &[
+    ("INFO Game command started", "Launch command started"),
+    ("INFO Game detected", "DayZ detected"),
+    ("WARN Game command could not start", "Launch command could not start"),
+    ("WARN Game command terminated", "Launch command terminated without an exit code"),
+    ("WARN Game start timed out: command succeeded", "No DayZ after 90s (command exited successfully)"),
+    ("WARN Game start timed out: command still running", "No DayZ after 90s (command still running)"),
+    ("WARN Game start timed out: status unavailable", "No DayZ after 90s (command status unknown)"),
+    ("WARN Steam download failed for mod ", "Workshop download failed"),
+    ("WARN Steam subscription failed for mod ", "Workshop subscription failed"),
     ("WARN could not create ", "Mod directory creation failed"),
     ("WARN could not replace ", "Mod link replacement failed"),
     ("WARN could not link ", "Mod link creation failed"),
@@ -273,12 +341,25 @@ mod tests {
       dayz_found: false,
       game_version: None,
       low_map_count: None,
+      diagnostics: None,
       log: vec![],
     };
     assert!(!matches_preview(&VecDeque::new(), &report, ""));
     let previews = VecDeque::from([report.clone()]);
     assert!(matches_preview(&previews, &report, &"é".repeat(MAX_NOTE)));
     assert!(!matches_preview(&previews, &report, &"é".repeat(MAX_NOTE + 1)));
+    assert!(serde_json::to_value(&report).unwrap().get("diagnostics").is_none());
+    report.diagnostics = Some(Diagnostics {
+      custom_folder: true,
+      steam_api_running: false,
+      game_executable: true,
+      battleye_launcher: false,
+      steam_manifest: true,
+      workshop_folder: false,
+      proton_prefix: Some(false),
+    });
+    assert!(!matches_preview(&previews, &report, ""));
+    report.diagnostics = None;
     report.log.push("unreviewed event".into());
     assert!(!matches_preview(&previews, &report, ""));
     report.log.clear();
@@ -291,6 +372,13 @@ mod tests {
     let private = "D:/Alex/DayZ 192.0.2.1:2302 private.example -password=test 76561197960265728";
     assert_eq!(event_name(&format!("WARN could not link {private}")), Some("Mod link creation failed"));
     assert_eq!(event_name(private), None);
+    assert_eq!(diagnostic_event("WARN Game command exit code 17").as_deref(), Some("Launch command exit code 17"));
+    assert_eq!(diagnostic_event(&format!("WARN Game command exit code 17 {private}")), None);
+    assert_eq!(safe_error(&Value::from(format!("Steam Flatpak failed {private}"))), "Steam Flatpak launch failed");
+    assert_eq!(
+      diagnostic_event(&format!("WARN Steam subscription failed for mod {private}")).as_deref(),
+      Some("Workshop subscription failed")
+    );
     assert_eq!(
       safe_error(
         &serde_json::json!({"message":"DayZ couldn't be started: {error}","values":{"error":private},"extra":private})
