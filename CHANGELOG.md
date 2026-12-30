@@ -2,6 +2,12 @@
 
 What changed in each version of Flare Launcher, newest first.
 
+## 2.1.0-beta.9 - 2026-12-30
+
+- In Send a report, turn on Include extra diagnostics to share game file checks, recent events and launch errors. This is off by default and applies only to that report.
+- If the command to start DayZ fails, Flare now shows what to try next without waiting the full 90 seconds.
+- Flare skips old installations where the game is missing. On Linux, it also finds the right Steam installation when you select a linked game folder or Steam Flatpak has moved its files.
+
 ## 2.1.0-beta.8 - 2026-12-24
 
 - The server list loads faster and uses less memory.
